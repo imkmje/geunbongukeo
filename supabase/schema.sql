@@ -141,7 +141,7 @@ as $$ select exists (select 1 from public.teachers where user_id = auth.uid()) $
 create table if not exists public.site_settings (
   id               int primary key default 1 check (id = 1),
   title            text not null default '근본국어' check (length(trim(title)) between 1 and 40),
-  student_subtitle text not null default '고2 국어 · 내 답안과 결과' check (length(student_subtitle) <= 60),
+  student_subtitle text not null default '고1 겨울방학 청·백운반 국어' check (length(student_subtitle) <= 60),
   teacher_subtitle text not null default '교사 · 문항 분석' check (length(teacher_subtitle) <= 60),
   updated_at       timestamptz not null default now()
 );

@@ -178,7 +178,7 @@ function omrCard(t,rec,key,ro){
 
 
 /* ---------- 사이트 제목 (교사가 설정, 누구나 읽음) ---------- */
-const SITE_DEFAULT={title:'근본국어',student_subtitle:'고2 국어 · 내 답안과 결과',teacher_subtitle:'교사 · 문항 분석'};
+const SITE_DEFAULT={title:'근본국어',student_subtitle:'고1 겨울방학 청·백운반 국어',teacher_subtitle:'교사 · 문항 분석'};
 function paintSite(v,mode){const x={...SITE_DEFAULT,...(v||{})};const h=document.querySelector('.brand h1'),e=document.querySelector('.brand .eyebrow');
   if(h)h.textContent=x.title;if(e)e.textContent=mode==='teacher'?x.teacher_subtitle:x.student_subtitle;document.title=mode==='teacher'?x.title+' 교사':x.title;return x}
 async function loadSite(client,mode){
