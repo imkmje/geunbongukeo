@@ -88,7 +88,7 @@ function clsOf(row){return {...classStats(row.stats),nat:row.nat||null}}
 function allPicks(){const out=[];for(const row of T.results||[]){if(!row.answers||!row.tags||!row.key)continue;out.push(...tagPicks({items:row.items},row.key.split(''),row.tags,{a:row.answers,el:''},row.id))}return out}
 function viewResult(){
   const row=(T.results||[]).find(x=>x.id===T.cur);
-  if(!row)return head()+`<div class="card empty"><h2>결과를 불러오는 중입니다</h2></div>`;
+  if(!row)return head()+`<div class="card empty loading"><h2>결과를 불러오는 중입니다</h2></div>`;
   if(!row.answers)return head()+`<div class="card empty"><h2>${esc(row.title)}: 낸 답안이 없습니다</h2><p>종이로 냈다면 선생님이 입력하신 뒤에 결과가 보입니다.</p></div>`;
   if(row.keyHidden)return head()+viewResultPre(row);// js/student-retry.js: 정답·해설 공개 전
   const t={title:row.title,items:row.items};const key=(row.key||'').split('');const cls=clsOf(row);
@@ -121,7 +121,10 @@ function viewHistory(){
   ${tagCard(allPicks(),null,'s')}
   <div class="card"><h3>시험별 결과</h3><div class="tbl-wrap"><table class="hist-tbl"><thead><tr><th>시험</th><th class="n">내 점수<br><small>(100점 환산)</small></th><th class="n">반 평균<br><small>(100점 환산)</small></th><th class="hist-more"></th></tr></thead><tbody>${data.map(x=>{const av=pct100(x.cls);return `<tr><td><button type="button" class="hist-link" data-act="result" data-v="${x.id}">${esc(x.label)}</button></td><td class="n" title="${x.max}점 만점에 ${x.score}점"><b>${score100(x.score,x.max)??'–'}점</b><div class="raw">${x.score}/${x.max}</div></td><td class="n"${av!=null?` title="${x.max}점 만점에 ${oneDec(x.cls*x.max)}점"`:''}>${av!=null?`${av}점<div class="raw">${oneDec(x.cls*x.max)}/${x.max}</div>`:'–'}</td><td class="hist-more"><button class="btn small" data-act="result" data-v="${x.id}">자세히</button></td></tr>`}).join('')}</tbody></table></div></div>`;
 }
-function render(){
+/* 다시 그린 뒤, 보는 화면이 바뀌었을 때만 들어오는 움직임(js/motion.js) */
+const VG=viewGuard();
+function render(){renderView();enterView($('#app'),VG.next(studentViewKey(T)))}
+function renderView(){
   const app=$('#app');
   if(T.token&&T.mustChange){app.innerHTML=viewPw(true);return}
   if(!T.token||!T.me){app.innerHTML=viewLogin();return}
@@ -177,7 +180,7 @@ document.addEventListener('click',async e=>{
     case 'home':T.view='home';T.confirm=false;await refreshHome();render();break;
     case 'take':T.cur=v;T.view='take';T.confirm=false;render();break;
     case 'pw':T.view='pw';T.pwMsg='';render();break;
-    case 'mark':{const dr=T.draft[dkey(T.cur)];const i=+b.dataset.i;const arr=dr.a.split('');arr[i]=arr[i]===v?'0':v;dr.a=arr.join('');b.parentElement.querySelectorAll('.bub').forEach(x=>x.setAttribute('aria-pressed',arr[i]===x.dataset.v));lsSet('gb-draft',T.draft);paintTake();break}
+    case 'mark':{const dr=T.draft[dkey(T.cur)];const i=+b.dataset.i;const arr=dr.a.split('');arr[i]=arr[i]===v?'0':v;dr.a=arr.join('');b.parentElement.querySelectorAll('.bub').forEach(x=>x.setAttribute('aria-pressed',arr[i]===x.dataset.v));if(arr[i]===v)pop(b);lsSet('gb-draft',T.draft);paintTake();break}
     case 'submit':{const t=(T.me.tests||[]).find(x=>x.id===T.cur);const dr=T.draft[dkey(T.cur)];if(t&&takeBlanks(t,dr).length){T.confirm=true;render();break}await submit();break}
     case 'goto':{const row=document.getElementById(b.dataset.t);if(!row)break;row.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});row.querySelector('.bub')?.focus({preventScroll:true});row.classList.add('flash');setTimeout(()=>row.classList.remove('flash'),1500);break}
     case 'submit-yes':T.confirm=false;await submit();break;

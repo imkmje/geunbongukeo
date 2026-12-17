@@ -10,7 +10,7 @@
 .omr-row.is-blank .no{background:var(--bad);color:#fff;border-radius:5px;padding:2px 4px;text-align:center}
 .omr-row{scroll-margin:90px 0}
 /* 다시 풀기를 안 한 학생 안내(회색 한 줄) */
-.rt-none{margin:0;padding:10px 14px;border-radius:8px;background:var(--bg);border:1px solid var(--line);color:var(--ink2);font-size:14px}
+.rt-none{margin:0;padding:11px 14px;border-radius:12px;background:var(--sunk);border:1px solid var(--line);color:var(--ink2);font-size:14px}
 .rt-split3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:12px 16px}
 .rt-h.mute{color:var(--ink2)}
 /* 정답·해설 목록의 꼬리표 */
@@ -21,10 +21,10 @@ details.more>summary{cursor:pointer;font-weight:700;font-size:15px;list-style:no
 details.more>summary::-webkit-details-marker{display:none}
 details.more>summary::before{content:"▸";color:var(--omr-ink);transition:transform .15s}
 details.more[open]>summary::before{transform:rotate(90deg)}
-details.more .card{border:0;padding:0}
+details.more .card{border:0;padding:0;box-shadow:none;background:none}
 /* 지문 세트: 한 줄에 한 세트(휴대폰에서도 표가 접히지 않게) */
-.set-list{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:8px}
-.set-list li{padding:9px 12px;border-bottom:1px solid var(--line);border-left:3px solid var(--line2)}
+.set-list{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.set-list li{padding:11px 14px;border-bottom:1px solid var(--line);border-left:3px solid var(--line2)}
 .set-list li:last-child{border-bottom:0}
 .set-list li.set-collapse{border-left-color:var(--bad)} .set-list li.set-slip,.set-list li.set-part{border-left-color:var(--warn)} .set-list li.set-ok{border-left-color:var(--good)}
 .set-nm{font-weight:600;font-size:14px;overflow-wrap:anywhere}
@@ -34,13 +34,13 @@ details.more .card{border:0;padding:0}
 .hist-tbl td.n{white-space:nowrap}
 .hist-tbl .raw{margin-top:1px}
 /* 빈 문항 번호를 눌러 간 줄을 잠깐 표시 */
-.omr-row.flash{background:color-mix(in oklab,var(--bad) 12%,var(--paper));border-radius:6px}
+.omr-row.flash{background:color-mix(in oklab,var(--bad) 12%,var(--paper))}
 .hist-link{background:none;border:0;padding:0;text-align:left;cursor:pointer;color:var(--s1);text-decoration:underline;text-underline-offset:3px}
 @media (max-width:560px){.hist-tbl .hist-more{display:none}}
 /* 시험 목록 꼬리표: 정답·해설까지 공개된 시험(결과 공개와 구분) */
 .pill.key{color:var(--good);background:color-mix(in oklab,var(--good) 10%,var(--paper));font-weight:600}
 /* 시험 목록 맨 위 안내(응시가 닫혀 마지막 답안이 저장되지 않음): 닫기 단추를 누를 때까지 남는다 */
-.stu-notice{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;border-color:var(--bad);border-left:4px solid var(--bad);background:color-mix(in oklab,var(--bad) 6%,var(--paper))}
+.stu-notice{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;border-color:color-mix(in oklab,var(--bad) 40%,transparent);background:color-mix(in oklab,var(--bad) 6%,var(--paper))}
 .stu-notice p{margin:0;font-weight:600;color:var(--ink);line-height:1.5}
 .stu-notice .btn{flex:none}
 /* 응시 인원이 적어 반 평균을 숨겼다는 안내(한 화면에 한 번) */

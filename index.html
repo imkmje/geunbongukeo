@@ -8,7 +8,8 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#cf3f35">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#f6f3ec">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Nanum+Myeongjo:wght@700;800&display=swap">
@@ -19,14 +20,15 @@
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <div class="brand"><span class="eyebrow">고1 겨울방학 청·백운반 국어</span><h1>근본국어</h1></div>
-  <nav class="tabs" id="tabs" role="tablist"></nav>
+  <div class="brand"><img class="brand-mark" src="icons/favicon.svg" alt="" width="40" height="40"><div class="brand-txt"><span class="eyebrow">고1 겨울방학 청·백운반 국어</span><h1>근본국어</h1></div></div>
+  <nav class="tabs" id="tabs" aria-label="화면"></nav>
 </div></header>
-<main class="wrap" id="app"><div class="card empty"><h2>불러오는 중</h2></div></main>
+<main class="wrap" id="app"><div class="card empty loading"><h2>불러오는 중</h2></div></main>
 <div id="tip" hidden></div>
 <script src="js/vendor/supabase-2.118.0.js"></script>
 <script src="js/config.js"></script>
 <script src="js/core.js"></script>
+<script src="js/motion.js"></script>
 <script src="js/logic.js"></script>
 <script src="js/retry.js"></script>
 <script src="js/student-logic.js"></script>

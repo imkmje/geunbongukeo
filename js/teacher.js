@@ -116,14 +116,19 @@ const TABS=[['class','반 분석'],['live','실시간 현황'],['student','학�
 function renderTabs(){
   const nav=$('#tabs');
   if(!(S.session&&S.teacher)&&!S.demo){nav.innerHTML='';return}
-  nav.innerHTML=TABS.map(([k,l])=>`<button class="tab" role="tab" aria-selected="${S.tab===k}" data-act="tab" data-v="${k}">${l}</button>`).join('')+(S.session?`<button class="tab" data-act="qr">학생 접속 QR</button><button class="tab" data-act="reload">새로고침</button><button class="tab" data-act="logout">로그아웃</button>`:'');
+  nav.innerHTML=`<div class="tabs-main" role="tablist">${TABS.map(([k,l])=>`<button class="tab" role="tab" aria-selected="${S.tab===k}" data-act="tab" data-v="${k}">${l}</button>`).join('')}</div>`+(S.session?`<div class="tabs-util"><button class="tab util" data-act="qr">학생 접속 QR</button><button class="tab util" data-act="reload">새로고침</button><button class="tab util" data-act="logout">로그아웃</button></div>`:'');
+  // 좁은 화면(탭 줄을 옆으로 넘김): 고른 탭이 줄 안에 보이게만 맞춘다(페이지는 움직이지 않음)
+  const sel=nav.querySelector('[aria-selected="true"]');if(sel&&nav.scrollWidth>nav.clientWidth){const n=nav.getBoundingClientRect(),r=sel.getBoundingClientRect();if(r.left<n.left+16)nav.scrollLeft-=n.left+16-r.left;else if(r.right>n.right-28)nav.scrollLeft+=r.right-(n.right-28)}
 }
 
 /* ---------- 메인 렌더 ---------- */
-function render(){
+/* 다시 그린 뒤, 보는 화면(탭·시험·반·학생)이 바뀌었을 때만 들어오는 움직임(js/motion.js). 10·15초마다 다시 읽을 때는 움직이지 않는다. */
+const VG=viewGuard();
+function render(){renderView();enterView($('#app'),VG.next(teacherViewKey(S)))}
+function renderView(){
   renderTabs();
   const app=$('#app');
-  if(!S.ready){app.innerHTML=`<div class="card empty"><h2>불러오는 중</h2><p>${S.slow?'저장소에 아직 연결되지 않았습니다. 네트워크 상태를 확인해 주세요.':'시험과 답안 기록을 불러오고 있습니다.'}</p></div>`;return}
+  if(!S.ready){app.innerHTML=`<div class="card empty loading"><h2>불러오는 중</h2><p>${S.slow?'저장소에 아직 연결되지 않았습니다. 네트워크 상태를 확인해 주세요.':'시험과 답안 기록을 불러오고 있습니다.'}</p></div>`;return}
   let html='';
   if(S.demo)html+=`<div class="demo-band" role="note"><span>예시 데이터를 보는 중입니다. 가상의 학생 26명이며 실제 기록이 아니고, 여기서 바꾼 내용은 저장되지 않습니다.</span><button class="btn small" data-act="demo-off">예시 끄기</button></div>`;
   if(!S.session&&!S.demo){app.innerHTML=viewLogin();return}

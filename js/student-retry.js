@@ -23,8 +23,8 @@ function fbBox(fb,title){return `<div class="card fb-note"><h3>${esc(title)}</h3
    반 평균이 없으면(응시 인원이 적음, cls.hidden) 반 평균 칸 대신 안내 한 줄. 결과 화면에서 이 안내는 여기 한 번만 나온다. */
 function scoreTiles(r,cls,third){
   const me=score100(r.score,r.max),av=cls.hidden?null:pct100(cls.avgPct);
-  const avTile=av!=null?`<div class="tile"><div class="k">반 평균 (100점 환산)</div><div class="v">${av}<small>점</small></div><div class="raw">${r.max}점 만점에 ${oneDec(cls.avgPct*r.max)}점</div></div>`:'';
-  return `<div class="tiles" style="margin-top:10px"><div class="tile"><div class="k">내 점수 (100점 환산)</div><div class="v">${me??'–'}<small>점</small></div><div class="raw">${r.max}점 만점에 ${r.score}점</div></div>
+  const avTile=av!=null?`<div class="tile"><div class="k">반 평균 (100점 환산)</div><div class="v">${countNum(av)}<small>점</small></div><div class="raw">${r.max}점 만점에 ${oneDec(cls.avgPct*r.max)}점</div></div>`:'';
+  return `<div class="tiles" style="margin-top:10px"><div class="tile me"><div class="k">내 점수 (100점 환산)</div><div class="v">${countNum(me)}<small>점</small></div><div class="raw">${r.max}점 만점에 ${r.score}점</div></div>
    ${avTile}${third}</div>${av==null?`<p class="sub cls-hidden">${esc(CLS_HIDDEN_MSG)}</p>`:''}`;
 }
 /* 영역별 막대: 반 통계가 있으면 '나'와 '반 평균', 없으면 '나'만(안내는 점수 칸에서 이미 함) */
@@ -110,7 +110,7 @@ document.addEventListener('click',async e=>{
     case 'rt-mark':{const row=(T.results||[]).find(x=>x.id===T.cur);if(!row)break;const k=rtKey(row.id);const i=+b.dataset.i,v=b.dataset.v;
       const arr=(RT.draft[k]||'0'.repeat(row.items.length)).split('');arr[i]=arr[i]===v?'0':v;RT.draft[k]=arr.join('');lsSet('gb-rt-draft',RT.draft);
       b.parentElement.querySelectorAll('.bub').forEach(x=>x.setAttribute('aria-pressed',arr[i]===x.dataset.v));
-      b.parentElement.classList.toggle('is-blank',arr[i]==='0');
+      b.parentElement.classList.toggle('is-blank',arr[i]==='0');if(arr[i]===v)pop(b);
       const left=rtBlanks(row,RT.draft[k]);const el=$('#rtInfo');if(el)el.innerHTML=rtInfoHtml(left);const cf=$('#rtConfirm');if(cf)cf.innerHTML=rtConfirmHtml(left);break}
     case 'rt-submit':RT.confirm=true;render();break;
     case 'rt-no':RT.confirm=false;render();break;
