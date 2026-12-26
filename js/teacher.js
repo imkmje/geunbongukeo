@@ -280,7 +280,7 @@ function viewTrend(){
   return `<div class="stack"><div class="grid2">
    <div class="card"><h3>${grp()} 평균 추이 (100점 환산)</h3>${lineChart(ans.map(x=>x.t.title),[{name:grp()+' 평균',color:'var(--s1)',values:ans.map(x=>x.an.avgPct)}])}<p class="sub">회차마다 시험 난이도가 다르므로, 전국 정답률을 넣은 회차는 반 분석의 '차이' 열과 함께 보세요.</p></div>
    <div class="card"><h3>영역별 정답률 추이</h3>${lineChart(ans.map(x=>x.t.title),areas.map(a=>({name:a,color:AREA_COLOR[a],values:ans.map(x=>x.an.area[a]??null)})))}</div></div>${hardCard}
-   <div class="card"><h3>학생 × 유형: ${grp()} 평균과의 차이 (%p, 전 회차 합산)</h3><p class="sub" style="margin-bottom:10px">파란 칸은 ${grp()} 평균보다 잘한 유형, 붉은 칸은 약한 유형입니다. 칸에 마우스를 올리면 문항 수가 나옵니다. 문항 수가 적은 칸은 우연의 영향이 큽니다.</p>
+   <div class="card"><h3>학생 × 유형: ${grp()} 평균과의 차이 (%p, 전 회차 합산)</h3><p class="sub" style="margin-bottom:10px">파란 칸은 ${grp()} 평균보다 잘한 유형, 붉은 칸은 약한 유형입니다. 칸을 누르거나 마우스를 올리면 문항 수가 나옵니다. 문항 수가 적은 칸은 우연의 영향이 큽니다.</p>
    <div class="legend" style="margin-bottom:8px"><span><i style="background:color-mix(in oklab,var(--div-neg) 55%,var(--div-mid))"></i>${grp()} 평균보다 낮음</span><span><i style="background:var(--div-mid)"></i>비슷함</span><span><i style="background:color-mix(in oklab,var(--div-pos) 55%,var(--div-mid))"></i>${grp()} 평균보다 높음</span></div>
    <div class="tbl-wrap"><table class="heat"><thead><tr><th>학생</th>${types.map(t=>`<th>${esc(t)}</th>`).join('')}</tr></thead><tbody>${names.map(nm=>`<tr><td class="nm">${esc(nm)}</td>${types.map(ty=>cell(nm,ty)).join('')}</tr>`).join('')}</tbody></table></div></div></div>`;
 }

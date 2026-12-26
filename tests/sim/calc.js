@@ -1,0 +1,43 @@
+"use strict";
+/* 모의 실행(계산 검산): 무작위 답안을 넣고, 데이터베이스(SQL)로 따로 계산한 값과 화면·파일·학생 화면의 값이 같은지 견준다. 먼저 start.sh로 새로 띄운다. */
+const {chromium}=require('playwright');const {execFileSync}=require('child_process');const fs=require('fs');
+const U='http://127.0.0.1:8099/';let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  '+m)}else{fail++;console.log('FAIL  '+m)}};
+const sql=q=>execFileSync('psql',['-h','127.0.0.1','-p','54329','-U','postgres','-Atc',q]).toString().trim();
+const near=(a,b)=>Math.abs(a-b)<1e-9;const OUT=process.env.SHOTS;
+(async()=>{
+  sql(`select setseed(0.42)`);
+  sql(`with r as (select setseed(0.42)) insert into submissions(test_id,student_id,answers) select t.id,s.id,(select string_agg(case when random()<.55 then substr('3152413524',g,1) else floor(random()*6)::int::text end,'' order by g) from generate_series(1,10) g where t.id is not null and s.id is not null) from r,tests t,students s join classes c on c.id=s.class_id where t.title ~ '국어 [1234]차시' and c.name<>'소수반' and (s.sid::int+length(t.title))%13<>0`);
+  // 문항마다 한 줄: 배점·영역·유형·맞음
+  sql(`create view chk as select t.id tid,t.title,s.sid,c.name cls,g i,coalesce((t.items->(g-1)->>'pts')::int,2) pts,t.items->(g-1)->>'area' area,t.items->(g-1)->>'type' typ,(substr(b.answers,g,1)=substr(k.answers,g,1)) hit from submissions b join tests t on t.id=b.test_id join test_keys k on k.test_id=t.id join students s on s.id=b.student_id join classes c on c.id=s.class_id cross join generate_series(1,10) g`);
+  const row=q=>sql(`select coalesce(json_agg(x),'[]') from (${q}) x`);const J=q=>JSON.parse(row(q));
+  const br=await chromium.launch();const errs=[];const c=await br.newContext({viewport:{width:1280,height:900}});await c.route(/fonts\.g/,r=>r.abort());const p=await c.newPage();p.on('pageerror',e=>errs.push(String(e)));
+  await p.goto(U+'teacher.html');await p.fill('#lgEmail','t');await p.fill('#lgPw','x');await p.click('#loginForm button');await p.waitForSelector('.tabs-main');
+  const ui=await p.evaluate(()=>{const o={};for(const t of testList())for(const c of allClasses()){const rs=recordsFor(t.id,c,true);if(!rs.length)continue;const a=analyze(t,keyOf(t.id),rs);o[t.id+c]={avg:a.avgPct,med:a.medPct,hi:a.hi,lo:a.lo,area:a.area,type:a.type,ir:a.items.map(x=>x.rate)}}return o});
+  const per=`(select tid,cls,sid,sum(pts) filter(where hit) sc,sum(pts) mx from chk group by 1,2,3)`;
+  let bad=[];
+  for(const r of J(`select tid,cls,avg(coalesce(sc,0)::float8/mx) avg,percentile_cont(.5) within group(order by coalesce(sc,0)::float8/mx) med,max(coalesce(sc,0)) hi,min(coalesce(sc,0)) lo from ${per} z group by 1,2`)){const u=ui[r.tid+r.cls];for(const k of ['avg','med','hi','lo'])if(!u||!near(u[k],r[k]))bad.push([r.cls,k,u&&u[k],r[k]])}
+  ok(Object.keys(ui).length===8&&!bad.length,'평균·중앙값·최고·최저 '+JSON.stringify(bad.slice(0,3)));
+  bad=[];for(const [f,k] of [['area','area'],['typ','type']])for(const r of J(`select tid,cls,${f} f,avg(hit::int)::float8 v from chk group by 1,2,3`))if(!near(ui[r.tid+r.cls][k][r.f],r.v))bad.push(r);
+  for(const r of J(`select tid,cls,i,avg(hit::int)::float8 v from chk group by 1,2,3`))if(!near(ui[r.tid+r.cls].ir[r.i-1],r.v))bad.push(r);
+  ok(!bad.length,'영역별·유형별·문항별 정답률 '+JSON.stringify(bad.slice(0,2)));
+  // 누적 추이 표: 학생×유형 차이(%p)
+  await p.click('[data-act=tab][data-v=trend]');await p.click('[data-act=cf][data-v="가상1반"]');await p.waitForTimeout(300);
+  const heat=await p.evaluate(()=>{const h=[...document.querySelectorAll('.heat th')].slice(1).map(x=>x.textContent);const o={};for(const tr of document.querySelectorAll('.heat tbody tr')){const td=[...tr.cells];h.forEach((t,i)=>o[td[0].textContent.slice(0,5)+t]=td[i+1].textContent)}return o});
+  const exp=J(`select sid,typ,round(((avg(hit::int)-(select avg(hit::int) from chk y where y.cls='가상1반' and y.typ=x.typ))*100)::numeric,6)::float8 d from chk x where cls='가상1반' group by 1,2`);
+  bad=exp.filter(r=>Math.abs(+heat[r.sid+r.typ]-r.d)>.5000001);ok(exp.length>30&&!bad.length,`누적 추이 학생×유형 ${exp.length}칸 `+JSON.stringify(bad.slice(0,2)));
+  // 파일: 누적 점수표
+  await p.click('[data-act=tab][data-v=data]');await p.selectOption('#dxCCls','가상1반');const [dl]=await Promise.all([p.waitForEvent('download'),p.click('[data-act=dx-cum]')]);const csv=fs.readFileSync(await dl.path(),'utf8').replace(/^\uFEFF/,'').trim().split(/\r\n/).map(l=>l.split(','));
+  if(process.env.SHOW)console.log(csv.slice(0,3),csv.at(-1));
+  const cum=J(`select sid,count(*) n,avg(coalesce(sc,0)*100.0/mx)::float8 a from ${per} z where cls='가상1반' group by 1`);
+  bad=cum.filter(r=>{const l=csv.find(x=>x.includes(r.sid));return !l||Math.abs(+l.at(-1)-r.a)>.51||+l.at(-2)!==r.n});ok(cum.length>=30&&!bad.length,'내보내기 누적 점수표의 응시 횟수·평균 '+JSON.stringify(bad.slice(0,2)));
+  // 학생 화면: 공개한 뒤 내 점수·반 평균
+  await p.evaluate(async()=>{for(const t of testList().filter(t=>/[1234]차시/.test(t.title)))await releaseClasses(t.id,['가상1반','가상2반'])});
+  sql(`update test_class set key_released=true,is_open=false where released`);sql(`update students set code_hash=extensions.crypt('abcd12',extensions.gen_salt('bf',4)),must_change_pw=false where sid='10112'`);
+  const s=await (await br.newContext({viewport:{width:390,height:844}})).newPage();await s.route(/fonts\.g/,r=>r.abort());await s.goto(U);await s.fill('#lgSid','10112');await s.fill('#lgCode','abcd12');await s.click('#stuLogin button[type=submit]');await s.click('[data-act=history]');await s.waitForSelector('.hist-tbl');
+  const got=await s.evaluate(()=>[...document.querySelectorAll('.hist-tbl tbody tr')].map(r=>[r.cells[0].textContent,parseInt(r.cells[1].textContent),parseInt(r.cells[2].textContent)]));
+  const want=J(`select t.title,round(coalesce(z.sc,0)*100.0/z.mx)::int me,(select round((avg(coalesce(y.sc,0)::float8/y.mx)*100)::numeric)::int from ${per} y where y.tid=z.tid and y.cls='가상1반') av from ${per} z join tests t on t.id=z.tid where z.sid='10112'`);
+  bad=want.filter(w=>!got.some(g=>g[0]===w.title&&g[1]===w.me&&g[2]===w.av));ok(want.length>=3&&got.length===want.length&&!bad.length,'학생 누적 기록의 내 점수·반 평균 '+JSON.stringify([bad,bad.length?got:'']));
+  if(OUT){await p.click('[data-act=reload]');await p.click('[data-act=tab][data-v=live]');await p.waitForTimeout(500);await p.locator('details.lv-more:not([open]) summary').click().catch(()=>{});await p.locator('[data-act=lv-test]').first().click();await p.waitForTimeout(500);await p.click('[data-act=lv-proj]');await p.click('[data-act=lv-sort][data-v=wrong]');
+    for(const [w,h] of [[1024,768],[1280,720],[1920,1080]]){await p.setViewportSize({width:w,height:h});await p.waitForTimeout(200);console.log(w,await p.evaluate(()=>{const x=document.querySelector('.proj');return [x.scrollWidth-x.clientWidth,x.scrollHeight,x.clientHeight]}));await p.screenshot({path:`${OUT}/pj-${w}.png`})}}
+  ok(!errs.length,'화면 오류 없음 '+errs.slice(0,3).join(' | '));console.log(`\n${pass} ok, ${fail} fail`);await br.close();process.exit(fail?1:0);
+})().catch(e=>{console.error(e);process.exit(2)});

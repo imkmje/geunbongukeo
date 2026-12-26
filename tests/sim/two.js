@@ -26,5 +26,13 @@ const sql=q=>execFileSync('psql',['-h','127.0.0.1','-p','54329','-U','postgres',
   await a.fill('#impText','10130 3152413524');await a.click('[data-act=imp-parse]');await a.locator('[data-act=imp-save]').click();
   ok(await has(a,'결과를 공개한 반의 답안'),'종이 답안: 그사이 공개된 반이면 물음');await a.locator('#gbDlgOk').click({timeout:3000}).catch(()=>{});await a.waitForTimeout(700);
   ok(sql(`select stats->>'n' from test_class where released limit 1`)==='30','종이 답안: 반 평균도 갱신');
+  // 라: 같은 학생의 한마디를 두 화면에서
+  for(const p of [a,b]){await p.click('[data-act=reload]');await p.waitForTimeout(400);await p.click('[data-act=tab][data-v=student]');await p.waitForSelector('.fb-text');await p.evaluate(()=>{S.cf='';S.selTest=testList()[0].id;S.selStudent=recordsFor(S.selTest,'')[0].name;render()})}
+  const box=p=>p.locator('.fb-text').first(),body=()=>sql('select body from feedback where test_id is not null');
+  await box(a).fill('먼저 적은 글');await a.locator('[data-act=fb-save]').first().click();await a.waitForTimeout(400);await box(b).fill('나중 글');await b.locator('[data-act=fb-save]').first().click();
+  ok(await has(b,'다른 화면에서 먼저 적은 한마디')&&body()==='먼저 적은 글','한마디: 덮어쓰기 전에 물음');
+  await b.locator('dialog[open] button[value=no]').click().catch(()=>{});await b.waitForTimeout(300);ok(await box(b).inputValue()==='나중 글'&&body()==='먼저 적은 글','한마디: 취소하면 둘 다 남음');
+  await b.locator('[data-act=fb-save]').first().click();await b.waitForTimeout(500);ok(body()==='나중 글','한마디: 알고 다시 누르면 저장');
+  await box(b).fill('고친 글');await b.locator('[data-act=fb-save]').first().click();await b.waitForTimeout(500);ok(body()==='고친 글'&&!await b.locator('dialog[open]').count(),'한마디: 혼자 고칠 때는 묻지 않음');
   ok(!errs.length,'화면 오류 없음 '+errs.slice(0,3).join(' | '));console.log(`\n${pass} ok, ${fail} fail`);await br.close();process.exit(fail?1:0);
 })().catch(e=>{console.error(e);process.exit(2)});

@@ -166,7 +166,7 @@ document.addEventListener('click',async e=>{
     case 'mg-row':{const on=b.getAttribute('aria-expanded')!=='true';M.open[v]=on;b.setAttribute('aria-expanded',on);b.closest('tr').classList.toggle('open',on);break}// 휴대폰: 그 학생의 단추만 펼친다
     case 'mg-f':M.f=v;render();break;
     case 'mg-panel':M.panel=M.panel===v?null:(v||null);render();{const f={new:'#mgNewName',rename:'#mgRename',paste:'#rosterText',add:'#mgAddSid'}[M.panel];if(f)$(f)?.focus()}break;
-    case 'mg-plan':M.text=$('#rosterText').value;M.plan=rosterPlan(M.text,M.cls,mgStudents());M.drop=false;render();break;
+    case 'mg-plan':M.text=$('#rosterText').value;b.disabled=true;if(!(await freshLoad())){render();break}M.plan=rosterPlan(M.text,M.cls,mgStudents());M.drop=false;render();break;
     case 'mg-save':await savePlan();break;
     case 'mg-unlock-all':MG().unlockAsk=true;MG().unlockMsg='';render();break;
     case 'mg-unlock-all-no':MG().unlockAsk=false;render();break;
