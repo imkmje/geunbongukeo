@@ -104,7 +104,7 @@ async function dxAnonGo(){
   A.busy=true;render();
   const r=await sb.rpc('teacher_anonymize_class',{p_class:clsId(c),p_confirm:A.typed.trim()});
   A.busy=false;
-  const err=r.error?.message||(!r.data?.ok&&r.data?.error);
+  const err=(r.error&&errKo(r.error))||(!r.data?.ok&&r.data?.error);
   if(err){render();toast('정리하지 못했습니다: '+({confirm_mismatch:'반 이름이 맞지 않습니다',not_hidden:'숨긴 반만 정리할 수 있습니다',not_found:'반을 찾지 못했습니다',sid_full:'새 번호를 붙일 자리가 없습니다'}[err]||(/teacher_anonymize_class/.test(err)?'최신 schema.sql을 Supabase에서 실행했는지 확인해 주세요':err)));return}
   A.typed='';A.exported=0;A.skip=false;
   try{await load()}catch(e){console.error(e)}
@@ -117,7 +117,7 @@ document.addEventListener('click',async e=>{
   switch(b.dataset.act){
     case 'dx-test':{const tid=$('#dxTest')?.value||X.tid,c=$('#dxTCls')?.value??X.tcls;await dxFresh(b,()=>csvTest(tid,c));break}
     case 'dx-cum':{const c=$('#dxCCls')?.value||X.ccls;if(c)await dxFresh(b,()=>csvCum(c));break}
-    case 'dx-backup':b.disabled=true;try{await dxBackup();toast('백업 파일을 내려받았습니다')}catch(err){console.error(err);toast('백업하지 못했습니다: '+(err?.message||err))}b.disabled=false;break;
+    case 'dx-backup':b.disabled=true;try{await dxBackup();toast('백업 파일을 내려받았습니다')}catch(err){console.error(err);toast('백업하지 못했습니다: '+errKo(err))}b.disabled=false;break;
     case 'dx-go':S.tab='data';S.confirm=null;A.cls=v;A.exported=0;A.skip=false;A.typed='';render();$('.dx-anon')?.scrollIntoView({block:'start'});break;
     case 'dx-anon-cls':if(A.cls!==v){A.cls=v;A.exported=0;A.skip=false;A.typed=''}render();break;
     case 'dx-anon-export':if(await dxFresh(b,()=>csvClassAll(A.cls))){A.exported=Date.now();render()}break;

@@ -26,6 +26,11 @@ const sql=q=>execFileSync('psql',['-h','127.0.0.1','-p','54329','-U','postgres',
   await p.click('[data-act=tab][data-v=class]').catch(()=>{});await drop();await p.click('[data-act=reload]').catch(()=>{});await p.waitForTimeout(900);t=await text();ok(!/아직 만든 시험이 없습니다/.test(t)&&await p.locator('#loginForm').count()===1,'새로고침 때 풀려 있으면 빈 화면이 아니라 로그인 화면: '+t.slice(0,60));
   if(await p.locator('#loginForm').count())await login();await p.click('[data-act=logout]').catch(()=>{});await p.waitForTimeout(500);ok(outs.length===1&&/scope=local/.test(outs[0]),'로그아웃은 이 기기만 '+(outs[0]||'').split('?')[1]);
   t=await text();ok(!/풀렸습니다/.test(t),'직접 로그아웃하면 안내 없음');
+  // 결과 공개가 중간에 끊김: 응시만 닫힌 상태를 화면에 맞게 보이고 쉬운 말로 알린다
+  await login();sql(`insert into test_class(test_id,class_id,is_open) select t.id,c.id,true from tests t,classes c where t.title ~ '국어 1차시' and c.name='가상1반' on conflict(test_id,class_id) do update set is_open=true,released=false`);
+  await p.click('[data-act=reload]');await p.waitForTimeout(500);await p.click('[data-act=tab][data-v=class]');await p.evaluate(()=>{S.cf='가상1반';S.selTest=testList()[0].id;render()});let k=0;await p.route(/rest\/v1\/test_class/,r=>r.request().method()==='POST'&&++k===2?r.abort():r.continue());
+  await p.locator('[data-act=fr-release]').first().click();await p.click('#gbDlgOk');await p.waitForTimeout(800);const m=(await p.locator('.toast').allInnerTexts()).join();ok(/응시는 닫혔지만/.test(m)&&!/fetch/.test(m)&&!/응시 중/.test(await p.locator('.test-picker').innerText()),'결과 공개가 끊기면: '+m);
+  await p.locator('[data-act=fr-release]').first().click();await p.click('#gbDlgOk');await p.waitForTimeout(800);ok(sql(`select stats->>'n' from test_class where released`)==='34','다시 누르면 공개됨');await p.click('[data-act=logout]');await p.waitForTimeout(400);
   // 인터넷이 나쁠 때 로그아웃: 공용 컴퓨터에 로그인이 남으면 안 된다
   await login();await fetch(U+'__sim',{method:'POST',body:JSON.stringify({fail:'logout'})});await p.click('[data-act=logout]');await p.waitForTimeout(1500);await fetch(U+'__sim',{method:'POST',body:'{}'});await p.reload();await p.waitForTimeout(900);
   ok(await p.locator('#loginForm').count()===1,'인터넷이 끊긴 채 로그아웃해도 다시 열면 로그인 화면');

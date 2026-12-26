@@ -237,4 +237,12 @@ function itemDisc(graded,n){
   return out;
 }
 
-if(typeof module!=='undefined'&&module.exports)module.exports={teacherLoginMsg,lockSig,noRange,localDate,fillKey,rosterName,NAME_MAX,sessionLabel,testOrder,visibleClasses,loginErrorMsg,rosterPlan,parseNat,parseEx,parseRanges,pwProblem,PW_MIN,EX_MAX,explainPriority,DISC_MIN_N,discRank,itemDisc};
+/* 저장 오류의 까닭을 쉬운 말로: 인터넷이 끊기면 브라우저가 'Failed to fetch' 같은 영어를 준다(기기마다 다름). 모르는 것은 그대로 둔다. */
+function errKo(e){
+  const m=String((e&&e.message)||e||'');
+  if(/failed to fetch|load failed|networkerror|network request failed|abort/i.test(m))return '인터넷 연결을 확인하고 다시 눌러 주세요';
+  if((e&&e.code)==='23505'||/duplicate key/i.test(m))return '같은 것이 이미 있습니다. 새로고침한 뒤 확인해 주세요';
+  return m||'까닭을 알 수 없습니다';
+}
+
+if(typeof module!=='undefined'&&module.exports)module.exports={errKo,teacherLoginMsg,lockSig,noRange,localDate,fillKey,rosterName,NAME_MAX,sessionLabel,testOrder,visibleClasses,loginErrorMsg,rosterPlan,parseNat,parseEx,parseRanges,pwProblem,PW_MIN,EX_MAX,explainPriority,DISC_MIN_N,discRank,itemDisc};

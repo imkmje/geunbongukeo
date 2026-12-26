@@ -71,7 +71,7 @@ async function regSave(){
       const k={test_id:id,answers:e.key,nat:e.nat,ex:e.ex,updated_at:nowIso()};if(!over)k.tags=null;
       chk(await sb.from('test_keys').upsert(k));
       ok.push(e.n);
-    }catch(err){console.error(err);badN.push(e.n);bad.push(`${e.n}차시(${err?.message||err})`)}
+    }catch(err){console.error(err);badN.push(e.n);bad.push(`${e.n}차시(${errKo(err)})`)}
   }
   R.busy=false;
   try{await load();for(const id of Object.keys(was))await relIfRescored(id,was[id])}catch(err){console.error(err)}

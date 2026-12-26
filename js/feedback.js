@@ -230,7 +230,7 @@ async function fbSave(k){
   try{
     // 다른 화면(휴대폰·다른 컴퓨터)에서 먼저 적은 글이 있으면 말없이 덮어쓰지 않는다
     let q=sb.from('feedback').select('body,updated_at').eq('student_id',uid);q=tid?q.eq('test_id',tid):q.is('test_id',null);
-    const cur=await q.maybeSingle();if(cur.error)return fail(cur.error.message);
+    const cur=await q.maybeSingle();if(cur.error)return fail(errKo(cur.error));
     const sv=cur.data?.body||'';
     if(sv!==(FR.fb[k]?.body||'')&&sv!==body){
       const go=await ask({title:'다른 화면에서 먼저 적은 한마디',msg:sv?`이 학생에게 다른 화면에서 저장한 글이 있습니다: "${sv.length>120?sv.slice(0,120)+'…':sv}" 지금 화면의 글로 바꿀까요?`:'이 학생의 한마디를 다른 화면에서 지웠습니다. 지금 화면의 글로 다시 저장할까요?',ok:'지금 글로 바꾸기',danger:true});
@@ -238,12 +238,12 @@ async function fbSave(k){
       if(!go){if(FR.draft[k]==null)FR.draft[k]=body;return false}
     }
     const r=await sb.rpc('teacher_save_feedback',{p_student:uid,p_test:tid||null,p_body:body});
-    if(r.error||!r.data?.ok)return fail(r.error?.message||{too_long:`${FB_MAX}자를 넘었습니다`,not_found:'학생이나 시험을 찾지 못했습니다'}[r.data?.error]||r.data?.error||'알 수 없는 오류');
+    if(r.error||!r.data?.ok)return fail((r.error&&errKo(r.error))||{too_long:`${FB_MAX}자를 넘었습니다`,not_found:'학생이나 시험을 찾지 못했습니다'}[r.data?.error]||r.data?.error||'알 수 없는 오류');
     if(r.data.deleted)delete FR.fb[k];else FR.fb[k]={body:r.data.body,at:r.data.updated_at};
     // 저장하는 동안 더 적은 글이 있으면 그 글은 '저장 안 됨'으로 남긴다(지우지 않는다)
     if(FR.draft[k]!=null&&fbClean(FR.draft[k])===(FR.fb[k]?.body||''))delete FR.draft[k];
     FR.done[k]={at:Date.now(),del:!!r.data.deleted};return true;
-  }catch(e){return fail(e?.message||String(e))}
+  }catch(e){return fail(errKo(e))}
   finally{delete FR.saving[k];fbPaint(k)}
 }
 /* 다시 그리지 않고 글자 수·상태만 고친다(입력 중) */

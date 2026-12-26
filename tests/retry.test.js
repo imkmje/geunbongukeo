@@ -133,3 +133,9 @@ test('explainPriority: 다시 풀 때 비운 답은 또 틀림이 아니라 안 
   assert.equal(q.retryBlank,1);assert.equal(q.notRetried,1,'비운 학생은 안 다시 품에 들어간다');
   assert.equal(q.fixed+q.again+q.notRetried,q.wrong);
 });
+
+test('errKo: 인터넷 오류를 쉬운 말로, 모르는 오류는 그대로',()=>{
+  const {errKo}=require('../js/logic.js');
+  for(const m of ['Failed to fetch','TypeError: Load failed','NetworkError when attempting to fetch resource.','AbortError: signal is aborted'])assert.match(errKo({message:m}),/인터넷 연결/);
+  assert.match(errKo({code:'23505',message:'duplicate key value'}),/이미 있습니다/);assert.equal(errKo(new Error('이상한 오류')),'이상한 오류');assert.ok(errKo(null));
+});
