@@ -47,6 +47,9 @@ const near=(a,b)=>Math.abs(a-b)<1e-9;const OUT=process.env.SHOTS;
   {const w=await p.evaluate(()=>{const L=testList();const f=t=>{const d=document.createElement('div');d.innerHTML=delWarn(t);return d.textContent};const a=L.find(t=>recordsFor(t.id,'',true).length);return {n:recordsFor(a.id,'',true).length,a:f(a),z:f({id:'none',items:[]})}});ok(w.a.includes(`낸 답안 ${w.n}개`)&&w.z.includes('낸 답안이 없는'),'시험 삭제 확인: 답안 수 '+JSON.stringify(w))}
   {const q=await p.evaluate(()=>[toastMs('저장했습니다'),toastMs('가'.repeat(80)),toastMs('가'.repeat(400))]);ok(q[0]===2600&&q[1]>7000&&q[2]===12000,'안내를 띄우는 시간이 글 길이를 따름 '+q)}
   {await p.evaluate(()=>toast('가'.repeat(80)));await p.locator('.toast').click();ok(!await p.locator('.toast').isVisible(),'안내를 누르면 바로 닫힘')}
+  {const vp=p.viewportSize();await p.setViewportSize({width:360,height:800});await p.click('[data-act=tab][data-v=class]');await p.waitForTimeout(400);
+    const q=await p.evaluate(()=>{const b=document.querySelector('[data-act=fr-open]');if(!b)return null;const w=b.closest('.tbl-wrap');w.scrollLeft=0;return {right:b.getBoundingClientRect().right,wrap:w.getBoundingClientRect().right}});
+    ok(q&&q.right<=q.wrap+1,"휴대폰에서 한마디 '쓰기' 단추가 화면 안에 있음 "+JSON.stringify(q));await p.setViewportSize(vp)}
   // 결과 한꺼번에 공개: 아직 풀고 있는 반은 처음에 체크가 빠져 있고, 닫은 반은 체크되어 있다
   const bk=await p.evaluate(()=>{const t=testList().find(x=>effClasses().filter(c=>recordsFor(x.id,c).length).length>1);const cs=effClasses().filter(c=>recordsFor(t.id,c).length);const T=D().tests[t.id];const old=[T.openFor,T.closedFor,T.releasedFor];
     const one=recordsFor(t.id,cs[0])[0];const all=allRecords();const keep=all[one.name][t.id];delete all[one.name][t.id];T.openFor=[cs[0]];T.closedFor=[cs[1]];T.releasedFor=[];
