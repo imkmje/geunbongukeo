@@ -182,8 +182,10 @@ function testOrder(a,b){
    items: 시험 문항 [{no,area,type,el}], key: 정답(문자열 또는 배열),
    submissions: 처음 답안 목록(문자열 또는 {a}/{answers}), retries: 다시 풀기 답 목록(문자열 또는 {answers}; 다시 안 푼 문항은 '-').
    틀린 학생이 있는 문항만, '다시 풀어도 또 틀린 수(개념형)' 많은 순 → 처음 오답률 높은 순 → 문항 순서.
-   다시 풀 때 비워 둔 답('0')은 개념형(again)도, 다시 푼 것(retried)도 아니다: notRetried(안 다시 품)에 들어가고 retryBlank로 따로 센다. */
-function explainPriority(items,key,submissions,retries){
+   다시 풀 때 비워 둔 답('0')은 개념형(again)도, 다시 푼 것(retried)도 아니다: notRetried(안 다시 품)에 들어가고 retryBlank로 따로 센다.
+   early=true(다시 풀 학생의 절반도 아직 안 풂): 먼저 푼 한두 명이 순서를 정해 버리지 않게 처음 오답률 순으로만 세운다. */
+const retryEarly=pg=>pg.done*2<pg.due;
+function explainPriority(items,key,submissions,retries,early=false){
   const str=x=>typeof x==='string'?x:(x&&(x.a??x.answers))||'';
   const subs=(submissions||[]).map(str).filter(Boolean),rts=(retries||[]).map(str).filter(Boolean);
   const out=[];
@@ -199,7 +201,7 @@ function explainPriority(items,key,submissions,retries){
       retried,fixed,again:retried-fixed,notRetried:Math.max(0,wrong-retried),retryBlank,
       topWrong:opt?{opt,count:pick[opt],share:pick[opt]/n}:null});
   });
-  return out.sort((a,b)=>b.again-a.again||b.wrongRate-a.wrongRate||a.i-b.i);
+  return out.sort((a,b)=>(early?0:b.again-a.again)||b.wrongRate-a.wrongRate||a.i-b.i);
 }
 
 /* 그래프 가로축 이름: 제목의 'N차시'만(예: '근본국어 3차시 · 독서(사회)' → '3차시'). 차시가 없으면 짧게 줄인 제목. */
@@ -237,6 +239,14 @@ function itemDisc(graded,n){
   return out;
 }
 
+/* 설명할 문항의 '판단'. 틀린 학생이 3명 이상인데 다시 푼 학생이 3명이 안 되면 아직 판단하지 않는다(한두 명으로 '많음'이라 하지 않게). → [색, 글] */
+function retryKind(x){
+  if(!x.retried)return ['','다시 푼 학생 없음'];
+  if(x.retried<3&&x.wrong>=3)return ['',`아직 ${x.retried}명만 다시 풂`];
+  if(x.again>x.fixed)return ['bad',x.retried<3?'개념형':'개념형 많음'];
+  return x.again?['warn','섞임']:['good','실수형'];
+}
+
 /* 저장 오류의 까닭을 쉬운 말로: 인터넷이 끊기면 브라우저가 'Failed to fetch' 같은 영어를 준다(기기마다 다름). 모르는 것은 그대로 둔다. */
 function errKo(e){
   const m=String((e&&e.message)||e||'');
@@ -245,4 +255,4 @@ function errKo(e){
   return m||'까닭을 알 수 없습니다';
 }
 
-if(typeof module!=='undefined'&&module.exports)module.exports={errKo,teacherLoginMsg,lockSig,noRange,localDate,fillKey,rosterName,NAME_MAX,sessionLabel,testOrder,visibleClasses,loginErrorMsg,rosterPlan,parseNat,parseEx,parseRanges,pwProblem,PW_MIN,EX_MAX,explainPriority,DISC_MIN_N,discRank,itemDisc};
+if(typeof module!=='undefined'&&module.exports)module.exports={errKo,retryEarly,retryKind,teacherLoginMsg,lockSig,noRange,localDate,fillKey,rosterName,NAME_MAX,sessionLabel,testOrder,visibleClasses,loginErrorMsg,rosterPlan,parseNat,parseEx,parseRanges,pwProblem,PW_MIN,EX_MAX,explainPriority,DISC_MIN_N,discRank,itemDisc};

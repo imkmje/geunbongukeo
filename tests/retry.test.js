@@ -139,3 +139,16 @@ test('errKo: 인터넷 오류를 쉬운 말로, 모르는 오류는 그대로',(
   for(const m of ['Failed to fetch','TypeError: Load failed','NetworkError when attempting to fetch resource.','AbortError: signal is aborted'])assert.match(errKo({message:m}),/인터넷 연결/);
   assert.match(errKo({code:'23505',message:'duplicate key value'}),/이미 있습니다/);assert.equal(errKo(new Error('이상한 오류')),'이상한 오류');assert.ok(errKo(null));
 });
+
+test('explainPriority early · retryKind: 다시 푼 학생이 적으면 한두 명이 순서와 판단을 정하지 않는다',()=>{
+  const {explainPriority,retryEarly,retryKind}=require('../js/logic.js');const items=[{no:'1'},{no:'2'}];
+  // 1번은 1명만, 2번은 3명이 틀림. 1번을 틀린 학생만 다시 풀어 또 틀림
+  const subs=['22','13','14','15'],rts=['3-'];
+  assert.deepEqual(explainPriority(items,'12',subs,rts,true).map(x=>x.no),['2','1']);
+  assert.deepEqual(explainPriority(items,'12',subs,rts).map(x=>x.no),['1','2'],'절반이 풀면 예전 규칙대로');
+  assert.equal(retryEarly({done:1,due:25}),true);assert.equal(retryEarly({done:13,due:25}),false);assert.equal(retryEarly({done:0,due:0}),false);
+  assert.equal(retryKind({wrong:9,retried:1,fixed:0,again:1})[1],'아직 1명만 다시 풂');
+  assert.equal(retryKind({wrong:9,retried:4,fixed:1,again:3})[1],'개념형 많음');
+  assert.equal(retryKind({wrong:1,retried:1,fixed:0,again:1})[1],'개념형');
+  assert.equal(retryKind({wrong:4,retried:4,fixed:4,again:0})[1],'실수형');assert.equal(retryKind({wrong:4,retried:0,fixed:0,again:0})[1],'다시 푼 학생 없음');
+});
