@@ -130,3 +130,21 @@ test('실제 차시 파일 15쌍',{skip:have?false:'샘플 폴더 없음: '+DIR}
     for(const e of E.ex)assert.match(e,/^정답 [①②③④⑤]/);
   });
 });
+
+test('parseEx: 해설 본문 속 번호 목록을 다른 문항의 해설로 읽지 않는다',()=>{
+  const mk=(n=5)=>({items:Array.from({length:n},(_,i)=>({no:String(i+1)})),key:['3','1','2','4','5'],ex:[]});
+  const run=t=>{const E=mk();const r=parseEx(E,t);return {ex:E.ex,...r}};
+  let r=run('1. 정답 ③ 하나\n2. 정답 ① 둘\n1) 첫째\n2) 둘째\n3) 셋째\n3. 정답 ② 셋\n4. 정답 ④ 넷\n5. 정답 ⑤ 다섯');
+  assert.equal(r.ex[0],'정답 ③ 하나');assert.equal(r.ex[1],'정답 ① 둘\n1) 첫째\n2) 둘째\n3) 셋째');assert.equal(r.ex[2],'정답 ② 셋');assert.deepEqual(r.none,[]);
+  r=run('1. 정답 ③ 하나\n2. 정답 ① 둘\n1. 첫째\n2. 둘째\n3. 정답 ② 셋\n4. 넷 해설만\n5. 정답 ⑤ 다섯');
+  assert.equal(r.ex[0],'정답 ③ 하나');assert.equal(r.ex[1],'정답 ① 둘\n1. 첫째\n2. 둘째');assert.equal(r.ex[3],'넷 해설만','정답이라는 말이 없는 문항도 차례가 맞으면 읽는다');
+  r=run('1. 하나\n2. 둘\n1. 첫째\n2. 둘째\n3. 셋째\n3. 셋\n4. 넷');
+  assert.equal(r.ex[0],'하나');assert.equal(r.ex[1],'둘\n1. 첫째\n2. 둘째\n3. 셋째');assert.equal(r.ex[2],'셋');assert.deepEqual(r.none,['5']);
+  r=run('1. 하나\n2. 둘\n1. 첫째\n2. 둘째\n3. 셋\n4. 넷');assert.equal(r.ex[2],'셋');assert.equal(r.ex[0],'하나');
+  r=run('4. 정답 ④ 넷\n1) 첫째\n2) 둘째\n5. 정답 ⑤ 다섯');assert.equal(r.ex[0],undefined);assert.equal(r.n,2);assert.equal(r.ex[3],'정답 ④ 넷\n1) 첫째\n2) 둘째');
+  r=run('3. 셋\n1. 하나\n2. 둘');assert.deepEqual(r.ex.slice(0,3),['하나','둘','셋'],'순서가 섞여도 겹치지 않으면 읽는다');
+  r=run('[1] 정답 ③ 하나\n[2] 정답 ① 둘\n[1] 문단에서 밝혔듯이\n[3] 정답 ② 셋');assert.equal(r.ex[0],'정답 ③ 하나');assert.equal(r.ex[1],'정답 ① 둘\n[1] 문단에서 밝혔듯이');
+  r=run('1번 하나\n2번 둘\n3번 셋');assert.equal(r.n,3);
+  r=run('1. 정답: 3 하나\n1) 정답 해설 첫째\n2) 오답 해설 둘째\n2. 정답은 ① 둘');assert.equal(r.ex[0],'정답: 3 하나\n1) 정답 해설 첫째\n2) 오답 해설 둘째');assert.equal(r.ex[1],'정답은 ① 둘');
+  r=run('번호 없는 글');assert.equal(r.n,0);
+});

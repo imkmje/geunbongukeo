@@ -85,14 +85,40 @@ function parseNat(E,text){
 }
 
 const EX_MAX=8000;
-/* 해설: "[1] 정답 ③ (출제 의도: …)" 줄에서 문항이 시작하고 다음 번호 줄 전까지가 그 문항의 해설. */
+/* 해설: "[1] 정답 ③ (출제 의도: …)" 줄에서 문항이 시작하고 다음 번호 줄 전까지가 그 문항의 해설.
+   해설 본문에도 '1) 첫째 문단'처럼 번호로 시작하는 줄이 있을 수 있으므로, 번호 줄마다 문항의 시작인지 가린다(exHeads). */
+/* cands [{i 문항 자리, sep 번호 모양, ans '정답'으로 시작함}] (글에 나온 순서) → 문항의 시작인 것만 true
+   - '정답 ③'이 붙은 번호는 문항의 시작. 그 문항의 다른 번호 줄은 본문이다(같은 문항이 두 번이면 먼저 나온 것).
+   - '정답'이 없는 번호는 모양('1.'과 '1)')이 문항 번호와 같고, 앞뒤 문항 사이에 올 차례일 때만 시작으로 본다.
+   - 번호가 되돌아가면(… 2. 1. 2. 3. …) 본문 속 목록으로 보고, 목록이 끝날 때까지 본문에 둔다. */
+function exHeads(cands){
+  const out=cands.map(()=>false);const A=cands.filter(c=>c.ans);
+  const styles=new Set(A.length?A.map(c=>c.sep):cands.slice(0,1).map(c=>c.sep));
+  const ansOf=new Set(A.map(c=>c.i));const seen=new Set();
+  const same=cands.map((c,k)=>({...c,k})).filter(c=>c.ans||(styles.has(c.sep)&&!ansOf.has(c.i)));
+  if(!A.length&&new Set(same.map(c=>c.i)).size===same.length){for(const c of same)out[c.k]=true;return out}// 겹치는 번호가 없으면 순서가 섞여 있어도 그대로 받는다
+  let cur=-1,nest=-1;
+  same.forEach((c,x)=>{
+    if(c.ans){if(!seen.has(c.i)){seen.add(c.i);out[c.k]=true;cur=c.i;nest=-1}return}
+    if(A.length){// 앞 문항보다 뒤이고, 다음 '정답' 문항보다 앞이어야 한다
+      const nx=same.slice(x+1).find(d=>d.ans);if(!seen.has(c.i)&&c.i>cur&&(!nx||c.i<nx.i)){seen.add(c.i);out[c.k]=true;cur=c.i}return}
+    if(c.i<=cur){nest=c.i;return}
+    if(nest>=0&&c.i===nest+1&&same.slice(x+1).some(d=>d.i===c.i)){nest=c.i;return}
+    if(!seen.has(c.i)){seen.add(c.i);out[c.k]=true;cur=c.i;nest=-1}
+  });
+  return out;
+}
 function parseEx(E,text){
   const ex=[];let cur=-1;const src=String(text||'').replace(/^﻿/,'');
   const br=/^\s*\[\s*\d{1,2}\s*\]/m.test(src);
-  const re=br?/^\s*\[\s*(\d{1,2})\s*\]\s*(.*)$/:/^\s*(\d{1,2})\s*(?:번|\.|\))\s*(.*)$/;
-  for(const raw of src.split(/\r?\n/)){const m=raw.match(re);const i=m?E.items.findIndex(it=>String(it.no)===m[1]&&!it.el):-1;
-    if(i>=0){cur=i;ex[i]=(m[2]||'').trim();continue}
-    if(cur>=0)ex[cur]=(ex[cur]?ex[cur]+'\n':'')+raw.trim()}
+  const re=br?/^\s*\[\s*(\d{1,2})\s*(\])\s*(.*)$/:/^\s*(\d{1,2})\s*(번|\.|\))\s*(.*)$/;
+  const lines=src.split(/\r?\n/);const cands=[];
+  lines.forEach((raw,ln)=>{const m=raw.match(re);const i=m?E.items.findIndex(it=>String(it.no)===m[1]&&!it.el):-1;
+    if(i>=0)cands.push({ln,i,sep:m[2],rest:(m[3]||'').trim(),ans:/^[\s.:：\-(\[<【]*정답(?:은|\s|[:：(])*[①②③④⑤1-5]/.test(m[3]||'')})});
+  const ok=exHeads(cands);const head={};cands.forEach((c,k)=>{if(ok[k])head[c.ln]=c});const inner=cands.length-ok.filter(Boolean).length;
+  lines.forEach((raw,ln)=>{const h=head[ln];
+    if(h){cur=h.i;ex[cur]=h.rest;return}
+    if(cur>=0)ex[cur]=(ex[cur]?ex[cur]+'\n':'')+raw.trim()});
   if(!Array.isArray(E.ex))E.ex=[];
   let n=0;const mismatch=[],cut=[];
   ex.forEach((v,i)=>{if(v==null)return;let t=v.trim();if(!t)return;
@@ -100,7 +126,8 @@ function parseEx(E,text){
     E.ex[i]=t;n++;
     const a=toDigits(t.split('\n')[0]).match(/정답\s*[:：]?\s*([1-5])/);
     if(a&&E.key&&E.key[i]&&E.key[i]!=='0'&&E.key[i]!==a[1])mismatch.push(E.items[i].no)});
-  return {n,mismatch,cut};
+  const none=E.items.filter((it,i)=>!it.el&&!E.ex[i]).map(it=>it.no);// 아직 해설이 없는 문항
+  return {n,mismatch,cut,none,inner};
 }
 
 /* 반 명단 붙여넣기 계획: 저장하기 전에 무엇이 바뀌는지 보여 주려고 줄마다 분류한다.
@@ -279,4 +306,4 @@ function errKo(e){
   return m||'까닭을 알 수 없습니다';
 }
 
-if(typeof module!=='undefined'&&module.exports)module.exports={typeGap,TYPE_MIN,setState,errKo,retryEarly,retryKind,teacherLoginMsg,lockSig,noRange,localDate,fillKey,rosterName,NAME_MAX,sessionLabel,testOrder,visibleClasses,loginErrorMsg,rosterPlan,parseNat,parseEx,parseRanges,pwProblem,PW_MIN,EX_MAX,explainPriority,DISC_MIN_N,discRank,itemDisc};
+if(typeof module!=='undefined'&&module.exports)module.exports={exHeads,typeGap,TYPE_MIN,setState,errKo,retryEarly,retryKind,teacherLoginMsg,lockSig,noRange,localDate,fillKey,rosterName,NAME_MAX,sessionLabel,testOrder,visibleClasses,loginErrorMsg,rosterPlan,parseNat,parseEx,parseRanges,pwProblem,PW_MIN,EX_MAX,explainPriority,DISC_MIN_N,discRank,itemDisc};

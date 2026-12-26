@@ -225,6 +225,10 @@ body:has(.proj){overflow:hidden}
 @media print{
  header.top,.test-picker,.cf-bar,.stu-pick,.no-print,.toast,#tip{display:none!important}
  .print-only{display:block;margin:0 0 4px}
+ /* 브라우저는 인쇄할 때 바탕색을 빼므로, 색이 곧 내용인 막대·범례·칸 색은 꼭 찍는다. 누르는 단추는 종이에 필요 없다 */
+ .bar *,.dist *,.legend *,.heat td,.focus-item *,.pill,.badge,.set-card,.st-n{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .btn,.stage-btns,.bulk-bar,.bulk-box,.fr-auto,.note:has(.btn){display:none!important}
+ td,th{position:static!important}
  *{animation:none!important;transition:none!important}
  html,body{background:#fff}main{padding:0!important}.card{box-shadow:none;break-inside:avoid}tr{break-inside:avoid}
 }
