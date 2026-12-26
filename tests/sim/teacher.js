@@ -18,7 +18,22 @@ const sql=q=>execFileSync('psql',['-h','127.0.0.1','-p','54329','-U','postgres',
   await t.locator('#subQ').pressSequentially('1020');ok(await t.locator('#subBox tbody tr').count()===9&&await t.inputValue('#subQ')==='1020','제출 현황 찾기(칸이 안 사라짐)');
   await t.fill('#subQ','');await t.click('[data-act=sub-more]');ok(await t.locator('#subBox tbody tr').count()===60,'더 보기');
   // 결과 공개 뒤 정답 정정
-  await t.click('[data-act=tab][data-v=class]');await t.locator('[data-act=sel-test]').first().click();await t.click('[data-act=cf][data-v="가상1반"]');await t.click('[data-act=fr-release]');await t.locator('dialog[open] button.primary, dialog[open] button.red').first().click();await has('결과 공개했습니다',2000);await t.waitForTimeout(500);
+  await t.click('[data-act=tab][data-v=class]');await t.locator('[data-act=sel-test]').first().click();await t.click('[data-act=cf][data-v="가상1반"]');
+  // 화면을 연 뒤에 들어온 답안도 확인 상자·반 평균에 들어가는지
+  const one=(sid,a)=>sql(`insert into submissions(test_id,student_id,answers) select t.id,s.id,'${a}' from tests t,students s where t.title like '%국어 1차시%' and s.sid='${sid}'`);
+  sql(`delete from submissions where student_id in (select id from students where sid in ('10133','10134'))`);await t.click('[data-act=reload]');await t.waitForTimeout(500);one('10133','3152413524');
+  await t.click('[data-act=fr-release]');await t.waitForSelector('dialog[open]');one('10134','3152413524');await t.locator('dialog[open] button.primary, dialog[open] button.red').first().click();await has('결과 공개했습니다',2000);await t.waitForTimeout(500);
+  await t.waitForSelector('[data-act=fr-key]');ok(sql(`select stats->>'n' from test_class x join classes c on c.id=x.class_id where c.name='가상1반' and released`)==='34','결과 공개: 화면을 연 뒤에 낸 학생도 반 평균에 들어감');
+  sql(`update test_class set stats=jsonb_set(stats::jsonb,'{n}','30') where released`);await t.click('[data-act=reload]');ok(await has('30명으로 계산됨'),'반 평균이 지금 답안과 다르면 알려 줌');
+  await t.click('[data-act=fr-restat]');await has('반 평균을 다시 계산했습니다');ok(sql(`select stats->>'n' from test_class where released limit 1`)==='34'&&!await t.locator('.fr-stale').count(),'다시 계산');
+  // 여러 반 한꺼번에 공개, 내보내기도 최신 답안으로
+  sql(`delete from submissions where student_id in (select id from students where sid in ('10233','10234'))`);await t.click('[data-act=cf][data-v=""]');await t.click('[data-act=reload]');await t.waitForTimeout(500);one('10233','3152413524');
+  await t.click('[data-act=bulk-ask][data-v$="|release"]');await t.waitForSelector('[data-act=bulk-go]');one('10234','3152413524');await t.click('[data-act=bulk-go]');await has(/에 결과를 공개했습니다/);
+  ok(sql(`select stats->>'n' from test_class x join classes c on c.id=x.class_id where c.name='가상2반' and released`)==='34','한꺼번에 공개도 최신 답안으로');
+  sql(`delete from submissions where student_id in (select id from students where sid='10301')`);await t.click('[data-act=tab][data-v=data]');one('10301','3152413524');
+  await t.selectOption('#dxTest',{index:0});const [dl]=await Promise.all([t.waitForEvent('download'),t.click('[data-act=dx-test]')]);const csv=require('fs').readFileSync(await dl.path(),'utf8');
+  ok(/10301[^\n]*학생 직접/.test(csv),'내보내기: 화면을 연 뒤에 낸 학생도 들어감');
+  await t.click('[data-act=tab][data-v=class]');await t.click('[data-act=cf][data-v="가상1반"]');
   const avg=()=>+sql(`select stats->>'avgPct' from test_class x join classes c on c.id=x.class_id where c.name='가상1반' and released`);const a0=avg();
   await t.click('[data-act=tab][data-v=manage]');await t.locator('[data-act=edit]').first().click();
   await t.fill('#bulk-c','③①⑤②④1111');await t.click('[data-act=bulk]');ok(await has(/읽은 정답 9개, 문항 10개/),'정답 개수가 모자라면 알려 줌(동그라미 숫자도 읽음)');

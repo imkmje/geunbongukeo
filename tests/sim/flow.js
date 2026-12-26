@@ -36,7 +36,7 @@ const T=async(p,s)=>(await p.locator(s).first().innerText().catch(()=>''))||'';
   ok(await has(s,/고친 답.*내지 않/),'학생: 낸 뒤 고치고 안 낸 상태를 목록에서 알려 줌');
   await s.click('[data-act=take]');await s.click('.bub[data-i="0"][data-v="3"]');await s.click('[data-act=home]');
   // 교사 공개 → 학생 화면이 저절로 바뀌는지
-  await t.click('[data-act=tab][data-v=class]');await t.click('[data-act=reload]');await t.click('[data-act=fr-release]');await t.locator('dialog[open] button.primary, dialog[open] button.red, dialog[open] [value=ok]').first().click();
+  await t.click('[data-act=tab][data-v=class]');await t.click('[data-act=fr-release]');await t.locator('dialog[open] button.primary, dialog[open] button.red, dialog[open] [value=ok]').first().click();
   ok(await t.locator('[data-act=fr-key]').first().waitFor({timeout:5000}).then(()=>true,()=>false),'교사: 결과 공개');// 저장이 끝나야 이 단추가 나온다
   await s.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
   ok(await has(s,'결과 보기',6000),'학생: 새로고침하지 않아도 결과 공개가 목록에 나타남');

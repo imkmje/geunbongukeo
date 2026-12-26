@@ -92,6 +92,18 @@ async function load(){
   await frLoad();// js/feedback.js: 한마디·다시 풀기·정답 공개 단계
   S.site=await loadSite(sb,'teacher');
 }
+/* 저장·내보내기 직전에 최신 자료를 다시 읽는다. 화면을 연 뒤에 낸 답안이 반 평균이나 파일에서 빠지지 않게. 못 읽으면 false(그 일을 멈춘다). */
+async function freshLoad(){
+  if(S.demo)return true;
+  try{await load();return true}catch(e){console.error(e);toast('최신 답안을 읽지 못해 멈췄습니다. 인터넷 연결을 확인하고 다시 눌러 주세요');return false}
+}
+/* 결과 공개: 응시를 먼저 닫고 → 최신 답안을 읽고 → 그 답안으로 반 평균을 계산해 공개한다(닫는 순간까지 낸 학생이 모두 들어감). */
+async function releaseClasses(tid,cs){
+  const base=c=>({test_id:tid,class_id:clsId(c),is_open:false,closed_once:true});
+  chk(await sb.from('test_class').upsert(cs.map(base),{onConflict:'test_id,class_id'}));
+  await load();const t=D().tests[tid],key=keyOf(tid),now=nowIso();
+  chk(await sb.from('test_class').upsert(cs.map(c=>({...base(c),released:true,released_at:now,stats:toStats(analyze(t,key,recordsFor(tid,c,true)))})),{onConflict:'test_id,class_id'}));
+}
 async function api(fn,okMsg){
   if(S.demo){toast('예시 데이터에서는 저장되지 않습니다');return false}
   try{await fn();await load();render();if(okMsg)toast(okMsg);return true}
@@ -323,12 +335,12 @@ function bulkBar(t){
 async function bulkGo(){
   const B=S.bulk;if(!B)return;const t={id:B.tid,...D().tests[B.tid]};if(!t.items)return;
   const cs=bulkRows(t,B.act).filter(r=>r.ok&&B.sel[r.cls]!==false).map(r=>r.cls);S.bulk=null;if(!cs.length){render();return}
-  const ids=cs.map(clsId);const now=nowIso();const key=keyOf(t.id);const names=cs.join('·');
+  const ids=cs.map(clsId);const now=nowIso();const names=cs.join('·');
   const run={
     open:async()=>chk(await sb.from('test_class').upsert(cs.map(c=>({test_id:t.id,class_id:clsId(c),is_open:true})),{onConflict:'test_id,class_id'})),
     close:async()=>chk(await sb.from('test_class').update({is_open:false,closed_once:true}).eq('test_id',t.id).in('class_id',ids)),
     // 결과 공개는 반마다 통계가 달라 줄마다 만들어 한 번에 올린다(공개하면 응시도 닫음: 한 반씩 공개할 때와 같은 규칙)
-    release:async()=>chk(await sb.from('test_class').upsert(cs.map(c=>({test_id:t.id,class_id:clsId(c),released:true,released_at:now,stats:toStats(analyze(t,key,recordsFor(t.id,c,true))),is_open:false,closed_once:true})),{onConflict:'test_id,class_id'})),
+    release:()=>releaseClasses(t.id,cs),
     key:async()=>chk(await sb.from('test_class').update({key_released:true,key_released_at:now}).eq('test_id',t.id).in('class_id',ids))}[B.act];
   const msg={open:'응시를 열었습니다',close:'응시를 닫았습니다',release:'결과를 공개했습니다',key:'정답·해설을 공개했습니다'}[B.act];
   if(await api(run,`${cs.length}개 반(${names})에 ${msg}`)&&B.act==='open'){S.selTest=t.id;S.importTest=t.id;if(S.lv){S.lv.tid=t.id;S.lv.at=0}render()}
@@ -430,7 +442,7 @@ document.addEventListener('click',async e=>{
     // '공개 자료 갱신': 이미 결과를 공개한 반의 학생용 반 통계만 다시 계산한다(공개하지 않은 반은 건드리지 않는다).
     case 'release':{const t=D().tests[v];if(!t)break;const tg=(S.cf?[S.cf]:allClasses()).filter(c=>isRel(t,c));if(!tg.length){toast('결과를 공개한 반이 없습니다');break}await api(()=>saveRelStats(v,tg),'공개 자료를 갱신했습니다');break}
     case 'open-ask':S.confirm='open:'+v;render();break;
-    case 'bulk-ask':{const [id,a]=v.split('|');S.bulk={tid:id,act:a,sel:{}};S.confirm=null;render();break}
+    case 'bulk-ask':{const [id,a]=v.split('|');if(a!=='open'){b.disabled=true;if(!(await freshLoad())){render();break}}S.bulk={tid:id,act:a,sel:{}};S.confirm=null;render();break}
     case 'bulk-cancel':S.bulk=null;render();break;
     case 'bulk-go':await bulkGo();break;
     case 'mt-exp':S.mtExp=S.mtExp===v?null:v;S.confirm=null;render();break;

@@ -25,7 +25,9 @@ function dxDownload(name,text,type){
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
 }
 const dxCsv=(name,rows)=>dxDownload(safeFileName(name)+'.csv',CSV_BOM+toCsv(rows),'text/csv;charset=utf-8');
-const dxToday=()=>new Date().toISOString().slice(0,10);
+const dxToday=()=>localDate();
+/* 파일을 만들기 전에 최신 답안을 읽는다(화면을 연 뒤에 낸 학생이 '미제출'로 나가지 않게). 못 읽으면 만들지 않는다. */
+async function dxFresh(b,make){b.disabled=true;const ok=(await freshLoad())&&make();b.disabled=false;return ok}
 
 function csvTest(tid,c){
   const t=D().tests[tid];if(!t){toast('시험을 골라 주세요');return false}
@@ -62,7 +64,7 @@ function viewData(){
     ${ts.length?`<div class="row" style="align-items:flex-end"><label class="f" style="flex:2;min-width:180px">시험<select id="dxTest">${ts.map(t=>`<option value="${t.id}" ${t.id===X.tid?'selected':''}>${esc(t.title)}</option>`).join('')}</select></label><label class="f" style="flex:1;min-width:120px">반<select id="dxTCls">${clsOpt(X.tcls,true)}</select></label><button class="btn primary" data-act="dx-test">CSV 내려받기</button></div>`:'<p class="muted">아직 시험이 없습니다.</p>'}</div>
    <div class="card"><h3>반 누적 점수</h3><p class="sub" style="margin-bottom:10px">한 반 학생 × 회차 점수표입니다. 맨 끝에 응시 횟수와 평균(100점 환산), 맨 아래에 회차별 반 평균이 붙습니다.</p>
     ${cl.length?`<div class="row" style="align-items:flex-end"><label class="f" style="flex:1;min-width:140px">반<select id="dxCCls">${clsOpt(X.ccls,false)}</select></label><button class="btn primary" data-act="dx-cum">CSV 내려받기</button></div>`:'<p class="muted">아직 반이 없습니다.</p>'}</div></div>
-  <div class="card"><div class="row" style="justify-content:space-between"><div><h3 style="margin:0 0 4px">전체 백업</h3><p class="sub">반·학생(이름·학번)·시험·정답·해설·응시 설정·답안을 모두 한 파일(JSON)로 받습니다. 비밀번호와 로그인 정보는 빠집니다. 학기가 끝날 때 한 번 받아 두면 좋습니다.</p></div><button class="btn" data-act="dx-backup">백업 파일 받기</button></div></div>`;
+  <div class="card"><div class="row" style="justify-content:space-between"><div><h3 style="margin:0 0 4px">전체 백업</h3><p class="sub">반·학생(이름·학번)·시험·정답·해설·응시 설정·답안·다시 풀기·한마디를 모두 한 파일(JSON)로 받습니다. 비밀번호와 로그인 정보는 빠집니다. 학기가 끝날 때 한 번 받아 두면 좋습니다.</p></div><button class="btn" data-act="dx-backup">백업 파일 받기</button></div></div>`;
   h+=viewAnon();
   return h+'</div>';
 }
@@ -113,13 +115,13 @@ async function dxAnonGo(){
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act^="dx-"]');if(!b)return;const X=DX(),A=X.anon;const v=b.dataset.v;
   switch(b.dataset.act){
-    case 'dx-test':csvTest($('#dxTest')?.value||X.tid,$('#dxTCls')?.value??X.tcls);break;
-    case 'dx-cum':{const c=$('#dxCCls')?.value||X.ccls;if(c)csvCum(c);break}
+    case 'dx-test':{const tid=$('#dxTest')?.value||X.tid,c=$('#dxTCls')?.value??X.tcls;await dxFresh(b,()=>csvTest(tid,c));break}
+    case 'dx-cum':{const c=$('#dxCCls')?.value||X.ccls;if(c)await dxFresh(b,()=>csvCum(c));break}
     case 'dx-backup':b.disabled=true;try{await dxBackup();toast('백업 파일을 내려받았습니다')}catch(err){console.error(err);toast('백업하지 못했습니다: '+(err?.message||err))}b.disabled=false;break;
     case 'dx-go':S.tab='data';S.confirm=null;A.cls=v;A.exported=0;A.skip=false;A.typed='';render();$('.dx-anon')?.scrollIntoView({block:'start'});break;
     case 'dx-anon-cls':if(A.cls!==v){A.cls=v;A.exported=0;A.skip=false;A.typed=''}render();break;
-    case 'dx-anon-export':if(csvClassAll(A.cls)){A.exported=Date.now();render()}break;
-    case 'dx-anon-cum':csvCum(A.cls);break;
+    case 'dx-anon-export':if(await dxFresh(b,()=>csvClassAll(A.cls))){A.exported=Date.now();render()}break;
+    case 'dx-anon-cum':await dxFresh(b,()=>csvCum(A.cls));break;
     case 'dx-anon-go':await dxAnonGo();break;
   }
 });

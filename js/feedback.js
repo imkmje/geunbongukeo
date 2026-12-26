@@ -28,6 +28,12 @@ function frRetrySplit(key,answers){const o=retryOutcome(key,answers);return {...
 /* 한 반(또는 목록)의 다시 풀기 진행: due=다시 풀 문항이 있는 학생, done=다시 푼 학생 */
 function frProgress(tid,key,recs){let due=0,done=0;for(const r of recs){if(!frTargets(key,r.a).length)continue;due++;if(FR.rt[tid+'|'+frSid(r)])done++}return {due,done}}
 
+/* 공개한 반 가운데, 저장된 반 평균의 인원이 지금 답안 수와 다른 반 */
+function frStaleStats(t,cs){
+  if(S.demo)return [];
+  return cs.filter(c=>{const n=isRel(t,c)&&D().stats[t.id]?.byClass?.[c]?.n;return typeof n==='number'&&n!==recordsFor(t.id,c,true).length});
+}
+
 /* ----- 반 분석: 4단계 표시와 버튼 (반마다 한 줄) ----- */
 function frStagePanel(t,keyMissing){
   const cs=S.cf?[S.cf]:liveClasses();
@@ -52,8 +58,11 @@ function frStagePanel(t,keyMissing){
       :!kr?`<button class="btn primary small" data-act="fr-key" data-v="${v}">정답·해설 공개</button>${undo}`
       :`<span class="badge good">정답·해설 공개됨</span>${undo}`;
     return `<div class="stage-row">${c?`<b class="stage-cls">${esc(c)}</b>`:''}<ol class="stage">${steps.map((s,i)=>`<li class="st-${s.state}"><span class="st-n">${s.state==='done'?'✓':i+1}</span>${esc(s.label)}</li>`).join('')}</ol><div class="row stage-btns">${btns}</div></div>`};
-  if(compact)return `${frNowLine(t)}<div class="stage-compact">${bulkBar(t)}<div class="stage-minis" role="group" aria-label="반마다 단계">${cs.map(c=>mini(c)+(FR.stExp===c?full(c):'')).join('')}</div></div>${frMissing()}`;
-  return `<div class="stage-list">${cs.map(full).join('')}</div>${frNowLine(t)}${frMissing()}`;
+  // 학생 화면의 반 평균은 공개할 때 저장한 값이다. 그 뒤 답안이 늘거나 줄어 인원이 다르면 알려 주고 다시 계산하게 한다.
+  const stale=frStaleStats(t,cs);
+  const staleNote=stale.length?`<p class="note fr-stale" role="status" style="margin-top:12px"><b>학생 화면의 반 평균이 지금 답안과 다릅니다.</b> ${stale.map(c=>`${esc(c)}: ${D().stats[t.id].byClass[c].n}명으로 계산됨, 지금 답안 ${recordsFor(t.id,c,true).length}명`).join(' · ')} <button class="btn small primary" data-act="fr-restat" data-v="${esc(t.id)}">반 평균 다시 계산</button></p>`:'';
+  if(compact)return `${staleNote}${frNowLine(t)}<div class="stage-compact">${bulkBar(t)}<div class="stage-minis" role="group" aria-label="반마다 단계">${cs.map(c=>mini(c)+(FR.stExp===c?full(c):'')).join('')}</div></div>${frMissing()}`;
+  return `${staleNote}<div class="stage-list">${cs.map(full).join('')}</div>${frNowLine(t)}${frMissing()}`;
 }
 
 /* ----- 반 분석 맨 위 '지금 할 일' 한 줄 (B1) ----- */
@@ -64,7 +73,7 @@ function frNowLine(t){
   // 응시 중(결과 공개 전) 반이 있으면 제출 현황. 수는 반 분석 '제출 현황'·실시간 현황과 같은 함수로 센다(teacher.js subStatus).
   const SS=subStatus(t,cs);
   if(SS.openClasses.length){const allIn=!SS.openMiss.length;
-    return line(`제출 ${SS.n}/${SS.m}명 · ${allIn?(SS.openClasses.length<SS.classes.length?'응시 중인 반은 모두 냈습니다. 응시를 닫으세요':'모두 냈습니다. 응시를 닫으세요'):'다 내면 응시를 닫으세요'}`)}
+    return line(`제출 ${SS.n}/${SS.m}명 · ${allIn?(SS.openClasses.length<SS.classes.length?'응시 중인 반은 모두 냈습니다. 응시를 닫으세요':'모두 냈습니다. 응시를 닫으세요'):'다 내면 응시를 닫으세요'}`)+frAutoNote()}
   const retryCs=cs.filter(c=>isRel(t,c)&&!frKeyRel(t.id,c));
   if(retryCs.length){const recs=retryCs.flatMap(c=>recordsFor(t.id,c));const pg=frProgress(t.id,key,recs);
     const rts=recs.map(r=>FR.rt[t.id+'|'+frSid(r)]?.answers).filter(Boolean);
@@ -82,16 +91,16 @@ function frAutoNote(){
 }
 function frAutoText(){const A=FR.auto;
   if(A.err)return `<span style="color:var(--bad)">${esc(A.err)}</span>`;
-  if(!A.at||A.tid!==S.selTest)return '다시 풀기 현황을 15초마다 자동으로 다시 읽습니다.';
+  if(!A.at||A.tid!==S.selTest)return '현황을 15초마다 자동으로 다시 읽습니다.';
   const sec=Math.round((Date.now()-A.at)/1000);const tm=new Date(A.at).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
   return `${sec<20?'방금 갱신':sec+'초 전 갱신'} · ${esc(tm)} · 이 탭을 보고 있는 동안 15초마다 다시 읽습니다.`}
 
-/* ----- 반 분석 자동 갱신 (A10): '결과 공개' 단계(정답·해설 공개 전)이고 탭이 보일 때만, 그 시험의 다시 풀기·답안을 15초마다 다시 읽는다 ----- */
+/* ----- 반 분석 자동 갱신 (A10): 응시를 연 때부터 정답·해설 공개 전까지, 그리고 탭이 보일 때만, 그 시험의 다시 풀기·답안을 15초마다 다시 읽는다 ----- */
 const FR_AUTO_MS=15000;
 function frAutoActive(){
   if(S.tab!=='class'||document.visibilityState!=='visible'||!S.session||!S.teacher||S.demo||!S.ready||!S.selTest)return false;
   const t=D().tests[S.selTest];if(!t)return false;
-  return (S.cf?[S.cf]:liveClasses()).some(c=>!isHiddenCls(c)&&isRel(t,c)&&!frKeyRel(t.id,c));
+  return (S.cf?[S.cf]:liveClasses()).some(c=>!isHiddenCls(c)&&(isOpen(t,c)||isClosed(t,c)||isRel(t,c))&&!frKeyRel(t.id,c));
 }
 async function frAutoRefresh(){
   const A=FR.auto;const tid=S.selTest;if(!tid||A.busy)return;A.busy=true;
@@ -107,7 +116,7 @@ async function frAutoRefresh(){
       lvPatch(tid,sub);// js/live.js: 그 시험 답안만 바꿔 끼운다
     }
     if((changed||first)&&S.tab==='class'&&S.selTest===tid){schedule();return}// 입력 중이면 끝난 뒤에 다시 그린다
-  }catch(e){console.error(e);A.err='다시 풀기 현황을 읽지 못했습니다. 인터넷 연결을 확인해 주세요.'}
+  }catch(e){console.error(e);A.err='현황을 읽지 못했습니다. 인터넷 연결을 확인해 주세요.'}
   finally{A.busy=false}
   const el=document.getElementById('frAuto');if(el)el.innerHTML=frAutoText();
 }
@@ -165,7 +174,7 @@ function fbStateText(k){
 function fbEditor(tid,sid,o={}){
   const k=tid+'|'+sid;const txt=FR.draft[k]??FR.fb[k]?.body??'';const [c,l]=fbStateText(k);const n=fbLen(txt);
   // 개인정보를 정리한 반: 학생이 로그인할 수 없어 한마디가 보이지 않으므로 잠근다.
-  if(o.locked)return `<div class="fb-ed fb-locked" data-k="${esc(k)}"><textarea class="fb-text" rows="2" disabled aria-label="${esc((o.label?o.label+' ':'')+(tid?'선생님 한마디':'누적 코멘트'))} (잠김)">${esc(txt)}</textarea><p class="sub fb-lock-msg">🔒 정리된 반이라 학생에게 보이지 않습니다</p></div>`;
+  if(o.locked)return `<div class="fb-ed fb-locked" data-k="${esc(k)}"><textarea class="fb-text" rows="2" disabled aria-label="${esc((o.label?o.label+' ':'')+(tid?'선생님 한마디':'누적 코멘트'))} (잠김)">${esc(txt)}</textarea><p class="sub fb-lock-msg">정리된 반이라 학생에게 보이지 않습니다</p></div>`;
   const fl=FR.flash&&FR.flash.k===k?`<span class="fb-flash">✓ ${esc(FR.flash.msg)}</span>`:'';
   return `<div class="fb-ed" data-k="${esc(k)}"><textarea class="fb-text" data-fbk="${esc(k)}" rows="3" maxlength="${FB_MAX+20}" aria-label="${esc((o.label?o.label+' ':'')+(tid?'선생님 한마디':'누적 코멘트'))}" placeholder="${tid?'예: 3번처럼 근거 문장을 찾는 연습을 계속해 봅시다.':'예: 꾸준히 좋아지고 있어요. 문학 갈래별 정리를 해 봅시다.'}">${esc(txt)}</textarea>
    <div class="row fb-foot"><span class="fb-count num${n>FB_MAX?' over':''}">${n}/${FB_MAX}</span><span class="fb-state ${c}" role="status">${esc(l)}</span>${fl}<span class="fb-sp"></span>
@@ -248,7 +257,9 @@ async function fbNext(k){
 
 /* ----- 공개 단계 바꾸기 ----- */
 async function frStage(act,v){
-  const [tid,c]=v.split('|');const t=D().tests[tid];if(!t)return;
+  const [tid,c]=v.split('|');
+  if((act==='fr-release'||act==='fr-key')&&!(await freshLoad()))return;// 확인 상자의 '못 낸 학생'이 지금과 맞게
+  const t=D().tests[tid];if(!t){render();return}
   const key=keyOf(tid);const pg=frProgress(tid,key,recordsFor(tid,c));const left=pg.due-pg.done;
   const relMsg=()=>{const base='학생에게 점수와 문항별 맞음/틀림만 보이고, 틀린 문항을 한 번 다시 풀 수 있게 됩니다(정답·해설은 아직 숨김).';
     if(!isOpen(t,c))return base;// 응시가 열려 있을 때만: 공개하면 응시가 닫히고 못 낸 학생은 더 낼 수 없다(서버 student_submit 규칙)
@@ -258,11 +269,11 @@ async function frStage(act,v){
     'fr-key':{title:`${c} 정답·해설 공개`,msg:`학생에게 정답·해설·다시 풀기 결과·선생님 한마디가 보이고, 이제부터는 다시 풀기를 낼 수 없습니다.${left>0?` (아직 다시 풀지 않은 학생 ${left}명)`:''}`,ok:'정답·해설 공개'},
     'fr-key-undo':{title:`${c} 정답·해설 공개 취소`,msg:'학생 화면에서 정답·해설·한마디가 다시 숨겨지고, 아직 다시 풀지 않은 학생은 다시 풀 수 있게 됩니다.',ok:'공개 취소'},
     'fr-unrelease':{title:`${c} 결과 공개 취소`,msg:'학생 화면에서 이 시험 결과가 사라지고, 정답·해설 공개도 함께 취소됩니다. 다시 풀기 기록은 남습니다.',ok:'공개 취소',danger:true}}[act];
-  if(!(await ask(Q)))return;
+  if(!(await ask(Q))){render();return}
   const cid=clsId(c);
-  if(act==='fr-release'){const rs=recordsFor(tid,c);if(!rs.length){toast('이 반에 낸 답안이 없어 공개할 결과가 없습니다');return}const stats=toStats(analyze(t,key,rs));
+  if(act==='fr-release'){const rs=recordsFor(tid,c);if(!rs.length){toast('이 반에 낸 답안이 없어 공개할 결과가 없습니다');render();return}
     // 공개하면 응시도 닫는다(학생은 이미 더 낼 수 없으므로 교사 화면과 서버 상태를 맞춘다)
-    await api(async()=>chk(await sb.from('test_class').upsert({test_id:tid,class_id:cid,released:true,released_at:nowIso(),stats,is_open:false,closed_once:true},{onConflict:'test_id,class_id'})),c+'에 결과를 공개했습니다')}
+    await api(()=>releaseClasses(tid,[c]),c+'에 결과를 공개했습니다')}
   else if(act==='fr-key')await api(async()=>chk(await sb.from('test_class').update({key_released:true,key_released_at:nowIso()}).eq('test_id',tid).eq('class_id',cid)),c+'에 정답·해설을 공개했습니다');
   else if(act==='fr-key-undo')await api(async()=>chk(await sb.from('test_class').update({key_released:false,key_released_at:null}).eq('test_id',tid).eq('class_id',cid)),'정답·해설 공개를 취소했습니다');
   else await api(async()=>chk(await sb.from('test_class').update({released:false,released_at:null,stats:null,key_released:false,key_released_at:null}).eq('test_id',tid).eq('class_id',cid)),'결과 공개를 취소했습니다');
@@ -283,7 +294,8 @@ document.addEventListener('click',async e=>{
     case 'fr-tmore':FR.tf.n+=FR_PAGE;render();break;
     case 'fr-jump':document.getElementById(v)?.scrollIntoView({block:'start',behavior:'smooth'});break;
     case 'tab':if(v==='class')setTimeout(()=>{if(frAutoActive())frAutoRefresh()},0);break;
-    case 'fr-release':case 'fr-key':case 'fr-key-undo':case 'fr-unrelease':await frStage(act,v);break;
+    case 'fr-release':case 'fr-key':case 'fr-key-undo':case 'fr-unrelease':if(FR.staging)break;FR.staging=true;try{await frStage(act,v)}finally{FR.staging=false}break;
+    case 'fr-restat':{const tid=v;b.disabled=true;if(!(await freshLoad())){render();break}const cs=frStaleStats({id:tid,...D().tests[tid]},allClasses());await api(()=>saveRelStats(tid,cs),'반 평균을 다시 계산했습니다');break}
     case 'fr-rt-del':{const [tid,sid]=v.split('|');const st=S.idx.studentBySid[sid];
       if(S.demo){toast('예시 데이터에서는 바꾸지 않습니다');break}
       if(!st||!(await ask({title:'다시 풀기 기록 지우기',msg:`${st.name}(${sid}) 학생의 다시 풀기 답을 지웁니다. 정답·해설 공개 전이면 학생이 한 번 더 낼 수 있습니다.`,ok:'지우기',danger:true})))break;
