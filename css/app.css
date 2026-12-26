@@ -223,6 +223,8 @@ svg text{fill:var(--ink2);font-family:var(--f-body)}
 .ed .bubs{display:flex;gap:3px}
 .ed .bub{width:22px;height:26px;font-size:11px}
 details.ex{margin-top:6px;font-size:13.5px}
+/* 표 안의 해설: 칸이 좁아도 읽을 만한 폭을 지킨다 / 첫 칸(이름·지문)이 세로로 쌓이지 않게 */
+@media (max-width:760px){td details.ex[open]{min-width:220px}.lead1 td:first-child{min-width:104px;word-break:keep-all}.subs th,.subs td{padding-left:7px;padding-right:7px;word-break:keep-all}.subs td:nth-child(3){min-width:76px}}
 details.ex summary{cursor:pointer;color:var(--s1);font-weight:600;width:fit-content}
 details.ex div{white-space:pre-line;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:9px 12px;margin-top:6px;line-height:1.7;max-width:72ch}
 @media (max-width:560px){.brand h1{font-size:22px}.brand-mark{width:36px;height:36px;border-radius:9px}.dist{width:130px}.focus-item{grid-template-columns:44px 1fr}.focus-item>:last-child{grid-column:2}.focus-item>.dup{display:none}

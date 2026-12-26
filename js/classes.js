@@ -150,7 +150,7 @@ async function setHidden(c,on){
 }
 const stu=uid=>mgStudents().find(s=>s.uid===uid);
 async function moveTo(uid,c){const s=stu(uid);if(!s)return;
-  if(!await ask({title:'다른 반으로 옮기기',msg:`${who(s)} 학생을 ${c}(으)로 옮깁니다. 답안 기록은 그대로이고, 앞으로 ${c} 시험을 보게 됩니다.`,ok:'옮기기'})){render();return}
+  if(!await ask({title:'다른 반으로 옮기기',msg:`${who(s)} 학생을 ${c}(으)로 옮깁니다. 답안 기록은 그대로이고, 앞으로 ${c} 시험을 보게 됩니다. 학생 화면에서 지난 결과는 ${c}에 공개한 시험만 보입니다.`,ok:'옮기기'})){render();return}
   await api(async()=>chk(await sb.from('students').update({class_id:clsId(c)}).eq('id',uid)),`${s.name} 학생을 ${c}(으)로 옮겼습니다`)}
 async function savePlan(){
   const M=MG();const P=M.plan;const c=M.cls;if(!P)return;const cid=clsId(c);
@@ -180,8 +180,9 @@ document.addEventListener('click',async e=>{
     case 'mg-unlock':{const s=stu(v);if(!s)break;if(await ask({title:'잠금만 풀기',msg:`${who(s)} 학생의 잠금을 풉니다. 비밀번호는 바뀌지 않으니 학생은 원래 비밀번호로 바로 로그인할 수 있습니다. (다른 학생이 일부러 틀려서 잠근 경우에 쓰세요)`,ok:'잠금 풀기'}))await unlockStu(v);break}
     case 'mg-reset':{const s=stu(v);if(!s)break;if(await ask({title:'비밀번호 초기화',msg:`${who(s)} 학생의 비밀번호를 학번으로 되돌립니다. 잠금도 풀리고, 지금 로그인해 있으면 로그아웃됩니다.`,ok:'초기화',danger:true}))await resetPw(v);break}
     case 'mg-out':{const s=stu(v);if(!s)break;if(await ask({title:'반에서 빼기',msg:`${who(s)} 학생을 ${s.cls}에서 뺍니다. 답안 기록은 남지만, 다시 반에 넣기 전에는 시험을 볼 수 없습니다.`,ok:'반에서 빼기',danger:true}))await api(async()=>chk(await sb.from('students').update({class_id:null}).eq('id',v)),`${s.name} 학생을 반에서 뺐습니다`);break}
-    case 'mg-hide':{const c=M.cls;const n=mgStudents().filter(s=>s.cls===c).length;
-      if(await ask({title:'반 숨기기',msg:`숨기면 '${c}' 학생 ${n}명은 더 이상 로그인할 수 없습니다. 답안과 결과 기록은 그대로 남고, 언제든 다시 보이게 할 수 있습니다.`,ok:'반 숨기기',danger:true}))
+    case 'mg-hide':{const c=M.cls;const on=testList().filter(t=>isOpen(t,c)).map(t=>sessionLabel(t.title));// 숨기는 순간 풀고 있던 학생도 제출이 막힌다
+     const n=mgStudents().filter(s=>s.cls===c).length;
+      if(await ask({title:'반 숨기기',msg:`숨기면 '${c}' 학생 ${n}명은 더 이상 로그인할 수 없습니다.${on.length?` 지금 응시 중인 ${on.join('·')} 답안도 더 낼 수 없습니다.`:''} 답안과 결과 기록은 그대로 남고, 언제든 다시 보이게 할 수 있습니다.`,ok:'반 숨기기',danger:true}))
         await setHidden(c,true);break}
     case 'mg-unhide':{const c=M.cls;if(await ask({title:'다시 보이기',msg:`'${c}' 반을 다시 보이게 합니다. 이 반 학생은 다시 로그인할 수 있습니다.`,ok:'다시 보이기'}))await setHidden(c,false);break}
     case 'mg-del-cls':{const c=M.cls;const n=mgStudents().filter(s=>s.cls===c).length;

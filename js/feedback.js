@@ -282,7 +282,7 @@ async function frStage(act,v){
     return base+(miss.length?` 이 반은 응시가 닫히고, 아직 못 낸 학생 ${miss.length}명(${miss.map(sidName).join(', ')})은 더 낼 수 없습니다.`:' 이 반은 응시가 닫힙니다(모두 냈습니다).')};
   const Q={'fr-release':{title:`${c} 결과 공개`,msg:act==='fr-release'?relMsg():'',ok:'결과 공개'},
     'fr-key':{title:`${c} 정답·해설 공개`,msg:`학생에게 정답·해설·다시 풀기 결과·선생님 한마디가 보이고, 이제부터는 다시 풀기를 낼 수 없습니다.${left>0?` (아직 다시 풀지 않은 학생 ${left}명)`:''}`,ok:'정답·해설 공개'},
-    'fr-key-undo':{title:`${c} 정답·해설 공개 취소`,msg:'학생 화면에서 정답·해설·한마디가 다시 숨겨지고, 아직 다시 풀지 않은 학생은 다시 풀 수 있게 됩니다.',ok:'공개 취소'},
+    'fr-key-undo':{title:`${c} 정답·해설 공개 취소`,msg:'학생 화면에서 정답·해설·한마디가 다시 숨겨지고, 아직 다시 풀지 않은 학생은 다시 풀 수 있게 됩니다. 이미 정답을 본 학생이 있을 수 있습니다.',ok:'공개 취소'},
     'fr-unrelease':{title:`${c} 결과 공개 취소`,msg:'학생 화면에서 이 시험 결과가 사라지고, 정답·해설 공개도 함께 취소됩니다. 다시 풀기 기록은 남습니다.',ok:'공개 취소',danger:true}}[act];
   if(!(await ask(Q))){render();return}
   const cid=clsId(c);
