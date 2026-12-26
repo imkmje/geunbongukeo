@@ -116,17 +116,22 @@ function tagCard(mine,cls,who){if(!mine.length)return '';const mc=tagCount(mine)
   return `<div class="card"><h3>${who==='s'?'내가 고른 오답의 유형 (누적)':'고른 오답의 유형 (누적)'}</h3><p class="sub" style="margin-bottom:8px">${who==='s'?'틀린 선지가 어떤 방식으로 틀린 선지였는지 모았습니다.':'이 학생이 고른 오답 선지의 꼬리표 비율과 반 전체 비율입니다.'} 오답 ${tm}개 기준${tm<5?', 아직 수가 적어 참고만 하세요':''}.</p>${barRows(ks.map(k=>({label:k,v:(mc[k]||0)/tm,w:cc?(cc[k]||0)/tc:null})),{a:who==='s'?'나':'이 학생',b:cc?'반 전체':null})}${mc[ks[0]]&&ERR_DESC[ks[0]]?`<p class="sub" style="margin-top:8px"><b>${esc(ks[0])}</b>: ${esc(ERR_DESC[ks[0]])}. ${esc(ERR_TIP[ks[0]]||'')}</p>`:''}</div>`}
 
 function setCard(r){if(!r.sets||!r.sets.length)return '';const lab={collapse:['bad','지문 전체를 놓침'],slip:['warn','한 문항만 놓침'],part:['warn','일부 놓침'],ok:['good','모두 맞음']};
-  return `<div class="card"><h3>지문 세트별 결과</h3><p class="sub" style="margin-bottom:8px">같은 지문에 딸린 문항을 절반 이상(2개 이상) 틀렸으면 지문 이해 단계에서, 하나만 틀렸으면 선지 판단 단계에서 막힌 것으로 봅니다.</p><div class="tbl-wrap"><table><thead><tr><th>지문 세트</th><th>문항</th><th class="n">틀린 수</th><th>판단</th></tr></thead><tbody>${r.sets.map(x=>`<tr><td>${esc(x.name)}</td><td class="mono">${esc(x.nos.join(', '))}</td><td class="n">${x.w}/${x.n}</td><td><span class="pill" style="color:var(--${lab[x.state][0]})">${lab[x.state][1]}</span></td></tr>`).join('')}</tbody></table></div></div>`}
+  return `<div class="card"><h3>지문 세트별 결과</h3><p class="sub" style="margin-bottom:8px">같은 지문에 딸린 문항을 절반 이상(2개 이상) 틀렸으면 지문 이해 단계에서, 하나만 틀렸으면 선지 판단 단계에서 막힌 것으로 봅니다.</p><div class="tbl-wrap"><table><thead><tr><th>지문 세트</th><th>문항</th><th class="n">틀린 수</th><th>판단</th></tr></thead><tbody>${r.sets.map(x=>`<tr><td>${esc(x.name)}</td><td class="mono nowrap">${esc(noRange(x.nos))}</td><td class="n">${x.w}/${x.n}</td><td><span class="pill" style="color:var(--${lab[x.state][0]})">${lab[x.state][1]}</span></td></tr>`).join('')}</tbody></table></div></div>`}
 
 /* ---------- 차트 ---------- */
 function lineChart(labels,series,{h=230,max=1,legend=true}={}){
   if(!labels.length)return '<p class="muted">아직 표시할 회차가 없습니다.</p>';
-  const W=640,H=h,L=40,R=110,T=16,B=34,pw=W-L-R,ph=H-T-B;
+  // 휴대폰에서는 그림 폭을 줄여 그린다(넓게 그려 축소하면 글자가 깨알같이 작아진다). 오른쪽 여백은 가장 긴 이름에 맞춘다.
+  const small=window.innerWidth<=560,W=small?350:640,H=small?210:h,L=small?30:40,T=16,B=34;
+  const tw=s=>[...String(s)].reduce((a,c)=>a+(c.charCodeAt(0)>255?12.5:7.2),0);
+  const R=Math.min(W*.38,Math.max(56,...series.map(s=>tw(s.name+' 100')+16))),pw=W-L-R,ph=H-T-B;
   const x=i=>L+(labels.length===1?pw/2:pw*i/(labels.length-1)),y=v=>T+ph*(1-v/max);
   let g='';for(const t of [0,.25,.5,.75,1]){g+=`<line x1="${L}" x2="${L+pw}" y1="${y(t*max)}" y2="${y(t*max)}" stroke="var(--line)" stroke-width="1"/><text x="${L-8}" y="${y(t*max)+4}" text-anchor="end" font-size="12">${Math.round(t*max*100)}</text>`}
   // 가로축: 'N차시'만(js/logic.js sessionLabel), 전체 제목은 마우스를 올리거나 누르면(<title>·data-tip)
   const shortLb=lb=>typeof sessionLabel==='function'?sessionLabel(lb):(lb.length>9?lb.slice(0,9)+'…':lb);
-  labels.forEach((lb,i)=>{g+=`<text x="${x(i)}" y="${H-10}" text-anchor="middle" font-size="12" tabindex="0" data-tip="${esc(lb)}"><title>${esc(lb)}</title>${esc(shortLb(String(lb)))}</text>`});
+  // 회차가 많아 글이 겹치면 몇 개씩 건너뛰어 적는다(마지막 회차는 늘 적음)
+  const step=Math.max(1,Math.ceil(38/(labels.length>1?pw/(labels.length-1):pw)));
+  labels.forEach((lb,i)=>{if((labels.length-1-i)%step)return;g+=`<text x="${x(i)}" y="${H-10}" text-anchor="middle" font-size="12" tabindex="0" data-tip="${esc(lb)}"><title>${esc(lb)}</title>${esc(shortLb(String(lb)))}</text>`});
   const ends=[];
   for(const s of series){
     const pts=s.values.map((v,i)=>v==null?null:[x(i),y(v),v,i]).filter(Boolean);if(!pts.length)continue;
@@ -148,10 +153,12 @@ function natTrendChart(labels,series,opt){
   const i=idx[0];const vals=series.filter(s=>s.values[i]!=null).map(s=>`${s.name} ${Math.round(s.values[i]*100)}%`).join(' · ');
   return `<p class="note">전국 자료가 있는 회차가 쌓이면 선이 그려집니다. (지금 1회차: ${esc(vals)})</p>`;
 }
+/* 색은 선 그래프와 같게: 학생 한 명(나) = 주황, 반·전체 평균 = 파랑 */
 function barRows(rows,{a='반',b=null}={}){
+  const me=b||a==='나'?' me':'';
   if(!rows.length)return '<p class="muted">데이터가 없습니다.</p>';
-  const lg=b?`<div class="legend" style="margin-bottom:8px"><span><i style="background:var(--s1)"></i>${esc(a)}</span><span><i style="background:var(--s2)"></i>${esc(b)}</span></div>`:'';
-  return lg+'<div class="bars">'+rows.map(r=>`<div class="bar" data-tip="${esc(r.label+'\n'+a+' '+pct(r.v)+(b?'\n'+b+' '+pct(r.w):''))}"><span class="lab" title="${esc(r.label)}">${esc(r.label)}</span><span class="trk"><i class="${b?'':'one'}" style="width:${Math.max(1,(r.v||0)*100)}%"></i>${b&&r.w!=null?`<i class="b" style="width:${Math.max(1,r.w*100)}%"></i>`:''}</span><span class="val">${pct(r.v)}</span></div>`).join('')+'</div>';
+  const lg=b?`<div class="legend" style="margin-bottom:8px"><span><i style="background:var(--s2)"></i>${esc(a)}</span><span><i style="background:var(--s1)"></i>${esc(b)}</span></div>`:'';
+  return lg+'<div class="bars">'+rows.map(r=>`<div class="bar" data-tip="${esc(r.label+'\n'+a+' '+pct(r.v)+(b?'\n'+b+' '+pct(r.w):''))}"><span class="lab" title="${esc(r.label)}">${esc(r.label)}</span><span class="trk"><i class="${b?'':'one'}${me}" style="width:${Math.max(1,(r.v||0)*100)}%"></i>${b&&r.w!=null?`<i class="b" style="width:${Math.max(1,r.w*100)}%"></i>`:''}</span><span class="val">${pct(r.v)}</span></div>`).join('')+'</div>';
 }
 const exBlock=t=>t?`<details class="ex"><summary>해설 보기</summary><div>${esc(t)}</div></details>`:'';
 function distBar(it){

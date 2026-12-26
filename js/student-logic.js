@@ -2,7 +2,6 @@
 /* 근본국어 학생 화면에서만 쓰는 순수 함수(화면 없음). tests/student-logic.test.js가 함께 쓴다.
    - score100: 원점수를 100점 환산(반올림)
    - blankList · blankNos · blankSentence: 빈 문항 번호 목록과 확인 문장
-   - noRange: 문항 번호를 '2~5번'처럼 줄여 쓰기
    - classStats: 서버가 준 반 통계를 화면용으로 고르기(응시 인원이 적으면 서버가 null을 준다)
    - studentTestSort: 학생 시험 목록 순서
    - rpcErrorKind: 학생 함수 오류를 종류별로 나누기
@@ -35,16 +34,6 @@ function blankNos(list,max=10,fmt=x=>x.no+'번'){
 function blankSentence(list,max=10,fmt){
   if(!(list||[]).length)return '그대로 낼까요?';
   return `${blankNos(list,max,fmt)}이 비어 있습니다. 그대로 낼까요?`;
-}
-/* 문항 번호 줄여 쓰기: ['2','3','4','5','8'] → '2~5, 8번' */
-function noRange(nos){
-  const ns=(nos||[]).map(String);if(!ns.length)return '';
-  const out=[];let a=0;
-  for(let k=1;k<=ns.length;k++){
-    const cont=k<ns.length&&/^\d+$/.test(ns[k])&&/^\d+$/.test(ns[k-1])&&+ns[k]===+ns[k-1]+1;
-    if(!cont){out.push(k-1>a?`${ns[a]}~${ns[k-1]}`:ns[a]);a=k}
-  }
-  return out.join(', ')+'번';
 }
 
 
@@ -118,4 +107,4 @@ function rpcMissing(err){
   return err.code==='PGRST202'||/could not find the function/i.test(String(err.message||''));
 }
 
-if(typeof module!=='undefined'&&module.exports)module.exports={draftFor,draftStatus,score100,pct100,oneDec,blankList,blankNos,blankSentence,noRange,CLS_HIDDEN_MSG,classStats,studentTestSort,rpcErrorKind,newDeviceId,deviceIdOk,rpcMissing};
+if(typeof module!=='undefined'&&module.exports)module.exports={draftFor,draftStatus,score100,pct100,oneDec,blankList,blankNos,blankSentence,noRange:require('./logic.js').noRange,CLS_HIDDEN_MSG,classStats,studentTestSort,rpcErrorKind,newDeviceId,deviceIdOk,rpcMissing};

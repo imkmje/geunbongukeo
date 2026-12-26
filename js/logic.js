@@ -35,6 +35,16 @@ function fillKey(items,key,text,el=''){
   idx.forEach((i,k)=>{if(ds[k]!=null){key[i]=ds[k];n++}});
   return {n,got:ds.length,need:idx.length};
 }
+/* 문항 번호 줄여 쓰기: ['2','3','4','5','8'] → '2~5, 8번' */
+function noRange(nos){
+  const ns=(nos||[]).map(String);if(!ns.length)return '';
+  const out=[];let a=0;
+  for(let k=1;k<=ns.length;k++){
+    const cont=k<ns.length&&/^\d+$/.test(ns[k])&&/^\d+$/.test(ns[k-1])&&+ns[k]===+ns[k-1]+1;
+    if(!cont){out.push(k-1>a?`${ns[a]}~${ns[k-1]}`:ns[a]);a=k}
+  }
+  return out.join(', ')+'번';
+}
 const blankItem=no=>({no:String(no),area:'독서',type:'',pts:2,el:''});
 
 /* E: 편집 중인 시험 {items,key,nat,ex,tags}. 붙여넣은 글을 읽어 E를 고친다. */
@@ -215,4 +225,4 @@ function itemDisc(graded,n){
   return out;
 }
 
-if(typeof module!=='undefined'&&module.exports)module.exports={localDate,fillKey,rosterName,NAME_MAX,sessionLabel,testOrder,visibleClasses,loginErrorMsg,rosterPlan,parseNat,parseEx,parseRanges,pwProblem,PW_MIN,EX_MAX,explainPriority,DISC_MIN_N,discRank,itemDisc};
+if(typeof module!=='undefined'&&module.exports)module.exports={noRange,localDate,fillKey,rosterName,NAME_MAX,sessionLabel,testOrder,visibleClasses,loginErrorMsg,rosterPlan,parseNat,parseEx,parseRanges,pwProblem,PW_MIN,EX_MAX,explainPriority,DISC_MIN_N,discRank,itemDisc};

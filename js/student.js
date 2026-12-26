@@ -50,7 +50,10 @@ function viewLogin(){
   <button class="btn primary" type="submit">로그인</button><p class="sub" id="lgMsg" role="status">${esc(T.msg)}</p></form></div>
   <p class="sub" style="text-align:center"><a href="teacher.html" style="color:var(--ink2)">교사 화면</a></p>`;
 }
-function head(){return `<div class="card"><div class="row" style="justify-content:space-between"><div><h2>${esc(T.me.name)}</h2><p class="sub">${esc(T.me.sid)}${T.me.class?' · '+esc(T.me.class):''}</p></div><div class="row"><button class="btn${T.view==='home'?' primary':''}" data-act="home">시험 목록</button><button class="btn${T.view==='history'?' primary':''}" data-act="history">내 누적 기록</button><button class="btn ghost${T.view==='pw'?' primary':''}" data-act="pw">비밀번호 바꾸기</button><button class="btn ghost" data-act="logout">로그아웃</button></div></div></div>`}
+function head(){const on=v=>T.view===v?' primary':'';
+  return `<div class="card stu-head"><div class="stu-id"><h2>${esc(T.me.name)}</h2><p class="sub">${esc(T.me.sid)}${T.me.class?' · '+esc(T.me.class):''}</p></div>
+  <div class="row stu-main"><button class="btn${on('home')}" data-act="home">시험 목록</button><button class="btn${on('history')}" data-act="history">내 누적 기록</button></div>
+  <div class="row stu-util"><button class="btn ghost${on('pw')}" data-act="pw"><span class="wide">비밀번호 바꾸기</span><span class="narrow">비밀번호</span></button><button class="btn ghost" data-act="logout">로그아웃</button></div></div>`}
 /* 비밀번호 정하기: forced=첫 로그인·초기화 직후(지금 비밀번호를 묻지 않음, 다른 화면으로 못 감) */
 function viewPw(forced){
   const who=T.me||T.who||{};
@@ -224,7 +227,7 @@ async function openView(v,cur){
 }
 /* 시험 목록 저절로 새로 읽기: 목록이나 '정답 공개 전 결과' 화면을 보고 있을 때만, 40~60초마다와 화면을 다시 켰을 때.
    (한꺼번에 몰리지 않게 학생마다 간격이 다르다. 답안을 쓰는 동안에는 하지 않는다.) 바뀐 것이 있을 때만 다시 그린다. */
-let polling=false,pollAt=0;const POLL_MS=40000+Math.random()*20000;
+let polling=false,pollAt=Date.now();const POLL_MS=40000+Math.random()*20000;
 const pollable=()=>document.visibilityState==='visible'&&T.token&&T.me&&!T.mustChange&&!T.busy&&(T.view==='home'||(T.view==='result'&&(T.results||[]).find(x=>x.id===T.cur)?.keyHidden));
 async function poll(){
   if(polling||!pollable())return;polling=true;pollAt=Date.now();const v=T.view,cur=T.cur,old=JSON.stringify(T.me.tests);
@@ -235,7 +238,8 @@ async function poll(){
   }catch(err){}finally{polling=false}
 }
 setInterval(()=>{if(Date.now()-pollAt>=POLL_MS)poll()},5000);
-document.addEventListener('visibilitychange',()=>{if(Date.now()-pollAt>3000)poll()});
+/* 방금(3초 안에) 읽었으면 건너뛰지 않고 조금 뒤에 읽는다 */
+let pollT;document.addEventListener('visibilitychange',()=>{clearTimeout(pollT);pollT=setTimeout(poll,Math.max(0,3000-(Date.now()-pollAt)))});
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const v=b.dataset.v;
   try{switch(b.dataset.act){

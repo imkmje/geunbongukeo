@@ -151,7 +151,9 @@ td .muted,td.muted{font-size:12.5px}
 .bar .trk{height:16px;background:var(--sunk);border-radius:4px;position:relative;display:flex;flex-direction:column;gap:2px;justify-content:center;overflow:hidden}
 .bar .trk i{display:block;height:7px;border-radius:0 4px 4px 0;background:var(--s1);transform-origin:left center}
 .bar .trk i.one{height:16px}
-.bar .trk i.b{background:var(--s2)}
+.bar .trk i.me{background:var(--s2)}
+.bar .trk i.b{background:var(--s1)}
+.nowrap{white-space:nowrap}
 .bar .val{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--ink2)}
 .legend span{display:inline-flex;align-items:center;gap:6px}
@@ -317,3 +319,5 @@ details.more.opening[open]>:not(summary){animation:gb-rise .24s var(--ease) both
 #app.entering>.proj{animation:gb-fade .2s ease-out both}
 /* 알림: 왼쪽 50% 기준이라 화면 절반 폭에서 접히던 것을 글 길이만큼(화면 폭까지) 펼친다 */
 .toast{width:max-content;max-width:min(560px,calc(100vw - 32px));word-break:keep-all}
+/* 휴대폰: 칸이 홀수일 때 마지막 칸이 홀로 반만 차지하지 않게 한 줄을 다 쓴다 */
+@media (max-width:560px){#app .tiles>.tile:last-child:nth-child(odd){grid-column:1/-1}}

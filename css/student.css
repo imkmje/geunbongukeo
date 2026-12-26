@@ -49,3 +49,14 @@ details.more .card{border:0;padding:0;box-shadow:none;background:none}
 .send-err{margin:8px 0 0;padding:10px 12px;border-left:4px solid var(--bad);background:color-mix(in oklab,var(--bad) 8%,var(--paper));color:var(--bad);font-weight:600}
 .pw-show{display:flex;align-items:center;gap:8px;min-height:44px;margin:-6px 0;font-size:14px;color:var(--ink2);cursor:pointer}
 .pw-show input{width:18px;height:18px}
+/* 맨 위 이름 칸: 넓은 화면은 한 줄, 휴대폰은 이름 옆에 작은 단추(비밀번호·로그아웃), 아래에 큰 단추 두 개 */
+.stu-head{display:flex;align-items:center;gap:10px}
+.stu-id{margin-right:auto;min-width:0}
+.stu-head .narrow{display:none}
+@media (max-width:560px){
+ .stu-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 6px;padding-top:12px;padding-bottom:14px}
+ .stu-head .wide{display:none}.stu-head .narrow{display:inline}
+ .stu-id{margin:0}.stu-id h2{font-size:18px;margin:0}
+ .stu-util{grid-row:1;grid-column:2;gap:0;flex-wrap:nowrap}.stu-util .btn{font-size:13px;padding-left:9px;padding-right:9px}
+ .stu-main{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+}
