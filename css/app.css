@@ -224,9 +224,12 @@ svg text{fill:var(--ink2);font-family:var(--f-body)}
 .ed .bub{width:22px;height:26px;font-size:11px}
 details.ex{margin-top:6px;font-size:13.5px}
 /* 표 안의 해설: 칸이 좁아도 읽을 만한 폭을 지킨다 / 첫 칸(이름·지문)이 세로로 쌓이지 않게 */
-@media (max-width:760px){td details.ex[open]{min-width:220px}.lead1 td:first-child{min-width:104px;word-break:keep-all}.subs th,.subs td{padding-left:7px;padding-right:7px;word-break:keep-all}.subs td:nth-child(3){min-width:76px}}
+@media (max-width:760px){td details.ex[open]{min-width:220px}.lead1 td:first-child{min-width:104px;word-break:keep-all}td.fb-prev{min-width:150px}.subs th,.subs td{padding-left:7px;padding-right:7px;word-break:keep-all}.subs td:nth-child(3){min-width:76px}}
 details.ex summary{cursor:pointer;color:var(--s1);font-weight:600;width:fit-content}
-details.ex div{white-space:pre-line;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:9px 12px;margin-top:6px;line-height:1.7;max-width:72ch}
+/* 해설을 펼치면 문항 번호를 맨 위에 둔다(긴 해설에서 번호가 가운데로 밀려 안 보이지 않게) */
+.focus-item:has(details.ex[open]){align-items:start}
+tr:has(details.ex[open])>td{vertical-align:top}
+details.ex div{white-space:pre-line;overflow-wrap:anywhere;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:9px 12px;margin-top:6px;line-height:1.7;max-width:72ch}
 @media (max-width:560px){.brand h1{font-size:22px}.brand-mark{width:36px;height:36px;border-radius:9px}.dist{width:130px}.focus-item{grid-template-columns:44px 1fr}.focus-item>:last-child{grid-column:2}.focus-item>.dup{display:none}
   .card{padding:18px 16px;border-radius:12px}.tile .v{font-size:25px}.stack{gap:14px}.grid2{gap:14px}main{padding-top:18px}}
 /* 반 관리 탭 */

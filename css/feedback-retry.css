@@ -34,7 +34,7 @@
 @media (max-width:640px){.fb-tbl td.fb-prev{max-width:140px}}
 /* 학생: 한마디 */
 .fb-note{background:#fffaf5;border-color:#f1d8cf}
-.fb-note .fb-body{white-space:pre-line;font-size:15.5px;line-height:1.7;margin:0 0 6px}
+.fb-note .fb-body{white-space:pre-line;overflow-wrap:anywhere;font-size:15.5px;line-height:1.7;margin:0 0 6px}
 /* 학생: 다시 풀기 */
 .rt-cta{border:1px solid #f0bfb6;background:var(--omr-soft)}
 .rt-cta h2{display:flex;align-items:center;gap:10px}
