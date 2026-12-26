@@ -1,0 +1,28 @@
+"use strict";
+/* 모의 실행(파일로 시험 만들기): 저장이 중간에 실패한 뒤 다시 저장, 옛 한글 방식(CP949)으로 저장된 파일. 먼저 start.sh로 새로 띄운다. 파일 내용은 지어낸 것. */
+const {chromium}=require('playwright');const {execFileSync}=require('child_process');
+const U='http://127.0.0.1:8099/';let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  '+m)}else{fail++;console.log('FAIL  '+m)}};
+const sim=o=>fetch(U+'__sim',{method:'POST',body:JSON.stringify(o||{})});
+const sql=q=>execFileSync('psql',['-h','127.0.0.1','-p','54329','-U','postgres','-Atc',q]).toString().trim();
+const stat='# 정답: 31524\n# 영역: 독서 1-3, 문학 4-5\n# 세트: 1-3 가상지문, 4-5 가상시\n';
+const f=(n,t=stat)=>({name:`${n}차시_사이트등록_통계.txt`,mimeType:'text/plain',buffer:Buffer.isBuffer(t)?t:Buffer.from(t)});
+(async()=>{
+  const br=await chromium.launch();const errs=[];const c=await br.newContext({viewport:{width:1280,height:900}});await c.route(/fonts\.g/,r=>r.abort());const p=await c.newPage();p.on('pageerror',e=>errs.push(String(e)));
+  await p.goto(U+'teacher.html');await p.fill('#lgEmail','t');await p.fill('#lgPw','x');await p.click('#loginForm button');await p.waitForSelector('.tabs-main');await p.click('[data-act=tab][data-v=manage]');
+  const n=k=>+sql(`select count(*) from tests where title like '근본국어 ${k}차시%'`);
+  await p.click('[data-act=reg-open]');await p.setInputFiles('#rgFile',[f(21),f(22)]);await p.waitForSelector('[data-act=reg-save]');
+  // 22차시의 정답 저장만 실패하게: 두 번째 test_keys 요청을 끊는다
+  let k=0;await p.route(/rest\/v1\/test_keys/,r=>r.request().method()==='POST'&&++k===2?r.abort():r.continue());
+  await p.click('[data-act=reg-save]');await p.getByText(/저장하지 못함/).first().waitFor({timeout:5000});ok(n(21)===1,'한 차시만 실패하면 나머지는 저장됨');
+  await p.waitForTimeout(300);await p.locator('[data-act=reg-save]:not([disabled])').click({timeout:2000}).catch(()=>{});await p.waitForTimeout(900);
+  ok(n(21)===1&&n(22)===1,`다시 저장해도 같은 시험이 두 개가 되지 않음 (21차시 ${n(21)}개, 22차시 ${n(22)}개)`);
+  ok(sql(`select count(*) from tests t join test_keys x on x.test_id=t.id where t.title like '근본국어 22차시%' and x.answers='31524'`)==='1','실패했던 차시의 정답도 들어감');
+  // 옛 한글 방식 파일
+  const cp=execFileSync('iconv',['-f','UTF-8','-t','CP949'],{input:stat});
+  await p.locator('[data-act=reg-close]').click({timeout:800}).catch(()=>{});await p.click('[data-act=reg-open]');await p.setInputFiles('#rgFile',[f(23,cp)]);await p.waitForSelector('.rg-table');
+  const row=await p.locator('.rg-table tbody tr').innerText();ok(/31524/.test(row)&&!/정답: 줄이 없음/.test(row),'옛 한글 방식(ANSI)으로 저장한 파일도 읽음');
+  // 새 시험 만들기: 정답 저장만 실패한 뒤 다시 저장
+  await p.click('[data-act=reg-close]');await p.click('[data-act=new-test]');await p.fill('#edTitle','가상 새 시험');k=1;await p.click('[data-act=edit-save]');await p.getByText(/저장하지 못했습니다/).first().waitFor({timeout:5000});
+  await p.click('[data-act=edit-save]');await p.waitForTimeout(900);const m=sql(`select count(*) from tests where title='가상 새 시험'`);ok(m==='1',`새 시험도 두 개가 되지 않음 (${m}개)`);
+  ok(!errs.length,'화면 오류 없음 '+errs.slice(0,3).join(' | '));console.log(`\n${pass} ok, ${fail} fail`);await br.close();process.exit(fail?1:0);
+})().catch(e=>{console.error(e);process.exit(2)});

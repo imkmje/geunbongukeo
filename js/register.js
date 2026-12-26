@@ -20,12 +20,13 @@ function regRebuild(){
     if(e.existing&&e.existing.subs&&e.existing.len!==e.items.length)e.warn.push(`이미 낸 답안 ${e.existing.subs}개가 있는데 문항 수가 ${e.existing.len}→${e.items.length}로 바뀜`);
     if(!(p.n in R.choice))R.choice[p.n]=e.existing?'skip':'new';
     if(!e.existing&&R.choice[p.n]==='over')R.choice[p.n]='new';
+    if(e.existing&&R.choice[p.n]==='new')R.choice[p.n]='skip';// 그사이 생긴 시험을 똑같이 하나 더 만들지 않게
     return e});
 }
 async function regAddFiles(list){
   const R=RG();if(!R)return;
   const txt=[...list].filter(f=>/\.txt$/i.test(f.name));const skipped=[...list].length-txt.length;
-  for(const f of txt){if(f.size>2e6){toast(f.name+': 파일이 너무 큽니다');continue}R.files[f.name]=await f.text()}
+  for(const f of txt){if(f.size>2e6){toast(f.name+': 파일이 너무 큽니다');continue}R.files[f.name]=decodeText(await f.arrayBuffer())}
   regRebuild();render();
   if(skipped)toast(`.txt가 아닌 파일 ${skipped}개는 건너뛰었습니다`);
 }
@@ -55,8 +56,13 @@ function viewRegister(){
 /* ---------- 저장 (시험 편집기 saveEdit와 같은 표·칸) ---------- */
 async function regSave(){
   const R=RG();if(S.demo){toast('예시 데이터에서는 저장되지 않습니다');return}
-  const todo=R.entries.filter(e=>R.choice[e.n]!=='skip'&&e.statName);if(!todo.length)return;
-  R.busy=true;render();const ok=[],bad=[],was={};
+  if(R.busy)return;R.busy=true;render();
+  const pick=()=>R.entries.filter(e=>R.choice[e.n]!=='skip'&&e.statName);const n0=pick().length;
+  if(!(await freshLoad())){R.busy=false;render();return}
+  regRebuild();const todo=pick();// 다른 화면에서 먼저 만든 시험이 있으면 '건너뛰기'로 바뀐다
+  if(todo.length<n0){R.busy=false;render();toast('그사이 다른 화면에서 만든 시험이 있습니다. 표에서 덮어쓸지 확인하고 다시 저장해 주세요');return}
+  if(!todo.length){R.busy=false;render();return}
+  const ok=[],bad=[],badN=[],was={};
   for(const e of todo){
     try{
       const over=R.choice[e.n]==='over'&&e.existing;const id=over?e.existing.id:crypto.randomUUID();if(over)was[id]=scoreSig(id);
@@ -65,12 +71,14 @@ async function regSave(){
       const k={test_id:id,answers:e.key,nat:e.nat,ex:e.ex,updated_at:nowIso()};if(!over)k.tags=null;
       chk(await sb.from('test_keys').upsert(k));
       ok.push(e.n);
-    }catch(err){console.error(err);bad.push(`${e.n}차시(${err?.message||err})`)}
+    }catch(err){console.error(err);badN.push(e.n);bad.push(`${e.n}차시(${err?.message||err})`)}
   }
   R.busy=false;
   try{await load();for(const id of Object.keys(was))await relIfRescored(id,was[id])}catch(err){console.error(err)}
   if(!bad.length){S.reg=null;render();toast(`${ok.length}개 시험을 저장했습니다`)}
-  else{regRebuild();render();toast(`${ok.length}개 저장, 저장하지 못함: ${bad.join(', ')}`)}
+  else{// 저장된 차시는 건너뛰고, 못 한 차시만 남긴다(시험은 생겼는데 정답만 못 넣었으면 덮어쓰기)
+    for(const n of ok)R.choice[n]='skip';regRebuild();for(const n of badN)R.choice[n]=R.entries.find(e=>e.n===n)?.existing?'over':'new';
+    render();toast(`${ok.length}개 저장, 저장하지 못함: ${bad.join(', ')}. 다시 저장을 누르면 못 한 차시만 저장합니다`)}
 }
 
 /* ---------- 동작 ---------- */

@@ -111,6 +111,10 @@ function liveBoard(test,key,recs){
 function sortBoard(items,by){const a=[...items];if(by==='wrong')a.sort((x,y)=>(y.wrongRate??-1)-(x.wrongRate??-1)||x.i-y.i);else a.sort((x,y)=>x.i-y.i);return a}
 
 /* ---------- 파일로 시험 만들기 ---------- */
+/* 글 파일 읽기: 보통은 UTF-8, 메모장의 옛 방식(ANSI)으로 저장한 한글 파일은 CP949로 읽는다 */
+function decodeText(buf){
+  try{return new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){return new TextDecoder('euc-kr').decode(buf)}
+}
 /* 파일 이름 목록 → 차시 번호로 짝짓기. 'NN차시_사이트등록_통계.txt' / 'NN차시_사이트등록_해설.txt' */
 function pairSessionFiles(names){
   const by={};const other=[],dup=[];
@@ -313,4 +317,4 @@ function bulkPlan(act,t,classes,o){
 }
 const BULK_LABEL={open:'응시 열기',close:'응시 닫기',release:'결과 공개',key:'정답·해설 공개'};
 
-if(typeof module!=='undefined'&&module.exports)module.exports={bulkPlan,BULK_LABEL,chipLabel,revealScroll,importPlan,importResultMsg,clsOpen,clsRel,clsClosed,testStatus,submitTargets,submitStatus,splitTestChips,pickDefaultTest,groupKey,keyTip,tlGrade,csvCell,toCsv,CSV_BOM,safeFileName,testCsvRows,classCumRows,classAnswerRows,anonPlan,isAnon,liveBoard,sortBoard,pairSessionFiles,sessionTitle,sessionEntry};
+if(typeof module!=='undefined'&&module.exports)module.exports={decodeText,bulkPlan,BULK_LABEL,chipLabel,revealScroll,importPlan,importResultMsg,clsOpen,clsRel,clsClosed,testStatus,submitTargets,submitStatus,splitTestChips,pickDefaultTest,groupKey,keyTip,tlGrade,csvCell,toCsv,CSV_BOM,safeFileName,testCsvRows,classCumRows,classAnswerRows,anonPlan,isAnon,liveBoard,sortBoard,pairSessionFiles,sessionTitle,sessionEntry};
