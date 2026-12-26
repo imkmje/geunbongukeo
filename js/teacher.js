@@ -113,26 +113,37 @@ async function freshLoad(){
 async function releaseClasses(tid,cs){
   const base=c=>({test_id:tid,class_id:clsId(c),is_open:false,closed_once:true});
   chk(await sb.from('test_class').upsert(cs.map(base),{onConflict:'test_id,class_id'}));
+  let sent=false;
   try{
-  await load();const t=D().tests[tid],key=keyOf(tid),now=nowIso();
+  await load();const t=D().tests[tid],key=keyOf(tid),now=nowIso();sent=true;
   chk(await sb.from('test_class').upsert(cs.map(c=>({...base(c),released:true,released_at:now,stats:toStats(analyze(t,key,recordsFor(tid,c,true)))})),{onConflict:'test_id,class_id'}));
   }catch(e){
+    console.error(e);
+    // 공개를 보냈는데 답만 못 받았을 수 있다: 다시 읽어서 실제로 공개됐으면 성공으로 본다
+    let read=false;if(sent)try{await load();read=true;if(cs.every(c=>isRel(D().tests[tid],c)))return}catch(x){console.error(x)}
     // 응시만 닫히고 공개는 못 한 상태: 화면도 그렇게 맞추고, 무엇을 하면 되는지 알린다
-    console.error(e);for(const c of cs){const t=D().tests[tid];if(!t)break;t.openFor=t.openFor.filter(x=>x!==c);if(!t.closedFor.includes(c))t.closedFor.push(c)}render();
+    for(const c of cs){const t=D().tests[tid];if(!t)break;t.openFor=t.openFor.filter(x=>x!==c);if(!t.closedFor.includes(c))t.closedFor.push(c)}render();
+    if(sent&&!read)throw new Error('응시는 닫혔습니다. 결과가 공개되었는지는 확인하지 못했습니다. 새로고침한 뒤 공개되어 있지 않으면 결과 공개를 다시 눌러 주세요');
     throw new Error('응시는 닫혔지만 결과는 아직 공개되지 않았습니다. 인터넷 연결을 확인하고 결과 공개를 다시 눌러 주세요');
   }
 }
 async function api(fn,okMsg){
   if(S.demo){toast('예시 데이터에서는 저장되지 않습니다');return false}
-  try{await fn();await load();render();if(okMsg)toast(okMsg);return true}
+  try{await fn()}
   catch(e){console.error(e);if(await loginGone())return false;toast('저장하지 못했습니다: '+errKo(e));return false}
+  await afterSave(okMsg);return true;
+}
+/* 저장이 끝난 뒤 화면을 새로 읽는다. 여기서 끊긴 것은 저장 실패가 아니므로 '저장하지 못했다'고 하지 않는다(다시 누르면 두 번 저장될 수 있다). */
+async function afterSave(okMsg){
+  try{await load();render();if(okMsg)toast(okMsg)}
+  catch(e){console.error(e);if(await loginGone())return;render();toast('저장은 되었습니다. 다만 인터넷이 끊겨 화면이 예전 상태일 수 있으니, 잠시 뒤 새로고침해 주세요')}
 }
 async function resetPw(uid){
   if(S.demo){toast('예시 데이터에서는 바꾸지 않습니다');return}
   const st=S.idx.studentById[uid];
   const r=await sb.rpc('teacher_reset_password',{p_student:uid});
   if(r.error||!r.data?.ok){toast('초기화하지 못했습니다: '+(r.error?errKo(r.error):'명단에서 학생을 찾지 못했습니다'));return}
-  await load();render();toast((st?st.sid+' '+st.name:'학생')+'의 비밀번호를 학번으로 되돌렸습니다');
+  await afterSave((st?st.sid+' '+st.name:'학생')+'의 비밀번호를 학번으로 되돌렸습니다');
 }
 function viewLogin(){return `<div class="card" style="max-width:420px;margin:32px auto"><h2>교사 로그인</h2><form id="loginForm" class="stack" style="margin-top:14px"><label class="f">아이디 또는 이메일<input type="text" id="lgEmail" autocomplete="username" autocapitalize="off" spellcheck="false" required></label><label class="f">비밀번호<input type="password" id="lgPw" autocomplete="current-password" required></label><button class="btn primary" type="submit">로그인</button><p class="sub" id="lgMsg" role="status">${esc(S.lgMsg||'')}</p></form><div class="row" style="margin-top:6px"><a class="btn ghost small" href="./">학생 화면으로</a></div></div>`}
 /* ---------- 렌더 스케줄 (입력 중에는 다시 그리지 않음) ---------- */

@@ -21,7 +21,7 @@ async function unlockStu(uid){
   if(r.error){const missing=r.error.code==='PGRST202'||/teacher_unlock_student|function|schema cache/i.test(r.error.message||'');
     toast(missing?UNLOCK_MISSING:'잠금을 풀지 못했습니다: '+errKo(r.error));return}
   if(!r.data?.ok){toast('잠금을 풀지 못했습니다: 명단에서 학생을 찾지 못했습니다');return}
-  await load();render();toast((s?who(s):'학생')+'의 잠금을 풀었습니다. 비밀번호는 그대로입니다');
+  await afterSave((s?who(s):'학생')+'의 잠금을 풀었습니다. 비밀번호는 그대로입니다');
 }
 const who=s=>`${s.name}(${s.sid})`;
 const UNLOCK_MISSING='잠금만 풀기는 서버 준비가 필요합니다. Supabase SQL Editor에서 supabase/migrations/2026-11-ux-state.sql을 실행해 주세요. 지금은 비밀번호 초기화로도 잠금이 풀립니다';
@@ -139,8 +139,8 @@ async function setHidden(c,on){
   if(S.demo){toast('예시 데이터에서는 저장되지 않습니다');return}
   const r=await sb.rpc('teacher_set_class_hidden',{p_class:clsId(c),p_hidden:on});
   if(r.error||!r.data?.ok){toast('바꾸지 못했습니다: '+(r.error?errKo(r.error):'반을 찾지 못했습니다. 최신 schema.sql을 실행했는지 확인해 주세요'));return}
-  await load();if(on&&!S.showHidden)MG().cls='';render();
-  toast(on?`'${c}' 반을 숨겼습니다. 다시 보려면 '숨긴 반 보기'를 누르세요`:`'${c}' 반을 다시 보이게 했습니다`);
+  if(on&&!S.showHidden)MG().cls='';
+  await afterSave(on?`'${c}' 반을 숨겼습니다. 다시 보려면 '숨긴 반 보기'를 누르세요`:`'${c}' 반을 다시 보이게 했습니다`);
 }
 const stu=uid=>mgStudents().find(s=>s.uid===uid);
 async function moveTo(uid,c){const s=stu(uid);if(!s)return;
@@ -200,11 +200,13 @@ document.addEventListener('submit',async e=>{
   if(f.id==='mgNewForm'){e.preventDefault();const n=normName($('#mgNewName').value);if(!n)return;
     if(allClasses().includes(n)){toast(isHiddenCls(n)?'숨긴 반 가운데 같은 이름이 있습니다. 다른 이름을 적어 주세요':'이미 있는 반 이름입니다');return}
     const ok=await api(async()=>chk(await sb.from('classes').insert({name:n})),`'${n}' 반을 만들었습니다. 이제 명단을 붙여넣으세요`);
-    if(ok){MG().cls=n;MG().panel='paste';lsSet('gb-mg-cls',n);render();$('#rosterText')?.focus()}}
+    if(ok&&!allClasses().includes(n)){MG().panel=null;render()}// 저장 뒤 화면을 못 읽음: 새 반이 아직 없으니 다른 반에 명단 칸을 열지 않는다
+    else if(ok){MG().cls=n;MG().panel='paste';lsSet('gb-mg-cls',n);render();$('#rosterText')?.focus()}}
   if(f.id==='mgRenameForm'){e.preventDefault();const old=M.cls;const n=normName($('#mgRename').value);if(!n||n===old){M.panel=null;render();return}
     if(allClasses().includes(n)){toast(isHiddenCls(n)?'숨긴 반 가운데 같은 이름이 있습니다. 다른 이름을 적어 주세요':'이미 있는 반 이름입니다');return}
     const ok=await api(async()=>chk(await sb.from('classes').update({name:n}).eq('id',clsId(old))),`반 이름을 '${n}'(으)로 바꿨습니다`);
-    if(ok){M.cls=n;M.panel=null;if(S.cf===old){S.cf=n;lsSet('omr-cf',n)}lsSet('gb-mg-cls',n);render()}}
+    if(ok&&!allClasses().includes(n)){M.panel=null;render()}
+    else if(ok){M.cls=n;M.panel=null;if(S.cf===old){S.cf=n;lsSet('omr-cf',n)}lsSet('gb-mg-cls',n);render()}}
   if(f.id==='mgAddForm'){e.preventDefault();const sid=$('#mgAddSid').value.trim(),name=normName($('#mgAddName').value);
     if(!(await freshLoad()))return;// 다른 화면에서 먼저 넣은 학생을 덮어쓰지 않게
     const P=rosterPlan(sid+'\t'+name,M.cls,mgStudents());// 탭으로 이어 '마리아 로페즈'처럼 띄어 쓴 이름도 통째로
