@@ -203,7 +203,7 @@ td .muted,td.muted{font-size:12.5px}
 .elec{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 
 /* ----- 알림·말풍선 ----- */
-.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:12px;font-size:14px;font-weight:500;z-index:200;max-width:calc(100% - 32px);box-shadow:0 8px 28px -6px rgba(22,22,26,.45)}
+.toast{cursor:pointer;position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:12px;font-size:14px;font-weight:500;z-index:200;max-width:calc(100% - 32px);box-shadow:0 8px 28px -6px rgba(22,22,26,.45)}
 #tip{position:fixed;z-index:210;pointer-events:none;background:var(--ink);color:#fff;font-size:12.5px;padding:6px 10px;border-radius:8px;max-width:260px;white-space:pre-line;box-shadow:0 4px 14px rgba(22,22,26,.25)}
 .heat td{text-align:center;font-variant-numeric:tabular-nums;font-size:12.5px;padding:6px 4px;min-width:58px}
 .heat td.nm{text-align:left;white-space:nowrap;font-weight:500}

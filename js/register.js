@@ -36,6 +36,7 @@ function viewRegister(){
   const R=RG();const E=R.entries;
   const act=e=>R.choice[e.n];
   const nSave=E.filter(e=>act(e)!=='skip'&&e.statName).length;
+  const warnE=E.filter(e=>e.warn.length&&act(e)!=='skip');// 휴대폰에서는 경고 칸이 표 오른쪽 밖에 있어 단추 위에도 적는다
   let h=`<div class="stack"><div class="card"><div class="row" style="justify-content:space-between"><div><h2>파일로 새 시험 만들기</h2><p class="sub">차시 파일 <span class="mono">NN차시_사이트등록_통계.txt</span>와 <span class="mono">NN차시_사이트등록_해설.txt</span>를 여러 개 한꺼번에 넣으세요. 같은 차시 번호끼리 짝을 지어 시험 하나로 만듭니다.</p></div><button class="btn ghost" data-act="reg-close">닫기</button></div>
    <label class="rg-drop${R.drag?' over':''}" id="rgDrop"><input type="file" id="rgFile" multiple accept=".txt,text/plain"><span class="rg-big">여기에 파일을 끌어다 놓으세요</span><span class="sub">또는 <span class="btn small">파일 고르기</span> (여러 개를 한 번에 골라도 됩니다)</span></label>
    ${Object.keys(R.files).length?`<p class="sub" style="margin-top:8px">읽은 파일 ${Object.keys(R.files).length}개 <button class="btn small ghost" data-act="reg-clear">모두 지우고 다시 고르기</button></p>`:''}
@@ -48,6 +49,7 @@ function viewRegister(){
        <td>${e.warn.length?e.warn.map(w=>`<div class="rg-warn">${esc(w)}</div>`).join(''):'<span class="badge good">없음</span>'}</td>
        <td>${!e.statName?'<span class="badge bad">통계 파일 필요</span>':e.existing?`<select class="rg-choice" data-n="${e.n}" aria-label="${e.n}차시 처리"><option value="over" ${act(e)==='over'?'selected':''}>덮어쓰기</option><option value="skip" ${act(e)==='skip'?'selected':''}>건너뛰기</option></select>`:`<label class="rg-new"><input type="checkbox" class="rg-pick" data-n="${e.n}" ${act(e)==='new'?'checked':''}> 새로 만들기</label>`}</td></tr>`).join('')}
      </tbody></table></div>
+     ${warnE.length?`<p class="note rg-sum" style="margin-top:12px"><b>경고가 있는 차시: ${esc(noRange(warnE.map(e=>e.n)).replace(/번$/,'차시'))}</b> 표의 '경고' 칸을 확인하고 저장하세요.</p>`:''}
      <div class="row" style="margin-top:12px"><button class="btn primary" data-act="reg-save" ${nSave&&!R.busy?'':'disabled'}>${R.busy?'저장하는 중…':nSave?`${nSave}개 시험 저장`:'저장할 시험이 없습니다'}</button><span class="sub">저장한 시험은 '준비 중' 상태입니다. 반마다 응시를 열어야 학생에게 보입니다.</span></div></div>`;
   }
   return h+'</div>';

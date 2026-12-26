@@ -80,9 +80,10 @@ body:has(.proj){overflow:hidden}
 .rg-drop:focus-within{outline:2px solid var(--omr);outline-offset:2px}
 .rg-big{font-weight:600;font-size:16px}
 .rg-table td{vertical-align:top}
+.rg-table td:nth-child(2){min-width:150px;word-break:keep-all}
 .rg-table td.mono{white-space:nowrap}
 .rg-table tr.rg-skip td{color:var(--muted)}
-.rg-warn{color:var(--warn);font-size:13px;white-space:nowrap}
+.rg-warn{color:var(--warn);font-size:13px;min-width:230px;word-break:keep-all}
 .rg-new{white-space:nowrap;font-size:13.5px}
 /* 해설 화면: 세트 상자의 '오답률 8%', 지문 없는 문항 상자 */
 .pj-set-v small{font-size:17px;font-weight:600;color:var(--ink2);margin-right:2px}

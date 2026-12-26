@@ -11,6 +11,7 @@ const f=(n,t=stat)=>({name:`${n}차시_사이트등록_통계.txt`,mimeType:'tex
   await p.goto(U+'teacher.html');await p.fill('#lgEmail','t');await p.fill('#lgPw','x');await p.click('#loginForm button');await p.waitForSelector('.tabs-main');await p.click('[data-act=tab][data-v=manage]');
   const n=k=>+sql(`select count(*) from tests where title like '근본국어 ${k}차시%'`);
   await p.click('[data-act=reg-open]');await p.setInputFiles('#rgFile',[f(21),f(22)]);await p.waitForSelector('[data-act=reg-save]');
+  ok(/경고가 있는 차시: 21~22차시/.test(await p.locator('.rg-sum').innerText().catch(()=>'')),'경고가 있는 차시를 저장 단추 위에 알림');
   // 22차시의 정답 저장만 실패하게: 두 번째 test_keys 요청을 끊는다
   let k=0;await p.route(/rest\/v1\/test_keys/,r=>r.request().method()==='POST'&&++k===2?r.abort():r.continue());
   await p.click('[data-act=reg-save]');await p.getByText(/저장하지 못함/).first().waitFor({timeout:5000});ok(n(21)===1,'한 차시만 실패하면 나머지는 저장됨');
