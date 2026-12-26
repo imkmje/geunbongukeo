@@ -70,7 +70,19 @@ const sb=window.supabase.createClient(window.GB_CONFIG.url,window.GB_CONFIG.key,
 const chk=r=>{if(r.error)throw r.error;return r.data};
 const clsId=n=>S.idx.classByName[n];
 const nowIso=()=>new Date().toISOString();
+/* 로그인이 풀렸으면(오래 켜 둠, 다른 기기에서 전체 로그아웃) 로그인 화면으로 보내고 까닭을 알린다. 읽은 자료와 쓰던 글(시험 편집, 한마디)은 지우지 않는다. */
+function lostLogin(){
+  if(!S.session||S.demo)return;S.session=null;S.teacher=false;
+  S.lgMsg='로그인이 풀렸습니다. 다시 로그인해 주세요.'+(S.edit||Object.keys(FR.draft).some(fbDirty)?' 쓰던 내용은 이 창에 그대로 있습니다.':'');render();
+}
+sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT')setTimeout(lostLogin,0)});
+/* 오류가 났을 때 로그인이 풀린 탓인지 본다. 인터넷이 끊긴 것뿐이면 false(로그인은 그대로 둔다). */
+async function loginGone(){
+  if(!S.session||S.demo)return !S.session&&!S.demo;
+  try{const {data,error}=await sb.auth.getSession();if(data?.session||error)return false;lostLogin();return true}catch(e){return false}
+}
 async function load(){
+  if(await loginGone())throw new Error('로그인이 풀렸습니다');// 풀린 채로 읽으면 빈 자료가 올 수 있다
   // Supabase는 한 번에 최대 1000줄만 돌려주므로(.limit을 더 크게 줘도 마찬가지) 1000줄씩 나눠 끝까지 읽는다.
   const ORD={classes:['id'],students:['id'],tests:['id'],test_keys:['test_id'],test_class:['test_id','class_id'],submissions:['id']};
   // students는 필요한 칸만 읽는다(code_hash 비밀번호 해시는 교사도 읽지 않음: 서버에서 그 칸의 읽기 권한을 막아도 그대로 동작).
@@ -95,7 +107,7 @@ async function load(){
 /* 저장·내보내기 직전에 최신 자료를 다시 읽는다. 화면을 연 뒤에 낸 답안이 반 평균이나 파일에서 빠지지 않게. 못 읽으면 false(그 일을 멈춘다). */
 async function freshLoad(){
   if(S.demo)return true;
-  try{await load();return true}catch(e){console.error(e);toast('최신 답안을 읽지 못해 멈췄습니다. 인터넷 연결을 확인하고 다시 눌러 주세요');return false}
+  try{await load();return true}catch(e){console.error(e);if(!S.session)return false;toast('최신 답안을 읽지 못해 멈췄습니다. 인터넷 연결을 확인하고 다시 눌러 주세요');return false}
 }
 /* 결과 공개: 응시를 먼저 닫고 → 최신 답안을 읽고 → 그 답안으로 반 평균을 계산해 공개한다(닫는 순간까지 낸 학생이 모두 들어감). */
 async function releaseClasses(tid,cs){
@@ -107,7 +119,7 @@ async function releaseClasses(tid,cs){
 async function api(fn,okMsg){
   if(S.demo){toast('예시 데이터에서는 저장되지 않습니다');return false}
   try{await fn();await load();render();if(okMsg)toast(okMsg);return true}
-  catch(e){console.error(e);toast('저장하지 못했습니다: '+(e?.message||e));return false}
+  catch(e){console.error(e);if(await loginGone())return false;toast('저장하지 못했습니다: '+(e?.message||e));return false}
 }
 async function resetPw(uid){
   if(S.demo){toast('예시 데이터에서는 바꾸지 않습니다');return}
@@ -116,7 +128,7 @@ async function resetPw(uid){
   if(r.error||!r.data?.ok){toast('초기화하지 못했습니다: '+(r.error?.message||'명단에서 학생을 찾지 못했습니다'));return}
   await load();render();toast((st?st.sid+' '+st.name:'학생')+'의 비밀번호를 학번으로 되돌렸습니다');
 }
-function viewLogin(){return `<div class="card" style="max-width:420px;margin:32px auto"><h2>교사 로그인</h2><form id="loginForm" class="stack" style="margin-top:14px"><label class="f">아이디 또는 이메일<input type="text" id="lgEmail" autocomplete="username" autocapitalize="off" spellcheck="false" required></label><label class="f">비밀번호<input type="password" id="lgPw" autocomplete="current-password" required></label><button class="btn primary" type="submit">로그인</button><p class="sub" id="lgMsg" role="status"></p></form><div class="row" style="margin-top:6px"><a class="btn ghost small" href="./">학생 화면으로</a></div></div>`}
+function viewLogin(){return `<div class="card" style="max-width:420px;margin:32px auto"><h2>교사 로그인</h2><form id="loginForm" class="stack" style="margin-top:14px"><label class="f">아이디 또는 이메일<input type="text" id="lgEmail" autocomplete="username" autocapitalize="off" spellcheck="false" required></label><label class="f">비밀번호<input type="password" id="lgPw" autocomplete="current-password" required></label><button class="btn primary" type="submit">로그인</button><p class="sub" id="lgMsg" role="status">${esc(S.lgMsg||'')}</p></form><div class="row" style="margin-top:6px"><a class="btn ghost small" href="./">학생 화면으로</a></div></div>`}
 /* ---------- 렌더 스케줄 (입력 중에는 다시 그리지 않음) ---------- */
 let dirty=false;
 function busy(){const a=document.activeElement;return a&&$('#app').contains(a)&&(a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&a.type!=='button')||a.tagName==='SELECT')}
@@ -300,7 +312,7 @@ function editFrom(id){const t=D().tests[id];return {id,title:t.title,date:t.date
 function startEdit(id){
   if(id)S.edit=editFrom(id);
   else S.edit={id:null,title:'',date:localDate(),items:newItems('single'),key:Array(45).fill('0'),nat:[],ex:[],tags:[]};
-  S.natText='';S.exText='';S.tagText='';confirmItems=false;S.edit.sig0=S.edit.base=editSig(S.edit);// base: 편집을 열 때 서버에 있던 내용(다른 화면에서 먼저 고쳤는지 견줌)
+  S.natText='';S.exText='';S.tagText='';S.edit.sig0=S.edit.base=editSig(S.edit);// base: 편집을 열 때 서버에 있던 내용(다른 화면에서 먼저 고쳤는지 견줌)
 }
 /* '⋯' 더보기 메뉴(자주 안 쓰는 버튼을 숨겨 둔다) */
 function moreMenu(inner,label,text='⋯'){return `<details class="more-menu"><summary aria-label="${esc(label||'더보기')}" title="더보기">${esc(text)}</summary><div class="more-pop">${inner}</div></details>`}
@@ -474,8 +486,8 @@ document.addEventListener('click',async e=>{
     case 'cf':S.cf=v;lsSet('omr-cf',v);S.selStudent=null;S.bulk=null;if(S.stuF)S.stuF.cls='';render();break;
     case 'site-save':{const v2={title:normName($('#siteTitle').value),student_subtitle:normName($('#siteStu').value),teacher_subtitle:normName($('#siteTch').value)};if(!v2.title){toast('제목을 적어 주세요');break}await api(async()=>chk(await sb.from('site_settings').update({...v2,updated_at:nowIso()}).eq('id',1).select()).length||(()=>{throw new Error('설정 표가 없습니다. Supabase에서 최신 schema.sql을 다시 실행해 주세요')})(),'제목을 저장했습니다');break}
     case 'qr':openQr();break;
-    case 'reload':if(S.loadErr&&S.session){await afterLogin(S.session);break}S.ready=false;render();try{await load();toast('새로 불러왔습니다')}catch(e){console.error(e);toast('새로 불러오지 못해 전에 읽은 자료를 보입니다. 인터넷 연결을 확인해 주세요')}S.ready=true;render();break;
-    case 'logout':await sb.auth.signOut();S.session=null;S.teacher=false;S.live={tests:{},keys:{},stats:{},subs:{},manual:{},config:{},roster:{}};render();break;
+    case 'reload':if(S.loadErr&&S.session){await afterLogin(S.session);break}S.ready=false;render();try{await load();toast('새로 불러왔습니다')}catch(e){console.error(e);if(S.session)toast('새로 불러오지 못해 전에 읽은 자료를 보입니다. 인터넷 연결을 확인해 주세요')}S.ready=true;render();break;
+    case 'logout':S.session=null;S.teacher=false;S.lgMsg='';await sb.auth.signOut({scope:'local'});/* 이 기기만. 기본값은 모든 기기의 로그인을 푼다 */S.live={tests:{},keys:{},stats:{},subs:{},manual:{},config:{},roster:{}};render();break;
     case 'edit-save':await saveEdit();break;
     case 'imp-parse':S.importText=$('#impText').value;b.disabled=true;if(!(await freshLoad())){render();break}S.importPreview=parseImport(S.importText,S.importTest);S.impResult='';render();break;
     case 'sub-more':S.subN+=SUB_PAGE;render();break;
@@ -531,15 +543,14 @@ async function saveEdit(){
   const nat=E.nat.some(Boolean)?items.map((_,i)=>E.nat[i]||null):null;
   const ex=E.ex.some(Boolean)?items.map((_,i)=>E.ex[i]||null):null;
   const tags=E.tags.some(Boolean)?items.map((_,i)=>E.tags[i]||null):null;
-  if(E.id&&recordsFor(E.id,'',true).length&&D().tests[E.id]?.items?.length!==items.length&&!confirmItems){S.confirm='items:'+E.id;toast('답안이 있는 시험의 문항 수가 바뀝니다. 저장을 한 번 더 누르면 진행합니다');confirmItems=true;return}
-  confirmItems=false;const was=scoreSig(E.id);
+  if(E.id&&recordsFor(E.id,'',true).length&&D().tests[E.id]?.items?.length!==items.length&&!await ask({title:'답안이 있는 시험의 문항 수',msg:`이미 ${recordsFor(E.id,'',true).length}명이 답을 낸 시험입니다. 문항을 ${D().tests[E.id].items.length}개에서 ${items.length}개로 바꾸면, 낸 답은 1번부터 차례대로 맞춥니다. 중간 문항을 빼면 그 뒤 답이 한 칸씩 밀려 채점됩니다. 저장할까요?`,ok:'문항 수 바꿔 저장',danger:true}))return;
+  const was=scoreSig(E.id);
   const ok=await api(async()=>{
     chk(await sb.from('tests').upsert({id,title:E.title.trim(),test_date:E.date||null,items,updated_at:nowIso()}));
     chk(await sb.from('test_keys').upsert({test_id:id,answers:E.key.join(''),nat,ex,tags,updated_at:nowIso()}));
   },'저장했습니다');
   if(ok){S.edit=null;S.selTest=id;S.importTest=id;render();await relIfRescored(id,was)}
 }
-let confirmItems=false;
 /* 채점에 쓰이는 것(정답·배점)만 모은 글. 결과를 공개한 뒤 정답을 고치면 학생 점수는 바로 바뀌지만 반 평균·문항 정답률은
    공개할 때 저장한 값이라, 고친 정답으로 다시 계산해 둔다(relIfRescored). */
 const scoreSig=id=>{const t=id&&D().tests[id];return t?keyOf(id).join('')+'|'+t.items.map(x=>x.pts||2).join(''):null};
@@ -635,7 +646,7 @@ document.addEventListener('submit',async e=>{
   await afterLogin(r.data.session);
 });
 async function afterLogin(session){
-  S.session=session;S.demo=null;S.ready=false;S.loadErr=false;render();
+  S.session=session;S.demo=null;S.ready=false;S.loadErr=false;S.lgMsg='';render();
   let r;try{r=await sb.rpc('is_teacher')}catch(e){r={error:e}}
   S.teacher=!!r.data;if(r.error){console.error(r.error);S.loadErr=true}
   if(S.teacher){try{await load()}catch(e){console.error(e);S.loadErr=true}}

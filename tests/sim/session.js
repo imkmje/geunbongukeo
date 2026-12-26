@@ -1,0 +1,33 @@
+"use strict";
+/* 모의 실행(교사 로그인이 풀렸을 때, 문항 수를 바꿀 때): 먼저 start.sh로 새로 띄운다. 자료는 모두 지어낸 것. */
+const {chromium}=require('playwright');const {execFileSync}=require('child_process');
+const U='http://127.0.0.1:8099/';let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  '+m)}else{fail++;console.log('FAIL  '+m)}};
+const sql=q=>execFileSync('psql',['-h','127.0.0.1','-p','54329','-U','postgres','-Atc',q]).toString().trim();
+(async()=>{
+  sql(`insert into submissions(test_id,student_id,answers) select t.id,s.id,'3152411111' from tests t,students s where t.title ~ '국어 [12]차시' and s.sid like '101%'`);
+  const br=await chromium.launch();const errs=[],outs=[];const c=await br.newContext({viewport:{width:1280,height:900}});await c.route(/fonts\.g/,r=>r.abort());const p=await c.newPage();p.setDefaultTimeout(4000);p.on('pageerror',e=>errs.push(String(e)));p.on('request',r=>{if(/auth\/v1\/logout/.test(r.url()))outs.push(r.url())});
+  const login=async()=>{await p.fill('#lgEmail','t');await p.fill('#lgPw','x');await p.click('#loginForm button');await p.waitForSelector('.tabs-main')};
+  const text=async()=>(await p.locator('#app').innerText()).replace(/\s+/g,' ');
+  const drop=()=>p.evaluate(()=>{for(const k of Object.keys(localStorage))if(/auth-token/.test(k))localStorage.removeItem(k)});
+  await p.goto(U+'teacher.html');await login();await p.click('[data-act=tab][data-v=manage]');
+  // 문항 수: 답이 있는 시험이면 시험마다 묻고, 취소하면 저장하지 않는다
+  const n=k=>+sql(`select jsonb_array_length(items) from tests where title ~ '국어 ${k}차시'`);
+  for(const k of [1,2]){
+    await p.locator('.mt-row',{hasText:`국어 ${k}차시`}).locator('[data-act=edit]').click();await p.fill('#tplN','8');await p.click('[data-act=tpl][data-v=n]').catch(()=>{});await p.waitForTimeout(200);
+    await p.click('[data-act=edit-save]');await p.waitForTimeout(500);const asked=await p.locator('dialog[open]').count();
+    ok(asked===1&&n(k)===10,`${k}차시: 문항 수가 바뀌면 저장 전에 물음 (물음 ${asked}, 저장된 문항 ${n(k)})`);
+    if(asked)await p.locator('dialog[open] button[value=no]').click();
+    await p.click('[data-act=edit-cancel]').catch(()=>{});await p.waitForTimeout(200);if(await p.locator('#gbDlgOk').isVisible().catch(()=>false))await p.click('#gbDlgOk');await p.waitForTimeout(200);if(await p.locator('#edTitle').count())await p.evaluate(()=>{S.edit=null;render()});
+  }
+  // 쓰던 글이 있는 채로 로그인이 풀림
+  await p.locator('.mt-row',{hasText:'국어 3차시'}).locator('[data-act=edit]').click();await p.fill('#edTitle','근본국어 3차시 고친 이름');await drop();await p.click('[data-act=edit-save]');await p.waitForTimeout(900);
+  let t=await text();ok(await p.locator('#loginForm').count()===1&&/로그인이 풀렸습니다/.test(t)&&!await p.locator('dialog[open]').count(),'편집 중에 풀리면 다시 로그인하라고 알림: '+t.slice(0,90));
+  if(await p.locator('#loginForm').count()){await login();ok(await p.locator('#edTitle').inputValue().catch(()=>'')==='근본국어 3차시 고친 이름','다시 로그인하면 쓰던 편집이 그대로');await p.click('[data-act=edit-save]');await p.waitForTimeout(800);ok(sql(`select count(*) from tests where title='근본국어 3차시 고친 이름'`)==='1','이어서 저장됨')}
+  await p.click('[data-act=tab][data-v=class]').catch(()=>{});await drop();await p.click('[data-act=reload]').catch(()=>{});await p.waitForTimeout(900);t=await text();ok(!/아직 만든 시험이 없습니다/.test(t)&&await p.locator('#loginForm').count()===1,'새로고침 때 풀려 있으면 빈 화면이 아니라 로그인 화면: '+t.slice(0,60));
+  if(await p.locator('#loginForm').count())await login();await p.click('[data-act=logout]').catch(()=>{});await p.waitForTimeout(500);ok(outs.length===1&&/scope=local/.test(outs[0]),'로그아웃은 이 기기만 '+(outs[0]||'').split('?')[1]);
+  t=await text();ok(!/풀렸습니다/.test(t),'직접 로그아웃하면 안내 없음');
+  // 인터넷이 나쁠 때 로그아웃: 공용 컴퓨터에 로그인이 남으면 안 된다
+  await login();await fetch(U+'__sim',{method:'POST',body:JSON.stringify({fail:'logout'})});await p.click('[data-act=logout]');await p.waitForTimeout(1500);await fetch(U+'__sim',{method:'POST',body:'{}'});await p.reload();await p.waitForTimeout(900);
+  ok(await p.locator('#loginForm').count()===1,'인터넷이 끊긴 채 로그아웃해도 다시 열면 로그인 화면');
+  ok(!errs.length,'화면 오류 없음 '+errs.slice(0,3).join(' | '));console.log(`\n${pass} ok, ${fail} fail`);await br.close();process.exit(fail?1:0);
+})().catch(e=>{console.error(String(e).slice(0,900));process.exit(2)});
