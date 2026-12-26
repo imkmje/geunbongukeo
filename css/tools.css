@@ -233,3 +233,6 @@ body:has(.proj){overflow:hidden}
  *{animation:none!important;transition:none!important}
  html,body{background:#fff}main{padding:0!important}.card{box-shadow:none;break-inside:avoid}tr{break-inside:avoid}
 }
+/* 지문 세트별 결과: 휴대폰에서 판단 칸까지 한 화면에 */
+@media (max-width:640px){.set-tbl th,.set-tbl td{padding-left:7px;padding-right:7px}.set-tbl.lead1 td:first-child{min-width:78px}.set-tbl .pill{white-space:normal;word-break:keep-all;border-radius:10px}}
+.card h3.h-tag::before{margin-right:0}
