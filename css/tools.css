@@ -219,3 +219,12 @@ body:has(.proj){overflow:hidden}
 #qrOverlay:fullscreen{background:#fff}
 /* 태블릿 이상: 시험 관리 줄의 단추(⋯ 포함)를 한 줄에 */
 @media (min-width:641px){.mt-a>.row:not(:has(.confirm)){flex-wrap:nowrap}.mt-a .btn{white-space:nowrap}}
+.imp-warn{color:var(--warn);font-weight:600}
+.print-only{display:none}
+/* 인쇄: 메뉴·고르는 칸·교사만 보는 칸은 빼고 내용만 */
+@media print{
+ header.top,.test-picker,.cf-bar,.stu-pick,.no-print,.toast,#tip{display:none!important}
+ .print-only{display:block;margin:0 0 4px}
+ *{animation:none!important;transition:none!important}
+ html,body{background:#fff}main{padding:0!important}.card{box-shadow:none;break-inside:avoid}tr{break-inside:avoid}
+}

@@ -270,7 +270,10 @@ function importPlan(text,o){
       const t=tests[tid];if(!t){bad('회차를 먼저 고르세요');return}
       const toks=line.split(/[\s,\t]+/);
       const ei=toks.findIndex(x=>/^(화작|언매|화법과작문|언어와매체)$/.test(x));if(ei>=0){el=/화/.test(toks[ei])?'화작':'언매';toks.splice(ei,1)}
-      const ans=toks.pop()||'';typed=toks.join(' ').trim();
+      let ans=toks.pop()||'';
+      // '31524 13524'처럼 답을 띄어 적은 줄: 앞에 학번이 남아 있는 동안 숫자 묶음을 이어 붙인다
+      while(toks.length>1&&/^[0-5.]+$/.test(ans)&&/^[0-5.]+$/.test(toks[toks.length-1])&&toks.slice(0,-1).some(x=>/(?:^|\D)\d{5}(?!\d)/.test(x)))ans=toks.pop()+ans;
+      typed=toks.join(' ').trim();
       if(!typed||!/^[0-5.]+$/.test(ans)){bad('학번 뒤에 답안 숫자가 필요합니다');return}
       const ap=tlApplicable(t.items,el);const hasEl=t.items.some(it=>it.el);
       if(hasEl&&!el){bad('화작 또는 언매를 적어 주세요',{sid:(typed.match(/\d{5}/)||[])[0]||''});return}

@@ -63,7 +63,7 @@ function rosterIndex(){const o={};for(const [c,l] of Object.entries(rosterLists(
 function buildStats(tid){const t=D().tests[tid];const key=keyOf(tid);const all=toStats(analyze(t,key,recordsFor(tid,'')));const byClass={};for(const c of classes()){const rs=recordsFor(tid,c);if(rs.length)byClass[c]=toStats(analyze(t,key,rs))}const k=D().keys[tid]||{};return {all,byClass,nat:k.nat||null,ex:k.ex||null,tags:k.tags||null,at:Date.now()}}
 /* '숨긴 반 보기 (N)' 켜고 끄기. 숨긴 반이 없으면 아무것도 안 보인다. */
 function hidToggle(){const n=hiddenClasses().length;return n?`<button class="btn small ghost" data-act="hid-toggle" aria-pressed="${!!S.showHidden}">${S.showHidden?'숨긴 반 감추기':`숨긴 반 보기 (${n})`}</button>`:''}
-function clsBar(){return `<div class="chips" style="margin-bottom:14px;align-items:center" role="group" aria-label="반 선택"><span class="sub" style="align-self:center;margin-right:4px">반</span>${['',...classes()].map(c=>`<button class="chip${isHiddenCls(c)?' is-hidden':''}" aria-pressed="${S.cf===c}" data-act="cf" data-v="${esc(c)}">${c?esc(c):'전체'}${isHiddenCls(c)?' <span class="badge">숨김</span>':''}</button>`).join('')}${hidToggle()}</div>`}
+function clsBar(){return `<div class="chips cf-bar" style="margin-bottom:14px;align-items:center" role="group" aria-label="반 선택"><span class="sub" style="align-self:center;margin-right:4px">반</span>${['',...classes()].map(c=>`<button class="chip${isHiddenCls(c)?' is-hidden':''}" aria-pressed="${S.cf===c}" data-act="cf" data-v="${esc(c)}">${c?esc(c):'전체'}${isHiddenCls(c)?' <span class="badge">숨김</span>':''}</button>`).join('')}${hidToggle()}</div>`}
 
 /* ---------- Supabase 연결 ---------- */
 const sb=window.supabase.createClient(window.GB_CONFIG.url,window.GB_CONFIG.key,{auth:{persistSession:true,autoRefreshToken:true},global:{fetch:fetchLimited}});
@@ -234,7 +234,7 @@ document.addEventListener('input',e=>{if(e.target.id!=='stuQ2')return;S.stuF.q=e
 function viewStudentReport(){
   const t=ensureSel();if(!t)return noTests();
   const recs=recordsFor(t.id);
-  let h=`<div class="stack">${testChips(t.id)}`;
+  let h=`<div class="stack stu-report">${testChips(t.id)}`;
   if(!recs.length)return h+`<div class="card empty"><h2>이 회차에 답안이 없습니다</h2><p>다른 회차를 고르거나 시험 관리에서 답안을 입력해 주세요.</p></div></div>`;
   if(!S.selStudent||!recs.find(r=>r.name===S.selStudent))S.selStudent=recs[0].name;
   const key=keyOf(t.id),nat=natOf(t.id);
@@ -247,16 +247,16 @@ function viewStudentReport(){
   const tr=trend.filter(Boolean);
   const myPicks=[],clsPicks=[];for(const tt of tl){const tg=D().keys[tt.id]?.tags;if(!tg)continue;const k=keyOf(tt.id);for(const rr of recordsFor(tt.id)){const p=tagPicks(tt,k,tg,rr,tt.id);if(rr.name===rec.name)myPicks.push(...p);clsPicks.push(...p)}}
   r.tagCum=myPicks;fb=feedbackText(rec.name,t,r,cls);if(grp()==='전체')fb=fb.replace('(반 평균 ','(전체 평균 ').replace('· 반 평균보다 약한 유형','· 전체 평균보다 약한 유형').replace(/ \/ 반 (\d|–)/g,' / 전체 $1').replace('반 전체가 어려워한','전체 학생이 어려워한');// core.js 문구는 '반' 기준
-  h+=`<div class="card"><div class="row" style="justify-content:space-between"><div class="stu-pick">${stuPicker(recs,rec)}</div>
+  h+=`<h2 class="print-only">${esc(rec.name)} · ${esc(t.title)}</h2><div class="card"><div class="row" style="justify-content:space-between"><div class="stu-pick">${stuPicker(recs,rec)}</div>
     <div class="tiles" style="flex:1 1 300px;min-width:0;max-width:560px"><div class="tile"><div class="k">점수</div><div class="v">${r.score}<small> / ${r.max}</small></div></div><div class="tile"><div class="k">${grp()} 평균 대비</div><div class="v">${pp(r.pct-an.avgPct)}<small> %p</small></div></div><div class="tile"><div class="k">틀린 문항</div><div class="v">${r.wrong.length}<small> 개</small></div></div></div></div></div>
-  ${frStudentCards(t,rec,recs,key)}
+  <div class="no-print">${frStudentCards(t,rec,recs,key)}</div>
   <div class="grid2"><div class="card"><h3>많이 맞혔는데 놓친 문항</h3><p class="sub" style="margin-bottom:8px">${nat?'전국':grp()} 정답률 70% 이상인데 틀린 문항입니다. 실수나 근거 확인 부족일 가능성이 큽니다.</p>
     ${r.missedEasy.length?`<div class="focus-list">${r.missedEasy.map(x=>`<div class="focus-item"><div class="qno">${esc(x.no)}</div><div>${esc(x.area)}${x.type?' · '+esc(x.type):''}<div class="why"><span class="pill" style="color:var(--bad)">고른 답 ${(x.mine==='0'?'무응답':CIR[+x.mine])}</span><span class="pill" style="color:var(--s1)">정답 ${CIR[+x.ans]}</span></div></div><div class="num" style="text-align:right">${grp()} ${pct(x.rate)}${x.nr!=null?`<br><span class="muted">전국 ${pct(x.nr)}</span>`:''}</div></div>`).join('')}</div>`:'<p class="muted">해당 문항이 없습니다.</p>'}
   </div><div class="card"><h3>영역별 · ${grpWa()} 비교</h3>${barRows(r.areaCmp.map(x=>({label:x.name,v:x.me,w:x.cls})),{a:rec.name,b:grp()+' 평균'})}
     <h3 style="margin-top:18px">${grp()}보다 약한 유형</h3>${r.weak.length?barRows(r.weak.map(x=>({label:x.name,v:x.me,w:x.cls})),{a:rec.name,b:grp()+' 평균'}):`<p class="muted">${grp()} 평균보다 20%p 이상 낮은 유형(2문항 이상)이 없습니다.</p>`}</div></div>
   ${setCard(r)}${tagCard(myPicks,clsPicks,'t')}${r.rare.length?`<div class="card"><h3>드물게 고른 오답</h3><p class="sub" style="margin-bottom:8px">전국 응시자 5% 이하가 고른 선지를 골라 틀린 문항입니다(전국 자료가 없는 문항은 반에서 혼자 고른 경우). 함정이 아니라 발문·지문을 잘못 읽었거나 마킹 실수였을 가능성이 큽니다.</p><div class="focus-list">${r.rare.map(x=>`<div class="focus-item"><div class="qno">${esc(x.no)}</div><div>${esc(x.area)}${x.type?' · '+esc(x.type):''}<div class="why"><span class="pill" style="color:var(--bad)">고른 답 ${CIR[+x.mine]}</span><span class="pill" style="color:var(--s1)">정답 ${CIR[+x.ans]}</span></div></div><div class="num" style="text-align:right">${x.src==='전국'?'전국 '+(Math.round(x.sh*1000)/10)+'%가 선택':'반에서 혼자 선택'}</div></div>`).join('')}</div></div>`:''}
   <div class="grid2"><div class="card"><h3>회차별 점수 추이 (100점 환산)</h3>${lineChart(tr.map(x=>x.label),[{name:rec.name,color:'var(--s2)',values:tr.map(x=>x.me)},{name:grp()+' 평균',color:'var(--s1)',values:tr.map(x=>x.cls)}])}</div>
-  <div class="card"><h3 class="h-tag">개별 피드백 문구(자동 초안) <span class="vis-tag off">학생에게 안 보임 · 복사해서 쓰는 글</span></h3><p class="sub" style="margin-bottom:8px">자동으로 만든 초안입니다. 고친 다음 복사해서 보내세요. 여기 적은 글은 저장되지 않습니다.</p><textarea id="fbText" aria-label="학생에게 줄 개별 피드백 글" rows="9" style="font-family:var(--f-body);font-size:14px">${esc(fb)}</textarea><div class="row" style="margin-top:8px"><button class="btn primary" data-act="copy-fb">피드백 복사</button></div></div></div>
+  <div class="card no-print"><h3 class="h-tag">개별 피드백 문구(자동 초안) <span class="vis-tag off">학생에게 안 보임 · 복사해서 쓰는 글</span></h3><p class="sub" style="margin-bottom:8px">자동으로 만든 초안입니다. 고친 다음 복사해서 보내세요. 여기 적은 글은 저장되지 않습니다.</p><textarea id="fbText" aria-label="학생에게 줄 개별 피드백 글" rows="9" style="font-family:var(--f-body);font-size:14px">${esc(fb)}</textarea><div class="row" style="margin-top:8px"><button class="btn primary" data-act="copy-fb">피드백 복사</button></div></div></div>
   ${tr.some(x=>x.hm!=null)?`<div class="card"><h3>어려운 문항 정답률 추이 (전국 오답률 상위 15문항 기준)</h3><p class="sub" style="margin-bottom:8px">회차마다 난도가 달라 점수만으로는 성장을 보기 어렵습니다. 전국에서 많이 틀린 문항만 골라 전국 정답률과 나란히 봅니다. 회차당 해당 문항이 적으면 값이 크게 흔들리니 여러 회차를 묶어서 보세요.</p>${natTrendChart(tr.map(x=>x.label),[{name:rec.name,color:'var(--s2)',values:tr.map(x=>x.hm)},{name:grp(),color:'var(--s1)',values:tr.map(x=>x.hc)},{name:'전국',color:'var(--muted)',values:tr.map(x=>x.hn)}])}</div>`:''}
   <div class="card"><h3>틀린 문항 전체</h3>${r.wrong.length?`<div class="tbl-wrap"><table><thead><tr><th>번호</th><th>영역 · 유형</th><th>고른 답</th><th>정답</th><th class="n">${grp()} 정답률</th>${nat?'<th class="n">전국</th>':''}<th class="n">같은 답 고른 비율</th></tr></thead><tbody>${r.wrong.map(x=>{const itx=an.items[x.i];return `<tr><td class="mono"><b>${esc(x.no)}</b></td><td>${esc(x.area)}${x.type?' · '+esc(x.type):''}${exBlock(D().keys[t.id]?.ex?.[x.i])}</td><td class="mono">${(x.mine==='0'?'무응답':CIR[+x.mine])}</td><td class="mono">${CIR[+x.ans]}</td><td class="n">${pct(x.rate)}</td>${nat?`<td class="n">${pct(x.nr)}</td>`:''}<td class="n">${pct(itx.dist[+x.mine]||0)}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="muted">틀린 문항이 없습니다.</p>'}</div></div>`;
   return h;
@@ -385,7 +385,7 @@ function viewManage(){
             <textarea id="impText" rows="7" style="margin-top:10px" placeholder="${hasElectives(it)?'20315 김하늘 3152413524135241352413524135241352413524135 언매':'20315 김하늘 315241352413524135241352413524135241352413524'}">${esc(S.importText)}</textarea>
       <div class="row" style="margin-top:8px"><button class="btn" data-act="imp-parse">확인하기</button>${pv&&pv.ok.length?`<button class="btn primary" data-act="imp-save">${pv.ok.length}명 저장</button>`:''}${pv&&pv.bad.length?`<span class="sub" style="color:var(--bad)">✗ ${pv.bad.length}줄은 저장하지 않습니다</span>`:''}</div>
       ${S.impResult&&!pv?`<p class="note" role="status" style="margin-top:10px">${esc(S.impResult)}</p>`:''}
-      ${pv?`<div class="imp-pv" role="status">${pv.rows.length?'':'<p class="muted">읽을 줄이 없습니다.</p>'}${pv.rows.map(o=>o.ok?`<div>✓ <span class="muted">${o.line}줄</span> ${esc(o.name)} · ${esc(o.cls||'반 없음')} · ${o.cnt}문항${o.el?' · '+esc(o.el):''}${o.tid!==S.importTest?' · '+esc(sessionLabel(D().tests[o.tid]?.title||'',20)):''}${o.typed?` <span class="muted">(적은 이름 ${esc(o.typed)} → 명단 이름으로 저장)</span>`:''}</div>`:`<div class="bad">✗ <span class="muted">${o.line}줄</span> ${esc(o.sid||o.text)} · ${esc(o.msg)}</div>`).join('')}${pv.dup.length?`<p class="note" style="margin-top:8px"><b>같은 학번이 두 줄 이상 있습니다(${esc(pv.dup.join(', '))}).</b> 어느 줄이 맞는지 알 수 없어 그 학번은 저장하지 않습니다. 한 줄만 남기고 다시 <b>확인하기</b>를 눌러 주세요.</p>`:''}</div>`:''}
+      ${pv?`<div class="imp-pv" role="status">${pv.rows.length?'':'<p class="muted">읽을 줄이 없습니다.</p>'}${pv.rows.map(o=>o.ok?`<div>✓ <span class="muted">${o.line}줄</span> ${esc(o.name)} · ${esc(o.cls||'반 없음')} · ${o.cnt}문항${o.el?' · '+esc(o.el):''}${o.tid!==S.importTest?' · '+esc(sessionLabel(D().tests[o.tid]?.title||'',20)):''}${o.typed?` <span class="imp-warn">적은 이름은 ${esc(o.typed)}입니다. 학번이 맞는지 확인해 주세요.</span>`:''}${impHad(o)}</div>`:`<div class="bad">✗ <span class="muted">${o.line}줄</span> ${esc(o.sid||o.text)} · ${esc(o.msg)}</div>`).join('')}${pv.dup.length?`<p class="note" style="margin-top:8px"><b>같은 학번이 두 줄 이상 있습니다(${esc(pv.dup.join(', '))}).</b> 어느 줄이 맞는지 알 수 없어 그 학번은 저장하지 않습니다. 한 줄만 남기고 다시 <b>확인하기</b>를 눌러 주세요.</p>`:''}</div>`:''}
     </div><div class="card"><h3>${esc(it.title)} 제출 현황</h3><div id="subBox">${subTable()}</div></div></div>`;
   }
   h+=`<div class="note"><b>학생에게 나눠 줄 것</b> 이 사이트 주소(교사 화면 말고 첫 화면)뿐입니다. 초기 비밀번호는 학번이고, 학생은 처음 로그인할 때 새 비밀번호를 정합니다. 학생은 학번과 비밀번호로 로그인해 자기 반에 열린 시험에 답을 내고, 결과가 공개되면 자기 결과와 누적 기록을 봅니다.</div></div>`;
@@ -559,6 +559,11 @@ function impRoster(){const o={};for(const x of Object.values(S.idx.studentById||
 function parseImport(text,tid){
   const tests={};for(const [id,t] of Object.entries(D().tests))tests[id]={title:t.title,items:t.items};
   return importPlan(text,{tid,tests,roster:impRoster(),decode:x=>JSON.parse(unb64u(x))});
+}
+/* 이미 낸 답안이 있는 학생이면, 저장할 때 바뀐다는 것을 줄마다 알린다(학번을 잘못 적어 다른 학생 답을 덮는 일 막기) */
+function impHad(o){
+  const old=recordsFor(o.tid,'',true).find(r=>r.name.split(' ')[0]===o.sid);if(!old)return '';
+  return old.a===o.a?' <span class="muted">이미 낸 답과 같음</span>':' <span class="imp-warn">이미 낸 답이 이 답으로 바뀝니다.</span>';
 }
 async function saveImport(){
   const pv=S.importPreview;if(!pv)return;

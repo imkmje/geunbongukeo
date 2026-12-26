@@ -23,7 +23,7 @@ const sql=q=>execFileSync('psql',['-h','127.0.0.1','-p','54329','-U','postgres',
   await a.selectOption('#impTest',{index:0});
   sql(`insert into submissions(test_id,student_id,answers) select ${T1},id,'3152413524' from students where sid like '101%' and sid<'10130'`);
   sql(`insert into test_class(test_id,class_id,released,stats) select ${T1},id,true,'{"n":29}' from classes where name='가상1반' on conflict(test_id,class_id) do update set released=true,is_open=false,stats='{"n":29}'`);
-  await a.fill('#impText','10130 3152413524');await a.click('[data-act=imp-parse]');await a.locator('[data-act=imp-save]').click();
+  await a.fill('#impText','10130 3152413524');await a.click('[data-act=imp-parse]');await a.waitForSelector('.imp-pv');await a.locator('[data-act=imp-save]').click();
   ok(await has(a,'결과를 공개한 반의 답안'),'종이 답안: 그사이 공개된 반이면 물음');await a.locator('#gbDlgOk').click({timeout:3000}).catch(()=>{});await a.waitForTimeout(700);
   ok(sql(`select stats->>'n' from test_class where released limit 1`)==='30','종이 답안: 반 평균도 갱신');
   // 라: 같은 학생의 한마디를 두 화면에서
