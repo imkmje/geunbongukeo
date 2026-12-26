@@ -39,5 +39,10 @@ const near=(a,b)=>Math.abs(a-b)<1e-9;const OUT=process.env.SHOTS;
   bad=want.filter(w=>!got.some(g=>g[0]===w.title&&g[1]===w.me&&g[2]===w.av));ok(want.length>=3&&got.length===want.length&&!bad.length,'학생 누적 기록의 내 점수·반 평균 '+JSON.stringify([bad,bad.length?got:'']));
   if(OUT){await p.click('[data-act=reload]');await p.click('[data-act=tab][data-v=live]');await p.waitForTimeout(500);await p.locator('details.lv-more:not([open]) summary').click().catch(()=>{});await p.locator('[data-act=lv-test]').first().click();await p.waitForTimeout(500);await p.click('[data-act=lv-proj]');await p.click('[data-act=lv-sort][data-v=wrong]');
     for(const [w,h] of [[1024,768],[1280,720],[1920,1080]]){await p.setViewportSize({width:w,height:h});await p.waitForTimeout(200);console.log(w,await p.evaluate(()=>{const x=document.querySelector('.proj');return [x.scrollWidth-x.clientWidth,x.scrollHeight,x.clientHeight]}));await p.screenshot({path:`${OUT}/pj-${w}.png`})}}
+  // 종이 답안만 넣은 반(응시를 연 적 없음)과, 앞서 간 반 뒤에 남은 반: '지금 할 일' 문구
+  const now=await p.evaluate(()=>{const keep=[S.cf,S.selTest];const t=testList().find(x=>effClasses().some(c=>recordsFor(x.id,c).length));const cs=effClasses().filter(c=>recordsFor(t.id,c).length);const c=cs[0];const T=D().tests[t.id];
+    const old=[T.openFor,T.closedFor,T.releasedFor];const say=(o,cl,r,cf)=>{T.openFor=o;T.closedFor=cl;T.releasedFor=r;S.cf=cf;const d=document.createElement('div');d.innerHTML=frNowLine({id:t.id,...T});return d.textContent};
+    const out={paper:say([],[],[],c),closed:say([],[c],[],c),n:recordsFor(t.id,c).length};[T.openFor,T.closedFor,T.releasedFor]=old;[S.cf,S.selTest]=keep;return out});
+  ok(now.paper.includes('응시를 열지 않고 답안 '+now.n+'개')&&!now.paper.includes('닫았습니다')&&now.closed.includes('응시를 닫았습니다'),"'지금 할 일': 종이 답안만 넣은 반 "+JSON.stringify(now));
   ok(!errs.length,'화면 오류 없음 '+errs.slice(0,3).join(' | '));console.log(`\n${pass} ok, ${fail} fail`);await br.close();process.exit(fail?1:0);
 })().catch(e=>{console.error(e);process.exit(2)});

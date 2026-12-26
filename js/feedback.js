@@ -74,15 +74,19 @@ function frNowLine(t){
   const SS=subStatus(t,cs);
   if(SS.openClasses.length){const allIn=!SS.openMiss.length;
     return line(`제출 ${SS.n}/${SS.m}명 · ${allIn?(SS.openClasses.length<SS.classes.length?'응시 중인 반은 모두 냈습니다. 응시를 닫으세요':'모두 냈습니다. 응시를 닫으세요'):'다 내면 응시를 닫으세요'}`)+frAutoNote()}
+  // 답안은 있는데 결과를 공개하지 않은 반. 다른 반이 더 앞서 있어도 빠뜨리지 않게 함께 알린다.
+  const wait=cs.filter(c=>!isRel(t,c)&&recordsFor(t.id,c).length);const who=cs.length>1&&wait.length<cs.length?`<b>${wait.map(esc).join(', ')}</b> · `:'';
   const retryCs=cs.filter(c=>isRel(t,c)&&!frKeyRel(t.id,c));
   if(retryCs.length){const recs=retryCs.flatMap(c=>recordsFor(t.id,c));const pg=frProgress(t.id,key,recs);
     const rts=recs.map(r=>retryStill(key,FR.rt[t.id+'|'+frSid(r)]?.answers,r.a)).filter(Boolean);
     const top=explainPriority(t.items,key,recs.map(r=>r.a),rts,retryEarly(pg)).slice(0,3);
-    return line(`다시 풀기 ${pg.done}/${pg.due}명`,top.length?` · <button class="link-btn" data-act="fr-jump" data-v="frExplain">설명은 ${top.map(x=>esc(x.no)+'번').join(' → ')} 순서로 ↓</button>`:'')+frAutoNote()}
+    return line(`다시 풀기 ${pg.done}/${pg.due}명`,(top.length?` · <button class="link-btn" data-act="fr-jump" data-v="frExplain">설명은 ${top.map(x=>esc(x.no)+'번').join(' → ')} 순서로 ↓</button>`:'')+(wait.length?` · <b>${wait.map(esc).join(', ')}</b> 결과 공개 전`:''))+frAutoNote()}
+  if(wait.length){const paper=wait.every(c=>!clsClosed(t,c));const n=wait.reduce((a,c)=>a+recordsFor(t.id,c).length,0);
+    return line(paper?`${who}응시를 열지 않고 답안 ${n}개를 입력했습니다 · 다 넣었으면 결과 공개를 누르세요. 학생이 점수와 O/X를 보고 틀린 문항을 다시 풉니다`
+      :`${who}응시를 닫았습니다 · 결과 공개를 누르면 학생이 점수와 O/X를 보고 틀린 문항을 다시 풉니다`)}
   const krCs=cs.filter(c=>isRel(t,c)&&frKeyRel(t.id,c));
   if(krCs.length){const recs=krCs.flatMap(c=>recordsFor(t.id,c));const k=recs.filter(r=>FR.fb[t.id+'|'+frSid(r)]).length;
     return line('',`<button class="link-btn" data-act="fr-jump" data-v="frStuTbl">한마디 ${k}/${recs.length}명 작성 ↓</button>`)}
-  if(cs.some(c=>recordsFor(t.id,c).length))return line('응시를 닫았습니다 · 결과 공개를 누르면 학생이 점수와 O/X를 보고 틀린 문항을 다시 풉니다');
   return line('시험 관리에서 이 시험의 응시를 여세요');
 }
 function frAutoNote(){
