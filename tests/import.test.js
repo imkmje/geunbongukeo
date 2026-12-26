@@ -148,3 +148,14 @@ test('parseEx: 해설 본문 속 번호 목록을 다른 문항의 해설로 읽
   r=run('1. 정답: 3 하나\n1) 정답 해설 첫째\n2) 오답 해설 둘째\n2. 정답은 ① 둘');assert.equal(r.ex[0],'정답: 3 하나\n1) 정답 해설 첫째\n2) 오답 해설 둘째');assert.equal(r.ex[1],'정답은 ① 둘');
   r=run('번호 없는 글');assert.equal(r.n,0);
 });
+
+test('parseNat: 번호가 밀렸거나 숫자가 빠진 줄을 알려 준다',()=>{
+  const {oddText}=require('../js/logic.js');
+  const run=t=>{const E={items:[1,2,3].map(n=>({no:String(n)})),key:['3','1','2'],nat:[]};return parseNat(E,t).odd};
+  assert.deepEqual(run('1 72 5 10 72 8 5\n2 60 60 10 10 10 10\n3 40 20 40 20 10 10'),[]);
+  assert.deepEqual(run('1 72\n2 60'),[],'정답률만 있어도 된다');
+  assert.equal(oddText(run('1 60 60 10 10 10 10\n2 40 20 40 20 10 10\n3 72 5 10 72 8 5')),'정답 선지 비율과 정답률이 다름: 1~3번');
+  assert.match(oddText(run('1 72 5 10 72 8')),/다섯 개가 아님: 1번/);
+  assert.match(oddText(run('1 40 5 10 40 8 5')),/합이 100%가 아님/);
+  assert.match(oddText(run('1 72\n1 40')),/두 줄/);assert.match(oddText(run('1 720')),/100%가 넘는/);
+});

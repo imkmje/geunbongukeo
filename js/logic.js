@@ -35,6 +35,8 @@ function fillKey(items,key,text,el=''){
   idx.forEach((i,k)=>{if(ds[k]!=null){key[i]=ds[k];n++}});
   return {n,got:ds.length,need:idx.length};
 }
+/* 전국 자료에서 맞지 않는 줄 안내: [{no,why}] → '정답 선지 비율과 정답률이 다름: 1~3번' (이유마다 묶어서) */
+function oddText(odd){const by={};for(const o of odd||[])(by[o.why]=by[o.why]||[]).push(o.no);return Object.entries(by).map(([w,n])=>`${w}: ${noRange(n)}`).join(' · ')}
 /* 문항 번호 줄여 쓰기: ['2','3','4','5','8'] → '2~5, 8번' */
 function noRange(nos){
   const ns=(nos||[]).map(String);if(!ns.length)return '';
@@ -73,6 +75,7 @@ function parseNat(E,text){
     if(c)meta.push(lab+' '+c+'문항')}
   // 2) 전국 정답률 줄: "번호 정답률 ①비율 ②비율 ③비율 ④비율 ⑤비율" (선지 비율은 없어도 됨)
   if(!Array.isArray(E.nat))E.nat=[];
+  const odd=[],seen={};const mark=(i,why)=>{if(!odd.some(o=>o.no===E.items[i].no))odd.push({no:E.items[i].no,why})};
   for(const raw of lines){const line=raw.trim();if(!line||/^[#＃]/.test(line))continue;
     const m=line.match(/^(화작|언매)?\s*(\d+)\s*[번.]?\s+(.*)$/);if(!m){bad.push(line.slice(0,12));continue}
     const el=m[1]||'';const nums=(m[3].match(/\d+(?:\.\d+)?/g)||[]).map(Number);
@@ -80,8 +83,15 @@ function parseNat(E,text){
     if(i<0||!nums.length){bad.push(line.slice(0,12));continue}
     // 한 줄 안에서 1보다 큰 값이 하나라도 있으면 그 줄 전체를 %로 본다(0.9% 같은 작은 비율을 90%로 잘못 읽지 않게).
     const pctRow=nums.some(x=>x>1);const sc=x=>Math.round((pctRow?x/100:x)*10000)/10000;
-    E.nat[i]={r:sc(nums[0]),d:nums.length>=6?nums.slice(1,6).map(sc):null};ok++}
-  return {ok,bad,meta:meta.join(', ')};
+    E.nat[i]={r:sc(nums[0]),d:nums.length>=6?nums.slice(1,6).map(sc):null};ok++;
+    // 읽기는 했지만 앞뒤가 맞지 않는 줄(번호가 밀렸거나 숫자가 빠진 경우)을 알려 준다
+    const N=E.nat[i],k=+(E.key?.[i]||0);
+    if(seen[i])mark(i,'같은 번호가 두 줄');seen[i]=true;
+    if(N.r>1||(N.d&&N.d.some(v=>v>1)))mark(i,'100%가 넘는 값');
+    else if(nums.length>1&&nums.length<6)mark(i,'선지 비율이 다섯 개가 아님');
+    else if(N.d&&Math.abs(N.d.reduce((a,b)=>a+b,0)-1)>.05)mark(i,'선지 비율의 합이 100%가 아님');
+    else if(N.d&&k&&Math.abs(N.d[k-1]-N.r)>.02)mark(i,'정답 선지 비율과 정답률이 다름')}
+  return {ok,bad,odd,meta:meta.join(', ')};
 }
 
 const EX_MAX=8000;
@@ -306,4 +316,4 @@ function errKo(e){
   return m||'까닭을 알 수 없습니다';
 }
 
-if(typeof module!=='undefined'&&module.exports)module.exports={exHeads,typeGap,TYPE_MIN,setState,errKo,retryEarly,retryKind,teacherLoginMsg,lockSig,noRange,localDate,fillKey,rosterName,NAME_MAX,sessionLabel,testOrder,visibleClasses,loginErrorMsg,rosterPlan,parseNat,parseEx,parseRanges,pwProblem,PW_MIN,EX_MAX,explainPriority,DISC_MIN_N,discRank,itemDisc};
+if(typeof module!=='undefined'&&module.exports)module.exports={oddText,exHeads,typeGap,TYPE_MIN,setState,errKo,retryEarly,retryKind,teacherLoginMsg,lockSig,noRange,localDate,fillKey,rosterName,NAME_MAX,sessionLabel,testOrder,visibleClasses,loginErrorMsg,rosterPlan,parseNat,parseEx,parseRanges,pwProblem,PW_MIN,EX_MAX,explainPriority,DISC_MIN_N,discRank,itemDisc};

@@ -1,7 +1,7 @@
 "use strict";
 /* 근본국어 교사 도구(실시간 현황·내보내기·익명화·파일로 시험 만들기)의 순수 함수. 화면(DOM) 없이 돌아가며 tests/tools.test.js가 확인한다.
    브라우저에서는 logic.js 다음에 불러온다(parseNat·parseEx를 그대로 쓴다). */
-const TL_LOGIC=(typeof parseNat==='function')?{parseNat,parseEx,sessionLabel}:require('./logic.js');
+const TL_LOGIC=(typeof parseNat==='function')?{parseNat,parseEx,sessionLabel,oddText}:require('./logic.js');
 
 /* ---------- 채점 (core.js의 grade와 같은 규칙: 정답이 비어 있거나 '0'이면 오답, 선택과목이 다르면 제외) ---------- */
 function tlApplicable(items,el){return items.map((it,i)=>(!it.el||it.el===el)?i:-1).filter(i=>i>=0)}
@@ -147,11 +147,12 @@ function sessionEntry(n,statText,exText){
   const E={items,key:Array(45).fill('0'),nat:[],ex:[],tags:[]};const warn=[];
   if(statText==null)warn.push('통계 파일 없음');
   if(exText==null)warn.push('해설 파일 없음');
-  let nat={ok:0,bad:[],meta:''},ex={n:0,mismatch:[],cut:[]};
+  let nat={ok:0,bad:[],odd:[],meta:''},ex={n:0,mismatch:[],cut:[]};
   if(statText!=null){
     nat=TL_LOGIC.parseNat(E,statText);
     if(!/^\s*[#＃]\s*정답\s*[:：]/m.test(statText))warn.push('# 정답: 줄이 없음');
     if(nat.bad.length)warn.push(`읽지 못한 줄 ${nat.bad.length}개`);
+    if(nat.odd.length)warn.push('전국 자료 확인: '+TL_LOGIC.oddText(nat.odd));
   }
   if(statText==null&&exText!=null){const m=String(exText).match(/^\s*\[\s*(\d{1,2})\s*\]/gm);const k=m?Math.max(...m.map(x=>+x.replace(/\D/g,''))):0;if(k){E.items=E.items.slice(0,k);E.key=E.key.slice(0,k)}}
   if(exText!=null){ex=TL_LOGIC.parseEx(E,exText);

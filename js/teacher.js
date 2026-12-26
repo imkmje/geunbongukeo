@@ -513,12 +513,12 @@ document.addEventListener('click',async e=>{
     case 'key':{const i=+b.dataset.i;S.edit.key[i]=S.edit.key[i]===v?'0':v;b.parentElement.querySelectorAll('.bub').forEach(x=>x.setAttribute('aria-pressed',S.edit.key[i]===x.dataset.v));break}
     case 'pts':{const i=+b.dataset.i;const it=S.edit.items[i];it.pts=it.pts===3?2:3;render();break}
     case 'bulk':{const E=S.edit;let n=0;const off=[];for(const g of ['','화작','언매']){const el=$('#bulk-'+(g||'c'));if(!el||!el.value.trim())continue;const F=fillKey(E.items,E.key,el.value,g);n+=F.n;if(F.got!==F.need)off.push(`${g?g+' ':''}읽은 정답 ${F.got}개, 문항 ${F.need}개`)}render();toast(n+'문항 정답을 채웠습니다'+(off.length?`. 개수가 다릅니다(${off.join(' · ')}). 빠지거나 더 적은 숫자가 없는지 확인해 주세요`:''));break}
-    case 'nat-apply':{S.natText=$('#natText').value;const res=parseNat(S.edit,S.natText);render();toast(res.ok+'문항 적용'+(res.meta?' · '+res.meta:'')+(res.bad.length?`, 읽지 못한 줄 ${res.bad.length}개(${res.bad.slice(0,3).join(', ')})`:''));break}
+    case 'nat-apply':{S.natText=$('#natText').value;const res=parseNat(S.edit,S.natText);render();toast(res.ok+'문항 적용'+(res.meta?' · '+res.meta:'')+(res.bad.length?`, 읽지 못한 줄 ${res.bad.length}개(${res.bad.slice(0,3).join(', ')})`:'')+(res.odd.length?`. 확인이 필요한 문항이 있습니다 - ${oddText(res.odd)}`:''));break}
     case 'nat-clear':S.edit.nat=[];render();break;
     case 'range':{const E=S.edit;const a=+$('#rgFrom').value,z=+$('#rgTo').value,ar=$('#rgArea').value,ty=$('#rgType').value.trim(),se=$('#rgSet').value.trim();let n=0;E.items.forEach(it=>{const no=parseInt(it.no,10);if(no>=Math.min(a,z)&&no<=Math.max(a,z)){it.area=ar;if(ty)it.type=ty;if(se)it.set=se;n++}});render();toast(n+'문항을 '+ar+'(으)로 지정했습니다');break}
     case 'ex-apply':{S.exText=$('#exText').value;const r=parseEx(S.edit,S.exText);render();toast(r.n?r.n+'문항에 해설을 넣었습니다'+(r.none.length?` · 해설이 없는 문항: ${r.none.length>8?r.none.length+'개':r.none.join(', ')+'번'}`:'')+(r.mismatch.length?` · 해설의 정답이 입력한 정답과 다른 문항: ${r.mismatch.join(', ')}번`:'')+(r.cut.length?` · 너무 길어 뒷부분을 자른 문항: ${r.cut.join(', ')}번`:''):'문항 번호를 찾지 못해 해설을 넣지 않았습니다. 각 문항을 [1] 또는 1.처럼 번호로 시작해 주세요');break}
     case 'ex-clear':S.edit.ex=[];render();break;
-    case 'tag-apply':{S.tagText=$('#tagText').value;const n=parseTags(S.edit,S.tagText);render();toast(n+'문항에 꼬리표를 넣었습니다');break}
+    case 'tag-apply':{S.tagText=$('#tagText').value;const r=parseTags(S.edit,S.tagText);render();toast(r.n+'문항에 꼬리표를 넣었습니다'+(r.onKey.length?` · 정답 선지라서 뺀 꼬리표: ${noRange(r.onKey)}. 번호나 정답이 맞는지 확인해 주세요`:'')+(r.bad.length?` · 읽지 못한 줄 ${r.bad.length}개(${r.bad.slice(0,3).join(', ')})`:''));break}
     case 'tag-clear':S.edit.tags=[];render();break;
     case 'hid-toggle':S.showHidden=!S.showHidden;lsSet('gb-show-hidden',S.showHidden);render();break;
     case 'cf':S.cf=v;lsSet('omr-cf',v);S.selStudent=null;S.bulk=null;if(S.stuF)S.stuF.cls='';render();break;
@@ -600,7 +600,17 @@ async function relIfRescored(id,was){
 /* 저장하지 않은 글(시험 편집, 선생님 한마디)이 있을 때 창을 닫거나 새로고침하면 브라우저가 먼저 묻는다 */
 window.addEventListener('beforeunload',e=>{if(S.demo)return;if(editDirty()||Object.keys(FR.draft).some(fbDirty)){e.preventDefault();e.returnValue=''}});
 /* parseNat·parseEx는 js/logic.js에 있다(테스트에서도 같은 코드를 쓴다). */
-function parseTags(E,text){let n=0;for(const raw of text.split(/\n/)){const m=raw.trim().match(/^(\d{1,2})[번.]?\s+(.+)$/);if(!m)continue;const i=E.items.findIndex(it=>String(it.no)===m[1]&&!it.el);if(i<0)continue;const rest=m[2].replace(/(^|[\s,;\/])([1-5])\s*[:：)]\s*/g,(x,p,d)=>p+CIR[+d]);const o={};for(const part of rest.split(/(?=[①②③④⑤])/)){const k=CIR.indexOf(part[0]);if(k<1)continue;const tg=part.slice(1).replace(/^[\s:：]+/,'').replace(/[\s,;\/]+$/,'').trim();if(tg&&String(k)!==E.key[i])o[k]=tg}if(Object.keys(o).length){E.tags[i]=o;n++}}return n}
+function parseTags(E,text){
+  let n=0;const bad=[],onKey=[];
+  for(const raw of text.split(/\n/)){const line=raw.trim();if(!line)continue;const no=line.slice(0,12);
+    const m=line.match(/^(\d{1,2})[번.]?\s+(.+)$/);const i=m?E.items.findIndex(it=>String(it.no)===m[1]&&!it.el):-1;
+    if(i<0){bad.push(no);continue}
+    const rest=m[2].replace(/(^|[\s,;\/])([1-5])\s*[:：)]\s*/g,(x,p,d)=>p+CIR[+d]);const o={};
+    for(const part of rest.split(/(?=[①②③④⑤])/)){const k=CIR.indexOf(part[0]);if(k<1)continue;const tg=part.slice(1).replace(/^[\s:：]+/,'').replace(/[\s,;\/]+$/,'').trim();if(!tg)continue;
+      if(String(k)===E.key[i]){onKey.push(m[1]);continue}o[k]=tg}
+    if(Object.keys(o).length){E.tags[i]=o;n++}else if(!onKey.includes(m[1]))bad.push(no)}
+  return {n,bad,onKey};
+}
 /* 종이 답안 미리 보기: 줄마다 판정은 js/tools-logic.js importPlan(명단의 실제 반, 명단에 없는 학번·같은 학번 두 줄은 ✗).
    명단 = 반이 있는 학생(rosterIndex) + 반 없는 학생(S.idx, 실제 자료일 때). */
 function impRoster(){const o={};for(const x of Object.values(S.idx.studentById||{}))o[x.sid]={name:x.name,cls:''};
