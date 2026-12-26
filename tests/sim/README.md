@@ -6,4 +6,4 @@
 2. `node tests/sim/flow.js` (학생: 수업 한 번 + 인터넷 끊김) / 다시 1을 실행한 뒤 `node tests/sim/teacher.js` (교사)
 3. `SIM=/tmp/gbsim bash tests/sim/stop.sh`
 
-배포 전: `node tools/stamp.js` → `node --test tests/*.test.js`
+배포 전: `SIM=… PGRST=… bash tools/check.sh && git push` (하나라도 실패하면 올라가지 않는다)
