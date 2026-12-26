@@ -295,10 +295,12 @@ function newItems(kind,n){
 /* 편집 중에 바뀐 것이 있는지: 편집을 열 때의 모습과 비교한다 */
 const editSig=E=>JSON.stringify([E.title,E.date,E.items,E.key,E.nat,E.ex,E.tags]);
 const editDirty=()=>!!S.edit&&editSig(S.edit)!==S.edit.sig0;
+/* 저장된 시험을 편집 칸 모양으로 */
+function editFrom(id){const t=D().tests[id];return {id,title:t.title,date:t.date||'',items:JSON.parse(JSON.stringify(t.items)),key:keyOf(id).concat(Array(t.items.length).fill('0')).slice(0,t.items.length),nat:JSON.parse(JSON.stringify(natOf(id)||[])),ex:JSON.parse(JSON.stringify(D().keys[id]?.ex||[])),tags:JSON.parse(JSON.stringify(D().keys[id]?.tags||[]))}}
 function startEdit(id){
-  if(id){const t=D().tests[id];S.edit={id,title:t.title,date:t.date||'',items:JSON.parse(JSON.stringify(t.items)),key:keyOf(id).concat(Array(t.items.length).fill('0')).slice(0,t.items.length),nat:JSON.parse(JSON.stringify(natOf(id)||[])),ex:JSON.parse(JSON.stringify(D().keys[id]?.ex||[])),tags:JSON.parse(JSON.stringify(D().keys[id]?.tags||[]))}}
+  if(id)S.edit=editFrom(id);
   else S.edit={id:null,title:'',date:localDate(),items:newItems('single'),key:Array(45).fill('0'),nat:[],ex:[],tags:[]};
-  S.natText='';S.exText='';S.tagText='';confirmItems=false;S.edit.sig0=editSig(S.edit);
+  S.natText='';S.exText='';S.tagText='';confirmItems=false;S.edit.sig0=S.edit.base=editSig(S.edit);// base: 편집을 열 때 서버에 있던 내용(다른 화면에서 먼저 고쳤는지 견줌)
 }
 /* '⋯' 더보기 메뉴(자주 안 쓰는 버튼을 숨겨 둔다) */
 function moreMenu(inner,label,text='⋯'){return `<details class="more-menu"><summary aria-label="${esc(label||'더보기')}" title="더보기">${esc(text)}</summary><div class="more-pop">${inner}</div></details>`}
@@ -449,13 +451,13 @@ document.addEventListener('click',async e=>{
     case 'open':{const [id,c]=v.split('|');S.confirm=null;if(!c){toast('반을 먼저 만들어 주세요');break}if(D().tests[id]&&isRel(D().tests[id],c)){toast(c+'에는 이미 결과를 공개했습니다. 다시 열려면 반 분석에서 결과 공개를 먼저 취소하세요');render();break}if(isHiddenCls(c)){toast('숨긴 반에는 응시를 열 수 없습니다. 반 관리에서 다시 보이게 해 주세요');break}// 응시를 연 시험이 '지금 시험'이 되게 반 분석·학생 리포트·종이 답안·내보내기·실시간 현황의 선택을 옮긴다(새로고침하지 않아도).
       if(await api(async()=>chk(await sb.from('test_class').upsert({test_id:id,class_id:clsId(c),is_open:true},{onConflict:'test_id,class_id'})),c+' 응시를 열었습니다')){S.selTest=id;S.importTest=id;S.importPreview=null;if(S.dx)S.dx.tid=id;if(S.lv){S.lv.tid=id;S.lv.at=0}render()}break}
     case 'close':{const [id,c]=v.split('|');await api(async()=>chk(await sb.from('test_class').update({is_open:false,closed_once:true}).eq('test_id',id).eq('class_id',clsId(c))),c+' 응시를 닫았습니다');break}
-    case 'del':S.confirm='del:'+v;render();break;
+    case 'del':b.disabled=true;if(await freshLoad())S.confirm='del:'+v;render();break;// 지금 답안 수를 보고 정하게
     case 'del-yes':S.confirm=null;await api(async()=>chk(await sb.from('tests').delete().eq('id',v)),'시험과 그 답안을 지웠습니다');break;
     case 'cancel-confirm':S.confirm=null;render();break;
     case 'rm':S.confirm='rm:'+v+':'+S.importTest;render();break;
     case 'rm-yes':{S.confirm=null;const sid=v.split('/')[1];await api(async()=>chk(await sb.from('submissions').delete().eq('test_id',S.importTest).eq('student_id',sid)),'답안을 지웠습니다');break}
     case 'new-test':startEdit(null);render();break;
-    case 'edit':startEdit(v);render();break;
+    case 'edit':b.disabled=true;if((await freshLoad())&&D().tests[v])startEdit(v);render();break;
     case 'edit-cancel':if(editDirty()&&!(await ask({title:'저장하지 않고 나가기',msg:'고친 내용이 아직 저장되지 않았습니다. 버리고 나갈까요?',ok:'버리고 나가기',danger:true})))break;S.edit=null;render();break;
     case 'tpl':{const n=+($('#tplN')?.value||20);S.edit.items=newItems(v,Math.min(80,Math.max(1,n)));S.edit.key=Array(S.edit.items.length).fill('0');S.edit.nat=[];S.edit.ex=[];S.edit.tags=[];render();break}
     case 'key':{const i=+b.dataset.i;S.edit.key[i]=S.edit.key[i]===v?'0':v;b.parentElement.querySelectorAll('.bub').forEach(x=>x.setAttribute('aria-pressed',S.edit.key[i]===x.dataset.v));break}
@@ -475,7 +477,7 @@ document.addEventListener('click',async e=>{
     case 'reload':if(S.loadErr&&S.session){await afterLogin(S.session);break}S.ready=false;render();try{await load();toast('새로 불러왔습니다')}catch(e){console.error(e);toast('새로 불러오지 못해 전에 읽은 자료를 보입니다. 인터넷 연결을 확인해 주세요')}S.ready=true;render();break;
     case 'logout':await sb.auth.signOut();S.session=null;S.teacher=false;S.live={tests:{},keys:{},stats:{},subs:{},manual:{},config:{},roster:{}};render();break;
     case 'edit-save':await saveEdit();break;
-    case 'imp-parse':S.importText=$('#impText').value;S.importPreview=parseImport(S.importText,S.importTest);S.impResult='';render();break;
+    case 'imp-parse':S.importText=$('#impText').value;b.disabled=true;if(!(await freshLoad())){render();break}S.importPreview=parseImport(S.importText,S.importTest);S.impResult='';render();break;
     case 'sub-more':S.subN+=SUB_PAGE;render();break;
     case 'imp-save':await saveImport();break;
   }
@@ -515,6 +517,15 @@ function afterRender(){
 /* ---------- 저장 동작 ---------- */
 async function saveEdit(){
   const E=S.edit;if(!E.title.trim()){toast('시험 이름을 적어 주세요');$('#edTitle')?.focus();return}
+  if(S.editSaving)return;S.editSaving=true;
+  try{
+    if(!(await freshLoad()))return;
+    // 같은 시험을 다른 화면(휴대폰·다른 컴퓨터)에서 먼저 고쳤으면 말없이 덮어쓰지 않는다
+    const now=E.id&&!S.demo?(D().tests[E.id]?editSig(editFrom(E.id)):'지움'):E.base;
+    if(now!==E.base){
+      if(!await ask({title:now==='지움'?'다른 화면에서 지운 시험':'다른 화면에서 먼저 고친 시험',msg:now==='지움'?'편집하는 동안 다른 화면에서 이 시험을 지웠습니다. 저장하면 시험이 다시 만들어지지만, 지워진 답안은 돌아오지 않습니다.':'편집을 연 뒤에 다른 화면(휴대폰이나 다른 컴퓨터)에서 이 시험을 고쳤습니다. 저장하면 그 내용이 지금 화면의 내용으로 바뀝니다. 다른 화면의 내용을 보려면 취소를 누르고 편집을 닫았다가 다시 여세요.',ok:'그래도 저장',danger:true}))return;
+      E.base=now}
+  }finally{S.editSaving=false}
   const id=E.id||crypto.randomUUID();
   const items=E.items.map(it=>({no:String(it.no||'').trim()||'?',area:it.area||'기타',type:(it.type||'').trim(),pts:+it.pts||2,set:(it.set||'').trim()}));
   const nat=E.nat.some(Boolean)?items.map((_,i)=>E.nat[i]||null):null;
@@ -552,6 +563,7 @@ function parseImport(text,tid){
 async function saveImport(){
   const pv=S.importPreview;if(!pv)return;
   if(S.demo){toast('예시 데이터에서는 저장되지 않습니다');return}
+  if(!(await freshLoad()))return;// 그사이 공개된 반인지 지금 상태로 묻는다
   const skipped=pv.bad.map(r=>({sid:r.sid,line:r.line})),rows=[];
   for(const o of pv.ok){const st=S.idx.studentBySid[o.sid];if(!st){skipped.push({sid:o.sid,line:o.line});continue}rows.push({test_id:o.tid,student_id:st.id,answers:o.a,src:'teacher',submitted_at:nowIso()})}
   if(!rows.length){S.impResult=importResultMsg(0,skipped);toast(S.impResult);render();return}

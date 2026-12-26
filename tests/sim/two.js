@@ -1,0 +1,30 @@
+"use strict";
+/* 모의 실행(두 기기): 같은 교사가 두 화면을 열어 둔 채 시험을 고치거나, 오래 열어 둔 화면에서 종이 답안을 넣거나 시험을 지울 때. 먼저 start.sh로 새로 띄운다. */
+const {chromium}=require('playwright');const {execFileSync}=require('child_process');
+const U='http://127.0.0.1:8099/';let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  '+m)}else{fail++;console.log('FAIL  '+m)}};
+const sql=q=>execFileSync('psql',['-h','127.0.0.1','-p','54329','-U','postgres','-Atc',q]).toString().trim();
+(async()=>{
+  const br=await chromium.launch();const errs=[];
+  const open=async()=>{const c=await br.newContext({viewport:{width:1280,height:900}});await c.route(/fonts\.g/,r=>r.abort());const p=await c.newPage();p.on('pageerror',e=>errs.push(String(e)));
+    await p.goto(U+'teacher.html');await p.fill('#lgEmail','t');await p.fill('#lgPw','x');await p.click('#loginForm button');await p.waitForSelector('.tabs-main');await p.click('[data-act=tab][data-v=manage]');return p};
+  const has=(p,x,ms=3000)=>p.locator('body').getByText(x).first().waitFor({timeout:ms}).then(()=>true,()=>false);
+  const T1=`(select id from tests where title like '%국어 1차시%')`,key=()=>sql(`select answers from test_keys where test_id=${T1}`);
+  const [a,b]=await Promise.all([open(),open()]);
+  const save=async(p,k)=>{await p.fill('#bulk-c',k);await p.click('[data-act=bulk]');await p.click('[data-act=edit-save]')};
+  // 가: 둘 다 편집을 열어 둠 → 먼저 저장한 정답을 나중 저장이 말없이 덮지 않는다
+  for(const p of [a,b]){await p.locator('[data-act=edit]').first().click();await p.waitForSelector('#bulk-c')}
+  await save(a,'1111111111');await has(a,/저장했습니다/);await save(b,'2222222222');
+  ok(await has(b,'다른 화면에서 먼저 고친 시험')&&key()==='1111111111','두 화면에서 고치면 덮어쓰기 전에 물음');
+  await b.locator('dialog[open] button[value=no]').click().catch(()=>{});await b.waitForTimeout(200);ok(await b.locator('#bulk-c').count()===1&&key()==='1111111111','취소하면 고치던 내용이 그대로 남음');
+  await b.click('[data-act=edit-save]');await b.locator('#gbDlgOk').click({timeout:3000}).catch(()=>{});await has(b,/저장했습니다/);ok(key()==='2222222222','그래도 저장하기');
+  // 나: 편집을 새로 열면 다른 화면에서 고친 최신 정답이 보인다
+  await a.locator('[data-act=edit]').first().click();await a.waitForSelector('#bulk-c');ok(await a.evaluate(()=>S.edit.key.join(''))==='2222222222','편집을 열면 최신 정답');await a.click('[data-act=edit-cancel]');await a.waitForTimeout(200);
+  // 다: 오래 열어 둔 화면에서 종이 답안 → 그사이 공개된 반인지 최신 상태로 묻는다
+  await a.selectOption('#impTest',{index:0});
+  sql(`insert into submissions(test_id,student_id,answers) select ${T1},id,'3152413524' from students where sid like '101%' and sid<'10130'`);
+  sql(`insert into test_class(test_id,class_id,released,stats) select ${T1},id,true,'{"n":29}' from classes where name='가상1반' on conflict(test_id,class_id) do update set released=true,is_open=false,stats='{"n":29}'`);
+  await a.fill('#impText','10130 3152413524');await a.click('[data-act=imp-parse]');await a.locator('[data-act=imp-save]').click();
+  ok(await has(a,'결과를 공개한 반의 답안'),'종이 답안: 그사이 공개된 반이면 물음');await a.locator('#gbDlgOk').click({timeout:3000}).catch(()=>{});await a.waitForTimeout(700);
+  ok(sql(`select stats->>'n' from test_class where released limit 1`)==='30','종이 답안: 반 평균도 갱신');
+  ok(!errs.length,'화면 오류 없음 '+errs.slice(0,3).join(' | '));console.log(`\n${pass} ok, ${fail} fail`);await br.close();process.exit(fail?1:0);
+})().catch(e=>{console.error(e);process.exit(2)});
