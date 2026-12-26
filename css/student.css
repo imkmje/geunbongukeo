@@ -63,5 +63,5 @@ details.more .card{border:0;padding:0;box-shadow:none;background:none}
 /* 아주 좁은 휴대폰(320~360px) */
 @media (max-width:360px){
  .hist-tbl th,.hist-tbl td{padding-left:5px;padding-right:5px}.hist-tbl th small{display:none}.hist-tbl .hist-more{display:none}
- .rt-row{gap:4px}.rt-first{font-size:11px}
+ .omr-row.rt-row{gap:4px;grid-template-columns:34px repeat(5,minmax(0,40px)) auto}.rt-row .bub{width:min(38px,100%)}.rt-first{font-size:11px;min-width:66px}
 }

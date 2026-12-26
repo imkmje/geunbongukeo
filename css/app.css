@@ -148,6 +148,8 @@ td .muted,td.muted{font-size:12.5px}
 .bars{display:flex;flex-direction:column;gap:9px}
 .bar{display:grid;grid-template-columns:minmax(90px,150px) 1fr 52px;gap:12px;align-items:center;font-size:13.5px}
 .bar .lab{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink2)}
+/* 휴대폰: 이름 칸을 줄여 막대를 길게(이름이 길면 말줄임 대신 두 줄) */
+@media (max-width:560px){.bar{grid-template-columns:96px minmax(0,1fr) 40px;gap:10px}.bar .lab{white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:1.35}}
 .bar .trk{height:16px;background:var(--sunk);border-radius:4px;position:relative;display:flex;flex-direction:column;gap:2px;justify-content:center;overflow:hidden}
 .bar .trk i{display:block;height:7px;border-radius:0 4px 4px 0;background:var(--s1);transform-origin:left center}
 .bar .trk i.one{height:16px}
