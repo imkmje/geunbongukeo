@@ -198,14 +198,15 @@ document.addEventListener('input',e=>{
 document.addEventListener('submit',async e=>{
   const f=e.target;const M=S.mg;
   if(f.id==='mgNewForm'){e.preventDefault();const n=normName($('#mgNewName').value);if(!n)return;
-    if(classes().includes(n)){toast('이미 있는 반 이름입니다');return}
+    if(allClasses().includes(n)){toast(isHiddenCls(n)?'숨긴 반 가운데 같은 이름이 있습니다. 다른 이름을 적어 주세요':'이미 있는 반 이름입니다');return}
     const ok=await api(async()=>chk(await sb.from('classes').insert({name:n})),`'${n}' 반을 만들었습니다. 이제 명단을 붙여넣으세요`);
     if(ok){MG().cls=n;MG().panel='paste';lsSet('gb-mg-cls',n);render();$('#rosterText')?.focus()}}
   if(f.id==='mgRenameForm'){e.preventDefault();const old=M.cls;const n=normName($('#mgRename').value);if(!n||n===old){M.panel=null;render();return}
-    if(classes().includes(n)){toast('이미 있는 반 이름입니다');return}
+    if(allClasses().includes(n)){toast(isHiddenCls(n)?'숨긴 반 가운데 같은 이름이 있습니다. 다른 이름을 적어 주세요':'이미 있는 반 이름입니다');return}
     const ok=await api(async()=>chk(await sb.from('classes').update({name:n}).eq('id',clsId(old))),`반 이름을 '${n}'(으)로 바꿨습니다`);
     if(ok){M.cls=n;M.panel=null;if(S.cf===old){S.cf=n;lsSet('omr-cf',n)}lsSet('gb-mg-cls',n);render()}}
   if(f.id==='mgAddForm'){e.preventDefault();const sid=$('#mgAddSid').value.trim(),name=normName($('#mgAddName').value);
+    if(!(await freshLoad()))return;// 다른 화면에서 먼저 넣은 학생을 덮어쓰지 않게
     const P=rosterPlan(sid+'\t'+name,M.cls,mgStudents());// 탭으로 이어 '마리아 로페즈'처럼 띄어 쓴 이름도 통째로
     if(P.errors.length||!(P.add.length+P.move.length+P.rename.length+P.same.length)){toast(P.errors[0]?.msg||'학번 5자리와 이름을 적어 주세요');return}
     if(P.same.length){toast('이미 이 반에 있는 학생입니다');return}

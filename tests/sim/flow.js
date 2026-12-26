@@ -2,6 +2,7 @@
 /* 모의 실행: 한 반의 수업 한 번(응시 열기 → 제출 → 결과 공개 → 다시 풀기 → 정답·해설 공개)과 인터넷이 끊기는 경우를 진짜 화면으로 눌러 본다.
    먼저 tests/sim/start.sh로 환경을 새로 띄운 뒤: node tests/sim/flow.js */
 const {chromium}=require('playwright');
+const sql=q=>require('child_process').execFileSync('psql',['-h','127.0.0.1','-p','54329','-U','postgres','-Atc',q]).toString().trim();
 const U='http://127.0.0.1:8099/';let pass=0,fail=0;
 const ok=(c,m)=>{if(c){pass++;console.log('  ok  '+m)}else{fail++;console.log('FAIL  '+m)}};
 const sim=o=>fetch(U+'__sim',{method:'POST',body:JSON.stringify(o||{})});
@@ -58,6 +59,10 @@ const T=async(p,s)=>(await p.locator(s).first().innerText().catch(()=>''))||'';
   // 교사: 서버가 안 될 때
   await sim({fail:'rest/v1/tests'});await t.reload();ok(await has(t,/불러오지 못했습니다/,25000),'교사: 자료를 못 읽으면 빈 화면 대신 안내');
   await sim();
+  // 첫 비밀번호를 저장했는데 답만 못 받은 경우(약한 와이파이): 다시 눌러도 갇히지 않는다
+  {const c2=await br.newContext({viewport:{width:390,height:800}});await c2.route(/fonts\.g/,r=>r.abort());const q=await c2.newPage();await q.goto(U);const sid=sql("select sid from students where must_change_pw and class_id is not null order by sid desc limit 1");
+  await q.fill('#lgSid',sid);await q.fill('#lgCode',sid);await q.click('#stuLogin button[type=submit]');await q.waitForSelector('#pwNew');let k=0;await q.route(/student_change_password/,async r=>{if(k++===0){await r.fetch();await r.abort()}else await r.continue()});
+  await q.fill('#pwNew','abc123');await q.fill('#pwNew2','abc123');await q.click('#stuPw button[type=submit]');await q.waitForTimeout(500);await q.click('#stuPw button[type=submit]');await q.waitForSelector('.stu-notice',{timeout:4000}).catch(()=>{});ok(/이미 바뀌었습니다/.test(await q.locator('#app').innerText()),'첫 비밀번호: 답을 못 받고 다시 눌러도 들어감');await c2.close()}
   ok(!errs.length,'화면 오류 없음 '+errs.slice(0,3).join(' | '));
   console.log(`\n${pass} ok, ${fail} fail`);await br.close();process.exit(fail?1:0);
 })().catch(e=>{console.error(e);process.exit(2)});

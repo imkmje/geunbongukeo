@@ -45,7 +45,7 @@ const viewLoading=()=>`<div class="card empty loading"><h2>결과를 불러오�
 function viewLogin(){
   return `<div class="card" style="max-width:420px;margin:32px auto"><h2>학생 로그인</h2><p class="sub">학번과 비밀번호를 입력하세요. 처음 로그인할 때 비밀번호는 <b>학번</b>이고, 들어가자마자 새 비밀번호를 정합니다.</p>
   <form id="stuLogin" class="stack" style="margin-top:14px"><label class="f">학번<input type="text" id="lgSid" inputmode="numeric" maxlength="5" autocomplete="username" placeholder="예: 10515" required></label>
-  <label class="f">비밀번호<input type="password" id="lgCode" autocomplete="current-password" placeholder="처음에는 학번" required></label>
+  <label class="f">비밀번호<input type="password" id="lgCode" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="처음에는 학번" required></label>
   ${pwShow}
   <button class="btn primary" type="submit">로그인</button><p class="sub" id="lgMsg" role="status">${esc(T.msg)}</p></form></div>
   <p class="sub" style="text-align:center"><a href="teacher.html" style="color:var(--ink2)">교사 화면</a></p>`;
@@ -60,9 +60,9 @@ function viewPw(forced){
   return `${forced?'':head()}<div class="card" style="max-width:460px;${forced?'margin:32px auto':''}"><h2>${forced?'새 비밀번호 정하기':'비밀번호 바꾸기'}</h2>
   <p class="sub">${forced?`${esc(who.name||'')} 학생, 지금 비밀번호는 학번이라 친구도 알 수 있습니다. 시험을 보기 전에 나만 아는 비밀번호로 바꿔 주세요.`:'지금 비밀번호를 확인한 뒤 새 비밀번호로 바꿉니다.'}</p>
   <p class="sub" style="margin-top:6px">규칙: ${PW_MIN}자 이상, 학번과 다르게. 글자 종류는 상관없습니다.</p>
-  <form id="stuPw" class="stack" style="margin-top:14px">${forced?'':'<label class="f">지금 비밀번호<input type="password" id="pwOld" autocomplete="current-password" required></label>'}
-  <label class="f">새 비밀번호<input type="password" id="pwNew" autocomplete="new-password" required></label>
-  <label class="f">새 비밀번호 한 번 더<input type="password" id="pwNew2" autocomplete="new-password" required></label>
+  <form id="stuPw" class="stack" style="margin-top:14px">${forced?'':'<label class="f">지금 비밀번호<input type="password" id="pwOld" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" required></label>'}
+  <label class="f">새 비밀번호<input type="password" id="pwNew" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" required></label>
+  <label class="f">새 비밀번호 한 번 더<input type="password" id="pwNew2" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" required></label>
   ${pwShow}
   <button class="btn primary" type="submit">${forced?'저장하고 시작하기':'비밀번호 바꾸기'}</button><p class="sub" id="pwMsg" role="status" style="color:var(--bad)">${esc(T.pwMsg)}</p></form>
   ${forced?'<div class="row" style="margin-top:6px"><button class="btn ghost small" data-act="logout">로그아웃</button></div>':''}</div>`;
@@ -204,10 +204,12 @@ document.addEventListener('submit',async e=>{
   msg.textContent='저장하는 중…';
   try{
     const d=await rpc('student_change_password',forced?{p_token:T.token,p_new:nw}:{p_token:T.token,p_new:nw,p_old:$('#pwOld').value});
+    // 처음 정하기인데 '지금 비밀번호가 다르다'는 답은, 앞서 보낸 것이 이미 저장됐는데 답만 못 받았다는 뜻이다(약한 와이파이). 가두지 않고 들여보낸다.
+    if(!d.ok&&forced&&d.error==='wrong_old'){T.mustChange=false;T.pwMsg='';T.view='home';T.notice='비밀번호는 처음 저장을 눌렀을 때 이미 바뀌었습니다. 다음에는 그때 적은 비밀번호로 로그인하세요.';await enterHome();return}
     if(!d.ok){T.pwMsg={wrong_old:'지금 비밀번호가 맞지 않습니다.',too_short:`비밀번호는 ${PW_MIN}자 이상이어야 합니다.`,too_long:'비밀번호가 너무 깁니다. 조금 짧게 정해 주세요.',same_as_sid:'학번과 같은 비밀번호는 쓸 수 없습니다.'}[d.error]||'바꾸지 못했습니다. 다시 시도해 주세요.';msg.textContent=T.pwMsg;return}
     T.mustChange=false;T.pwMsg='';T.view='home';toast('새 비밀번호를 저장했습니다');
     await enterHome();
-  }catch(err){if(!errHandled(err))msg.textContent='서버에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.'}
+  }catch(err){if(!errHandled(err))msg.textContent=forced?'서버에 연결하지 못했습니다. 잠시 뒤 다시 눌러 주세요.':'서버의 답을 받지 못했습니다. 이미 바뀌었을 수도 있으니, 다시 눌러서 안 되면 새 비밀번호로 로그인해 보세요.'}
 });
 document.addEventListener('change',e=>{if(e.target.dataset?.pwshow==null)return;e.target.closest('form').querySelectorAll('input[autocomplete$="password"]').forEach(x=>x.type=e.target.checked?'text':'password')});
 /* 로그인 직후·다시 열었을 때: 시험 목록을 읽어 들어간다. 인터넷 문제면 로그인은 그대로 두고 '다시 시도' 화면을 보인다. */
