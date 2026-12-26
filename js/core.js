@@ -35,7 +35,10 @@ function fetchLimited(url,o={}){
 function fnv(s){let h=0x811c9dc5;for(const ch of new TextEncoder().encode(s)){h^=ch;h=Math.imul(h,0x01000193)>>>0}return h.toString(16).padStart(8,'0')}
 function b64u(str){const b=new TextEncoder().encode(str);let bin='';b.forEach(x=>bin+=String.fromCharCode(x));return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function unb64u(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const bin=atob(s);return new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0)))}
-let toastT;function toast(m){let t=$('.toast');if(!t){t=document.createElement('div');t.className='toast';t.setAttribute('role','status');document.body.appendChild(t)}t.textContent=m;t.classList.remove('out');t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.classList.add('out');toastT=setTimeout(()=>{t.hidden=true;t.classList.remove('out')},180)},2600)}
+let toastT;function toast(m,hold){let t=$('.toast');if(!t){t=document.createElement('div');t.className='toast';t.setAttribute('role','status');document.body.appendChild(t)}t.textContent=m;t.classList.remove('out');t.hidden=false;clearTimeout(toastT);if(hold)return;toastT=setTimeout(()=>{t.classList.add('out');toastT=setTimeout(()=>{t.hidden=true;t.classList.remove('out')},180)},2600)}
+/* 오래 걸리는 일(느린 인터넷): 0.6초가 지나도 안 끝나면 끝날 때까지 안내를 띄워 둔다. 돌려받은 함수를 부르면 걷는다(그사이 다른 안내가 떴으면 그대로 둔다). */
+const WAIT_MSG='처리하는 중입니다. 잠시만 기다려 주세요';
+function waitNote(){const w=setTimeout(()=>toast(WAIT_MSG,true),600);return ()=>{clearTimeout(w);const t=$('.toast');if(t&&!t.hidden&&t.textContent===WAIT_MSG){clearTimeout(toastT);t.hidden=true}}}
 async function copy(text,el){try{await navigator.clipboard.writeText(text);toast('복사했습니다')}catch(e){if(el){el.focus();el.select?.()}toast('자동 복사가 막혀 있습니다. 선택된 글을 직접 복사해 주세요')}}
 function lsGet(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}

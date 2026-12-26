@@ -105,9 +105,12 @@ async function load(){
   S.site=await loadSite(sb,'teacher');
 }
 /* 저장·내보내기 직전에 최신 자료를 다시 읽는다. 화면을 연 뒤에 낸 답안이 반 평균이나 파일에서 빠지지 않게. 못 읽으면 false(그 일을 멈춘다). */
+let working=false;// 저장하거나 최신 자료를 읽는 중: 단추를 또 눌러도 같은 일을 두 번 하지 않는다
 async function freshLoad(){
-  if(S.demo)return true;
+  if(S.demo)return true;if(working){toast(WAIT_MSG,true);return false}
+  working=true;const done=waitNote();
   try{await load();return true}catch(e){console.error(e);if(!S.session)return false;toast('최신 답안을 읽지 못해 멈췄습니다. 인터넷 연결을 확인하고 다시 눌러 주세요');return false}
+  finally{working=false;done()}
 }
 /* 결과 공개: 응시를 먼저 닫고 → 최신 답안을 읽고 → 그 답안으로 반 평균을 계산해 공개한다(닫는 순간까지 낸 학생이 모두 들어감). */
 async function releaseClasses(tid,cs){
@@ -129,9 +132,13 @@ async function releaseClasses(tid,cs){
 }
 async function api(fn,okMsg){
   if(S.demo){toast('예시 데이터에서는 저장되지 않습니다');return false}
-  try{await fn()}
-  catch(e){console.error(e);if(await loginGone())return false;toast('저장하지 못했습니다: '+errKo(e));return false}
-  await afterSave(okMsg);return true;
+  if(working){toast(WAIT_MSG,true);return false}
+  working=true;const done=waitNote();
+  try{
+    try{await fn()}
+    catch(e){console.error(e);if(await loginGone())return false;toast('저장하지 못했습니다: '+errKo(e));return false}
+    await afterSave(okMsg);return true;
+  }finally{working=false;done()}
 }
 /* 저장이 끝난 뒤 화면을 새로 읽는다. 여기서 끊긴 것은 저장 실패가 아니므로 '저장하지 못했다'고 하지 않는다(다시 누르면 두 번 저장될 수 있다). */
 async function afterSave(okMsg){
@@ -140,10 +147,12 @@ async function afterSave(okMsg){
 }
 async function resetPw(uid){
   if(S.demo){toast('예시 데이터에서는 바꾸지 않습니다');return}
-  const st=S.idx.studentById[uid];
+  const st=S.idx.studentById[uid];const done=waitNote();
+  try{
   const r=await sb.rpc('teacher_reset_password',{p_student:uid});
   if(r.error||!r.data?.ok){toast('초기화하지 못했습니다: '+(r.error?errKo(r.error):'명단에서 학생을 찾지 못했습니다'));return}
   await afterSave((st?st.sid+' '+st.name:'학생')+'의 비밀번호를 학번으로 되돌렸습니다');
+  }finally{done()}
 }
 function viewLogin(){return `<div class="card" style="max-width:420px;margin:32px auto"><h2>교사 로그인</h2><form id="loginForm" class="stack" style="margin-top:14px"><label class="f">아이디 또는 이메일<input type="text" id="lgEmail" autocomplete="username" autocapitalize="off" spellcheck="false" required></label><label class="f">비밀번호<input type="password" id="lgPw" autocomplete="current-password" required></label><button class="btn primary" type="submit">로그인</button><p class="sub" id="lgMsg" role="status">${esc(S.lgMsg||'')}</p></form><div class="row" style="margin-top:6px"><a class="btn ghost small" href="./">학생 화면으로</a></div></div>`}
 /* ---------- 렌더 스케줄 (입력 중에는 다시 그리지 않음) ---------- */

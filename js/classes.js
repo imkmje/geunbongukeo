@@ -17,11 +17,14 @@ const pwBadges=s=>(s.must?badge('must'):badge('own'))+(s.locked?' '+badge('locke
 /* 잠긴 학생: 비밀번호는 그대로 두고 잠금만 푼다(서버 teacher_unlock_student). 함수가 아직 없으면(SQL 실행 전) 안내만 한다. */
 async function unlockStu(uid){
   if(S.demo){toast('예시 데이터에서는 바꾸지 않습니다');return}
-  const s=stu(uid);const r=await sb.rpc('teacher_unlock_student',{p_student:uid});
+  const s=stu(uid);const done=waitNote();
+  try{
+  const r=await sb.rpc('teacher_unlock_student',{p_student:uid});
   if(r.error){const missing=r.error.code==='PGRST202'||/teacher_unlock_student|function|schema cache/i.test(r.error.message||'');
     toast(missing?UNLOCK_MISSING:'잠금을 풀지 못했습니다: '+errKo(r.error));return}
   if(!r.data?.ok){toast('잠금을 풀지 못했습니다: 명단에서 학생을 찾지 못했습니다');return}
   await afterSave((s?who(s):'학생')+'의 잠금을 풀었습니다. 비밀번호는 그대로입니다');
+  }finally{done()}
 }
 const who=s=>`${s.name}(${s.sid})`;
 const UNLOCK_MISSING='잠금만 풀기는 서버 준비가 필요합니다. Supabase SQL Editor에서 supabase/migrations/2026-11-ux-state.sql을 실행해 주세요. 지금은 비밀번호 초기화로도 잠금이 풀립니다';
@@ -137,10 +140,13 @@ function addPanel(){
 /* ---------- 저장 ---------- */
 async function setHidden(c,on){
   if(S.demo){toast('예시 데이터에서는 저장되지 않습니다');return}
+  const done=waitNote();
+  try{
   const r=await sb.rpc('teacher_set_class_hidden',{p_class:clsId(c),p_hidden:on});
   if(r.error||!r.data?.ok){toast('바꾸지 못했습니다: '+(r.error?errKo(r.error):'반을 찾지 못했습니다. 최신 schema.sql을 실행했는지 확인해 주세요'));return}
   if(on&&!S.showHidden)MG().cls='';
   await afterSave(on?`'${c}' 반을 숨겼습니다. 다시 보려면 '숨긴 반 보기'를 누르세요`:`'${c}' 반을 다시 보이게 했습니다`);
+  }finally{done()}
 }
 const stu=uid=>mgStudents().find(s=>s.uid===uid);
 async function moveTo(uid,c){const s=stu(uid);if(!s)return;
