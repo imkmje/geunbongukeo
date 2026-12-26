@@ -239,6 +239,20 @@ function itemDisc(graded,n){
   return out;
 }
 
+/* 누적 추이 '학생 × 유형': 학생이 실제로 본 문항만 놓고, 그 문항들의 반 정답률 평균과 견준다
+   (안 본 회차까지 합친 반 평균과 견주면, 쉬운 회차만 본 학생이 평균만큼 해도 잘한 것으로 나온다).
+   tests [{types:[유형], rate:[문항별 반 정답률], graded:[{name,idx:[자리],res:{자리:맞음?}}]}]
+   → {tot:{유형:문항 수}, stu:{이름:{sat:본 회차 수, by:{유형:{c 맞힘,n 문항,e 반 기대 맞힘 수}}}}} */
+const TYPE_MIN=4;// 문항이 이보다 적은 칸은 색을 칠하지 않는다(한두 문항의 우연)
+function typeGap(tests){
+  const tot={},stu={};
+  for(const t of tests)for(const g of t.graded){
+    const S=stu[g.name]=stu[g.name]||{sat:0,by:{}};S.sat++;
+    for(const i of g.idx){const ty=t.types[i]||'(미지정)';tot[ty]=(tot[ty]||0)+1;const s=S.by[ty]=S.by[ty]||{c:0,n:0,e:0};s.n++;s.e+=t.rate[i]||0;if(g.res[i])s.c++}
+  }
+  return {tot,stu};
+}
+
 /* 지문 세트 한 개의 판단. w 틀린 수(비운 것 포함), b 그중 비운 수, n 문항 수.
    blank 틀린 것의 절반 이상이 비운 것(2개 이상): 지문을 못 읽은 게 아니라 시간이 모자랐을 수 있다 · collapse 절반 이상(2개 이상) 틀림
    slip 3문항 이상 가운데 하나만 잘못 고름 · part 그 밖(2문항 중 하나, 하나만 비움 등: 어디서 막혔는지 단정하지 않는다) */
@@ -265,4 +279,4 @@ function errKo(e){
   return m||'까닭을 알 수 없습니다';
 }
 
-if(typeof module!=='undefined'&&module.exports)module.exports={setState,errKo,retryEarly,retryKind,teacherLoginMsg,lockSig,noRange,localDate,fillKey,rosterName,NAME_MAX,sessionLabel,testOrder,visibleClasses,loginErrorMsg,rosterPlan,parseNat,parseEx,parseRanges,pwProblem,PW_MIN,EX_MAX,explainPriority,DISC_MIN_N,discRank,itemDisc};
+if(typeof module!=='undefined'&&module.exports)module.exports={typeGap,TYPE_MIN,setState,errKo,retryEarly,retryKind,teacherLoginMsg,lockSig,noRange,localDate,fillKey,rosterName,NAME_MAX,sessionLabel,testOrder,visibleClasses,loginErrorMsg,rosterPlan,parseNat,parseEx,parseRanges,pwProblem,PW_MIN,EX_MAX,explainPriority,DISC_MIN_N,discRank,itemDisc};

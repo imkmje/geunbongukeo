@@ -309,19 +309,19 @@ function viewTrend(){
   const ans=tl.map(t=>({t,an:analyze(t,keyOf(t.id),recordsFor(t.id))}));
   const areas=AREAS.filter(a=>ans.some(x=>x.an.area[a]!=null));
   // 학생 × 유형 (전 회차 합산, 반 대비 차이)
-  const tot={},stu={};
-  for(const {t,an} of ans)for(const g of an.graded)for(const i of g.idx){const ty=t.items[i].type||'(미지정)';tot[ty]=tot[ty]||{c:0,n:0};tot[ty].n++;if(g.res[i])tot[ty].c++;stu[g.name]=stu[g.name]||{};const s=stu[g.name][ty]=stu[g.name][ty]||{c:0,n:0};s.n++;if(g.res[i])s.c++}
-  const types=Object.entries(tot).sort((a,b)=>b[1].n-a[1].n).slice(0,10).map(x=>x[0]);
+  const {tot,stu}=typeGap(ans.map(({t,an})=>({types:t.items.map(x=>x.type),rate:an.items.map(x=>x.rate),graded:an.graded})));
+  const types=Object.entries(tot).sort((a,b)=>b[1]-a[1]).slice(0,10).map(x=>x[0]);
   const names=Object.keys(stu).sort((a,b)=>a.localeCompare(b,'ko'));
-  const cell=(nm,ty)=>{const s=stu[nm][ty];if(!s||!s.n)return '<td class="muted">·</td>';const d=s.c/s.n-tot[ty].c/tot[ty].n;const m=Math.min(55,Math.round(Math.abs(d)*110));return `<td style="background:color-mix(in oklab, ${d>=0?'var(--div-pos)':'var(--div-neg)'} ${m}%, var(--div-mid))" data-tip="${esc(nm+' · '+ty+'\n본인 '+pct(s.c/s.n)+' ('+s.c+'/'+s.n+') · '+grp()+' '+pct(tot[ty].c/tot[ty].n))}">${pp(d)}</td>`};
+  const cell=(nm,ty)=>{const s=stu[nm].by[ty];if(!s||!s.n)return '<td class="muted">·</td>';const d=(s.c-s.e)/s.n;const few=s.n<TYPE_MIN;const m=Math.min(55,Math.round(Math.abs(d)*110));return `<td${few?' class="muted"':` style="background:color-mix(in oklab, ${d>=0?'var(--div-pos)':'var(--div-neg)'} ${m}%, var(--div-mid))"`} data-tip="${esc(nm+' · '+ty+'\n본인 '+pct(s.c/s.n)+' ('+s.c+'/'+s.n+') · 같은 문항의 '+grp()+' 정답률 '+pct(s.e/s.n)+(few?'\n문항이 적어 색을 칠하지 않았습니다':''))}">${pp(d)}</td>`};
+  const satOf=nm=>stu[nm].sat<ans.length?` <span class="muted" style="font-weight:400">${stu[nm].sat}/${ans.length}회 응시</span>`:'';
   const hd=ans.map(({t,an})=>{const nt=natOf(t.id);if(!nt)return {hc:null,hn:null};const its=an.items.filter(x=>x.n&&nt[x.i]?.r!=null);if(its.length<2)return {hc:null,hn:null};return {hc:its.reduce((a,x)=>a+x.rate,0)/its.length,hn:its.reduce((a,x)=>a+nt[x.i].r,0)/its.length}});
   const hardCard=hd.some(x=>x.hc!=null)?`<div class="card"><h3>어려운 문항 정답률: ${grpWa()} 전국 (전국 오답률 상위 15문항 기준)</h3>${natTrendChart(ans.map(x=>x.t.title),[{name:grp(),color:'var(--s1)',values:hd.map(x=>x.hc)},{name:'전국',color:'var(--muted)',values:hd.map(x=>x.hn)}])}<p class="sub">${grp()} 선이 전국 선에 가까워지거나 넘어서면 어려운 문항을 다루는 힘이 늘고 있다는 뜻입니다.</p></div>`:'';
   return `<div class="stack"><div class="grid2">
    <div class="card"><h3>${grp()} 평균 추이 (100점 환산)</h3>${lineChart(ans.map(x=>x.t.title),[{name:grp()+' 평균',color:'var(--s1)',values:ans.map(x=>x.an.avgPct)}])}<p class="sub">회차마다 시험 난이도가 다르므로, 전국 정답률을 넣은 회차는 반 분석의 '차이' 열과 함께 보세요.</p></div>
    <div class="card"><h3>영역별 정답률 추이</h3>${lineChart(ans.map(x=>x.t.title),areas.map(a=>({name:a,color:AREA_COLOR[a],values:ans.map(x=>x.an.area[a]??null)})))}</div></div>${hardCard}
-   <div class="card"><h3>학생 × 유형: ${grp()} 평균과의 차이 (%p, 전 회차 합산)</h3><p class="sub" style="margin-bottom:10px">파란 칸은 ${grp()} 평균보다 잘한 유형, 붉은 칸은 약한 유형입니다. 칸을 누르거나 마우스를 올리면 문항 수가 나옵니다. 문항 수가 적은 칸은 우연의 영향이 큽니다.</p>
+   <div class="card"><h3>학생 × 유형: ${grp()} 평균과의 차이 (%p, 전 회차 합산)</h3><p class="sub" style="margin-bottom:10px">파란 칸은 ${grp()} 평균보다 잘한 유형, 붉은 칸은 약한 유형입니다. 그 학생이 본 문항끼리만 견줍니다. 칸을 누르거나 마우스를 올리면 문항 수가 나오고, ${TYPE_MIN}문항보다 적으면 우연일 수 있어 색을 칠하지 않습니다.</p>
    <div class="legend" style="margin-bottom:8px"><span><i style="background:color-mix(in oklab,var(--div-neg) 55%,var(--div-mid))"></i>${grp()} 평균보다 낮음</span><span><i style="background:var(--div-mid)"></i>비슷함</span><span><i style="background:color-mix(in oklab,var(--div-pos) 55%,var(--div-mid))"></i>${grp()} 평균보다 높음</span></div>
-   <div class="tbl-wrap"><table class="heat"><thead><tr><th>학생</th>${types.map(t=>`<th>${esc(t)}</th>`).join('')}</tr></thead><tbody>${names.map(nm=>`<tr><td class="nm">${esc(nm)}</td>${types.map(ty=>cell(nm,ty)).join('')}</tr>`).join('')}</tbody></table></div></div></div>`;
+   <div class="tbl-wrap"><table class="heat"><thead><tr><th>학생</th>${types.map(t=>`<th>${esc(t)}</th>`).join('')}</tr></thead><tbody>${names.map(nm=>`<tr><td class="nm">${esc(nm)}${satOf(nm)}</td>${types.map(ty=>cell(nm,ty)).join('')}</tr>`).join('')}</tbody></table></div></div></div>`;
 }
 
 /* ----- 시험 관리 ----- */

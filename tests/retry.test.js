@@ -169,3 +169,12 @@ test('explainPriority: 처음에 비운 학생 수(blank)를 따로 센다',()=>
   const {explainPriority}=require('../js/logic.js');const [q]=explainPriority([{no:'1'}],'1',['0','0','2','1'],[]);
   assert.equal(q.wrong,3);assert.equal(q.blank,2);assert.equal(q.topWrong.opt,2);
 });
+
+test('typeGap: 본 시험의 문항끼리만 반 정답률과 견준다',()=>{
+  const {typeGap}=require('../js/logic.js');
+  // 쉬운 시험(반 정답률 .9)과 어려운 시험(.3). '가'는 쉬운 시험만 보고 평균만큼 함
+  const g=(name,ok)=>({name,idx:[0,1],res:{0:ok,1:ok}});
+  const r=typeGap([{types:['추론','추론'],rate:[.9,.9],graded:[g('가',true),g('나',true)]},{types:['추론',''],rate:[.3,.3],graded:[g('나',false)]}]);
+  const a=r.stu['가'].by['추론'];assert.equal(r.stu['가'].sat,1);assert.equal(Math.round((a.c-a.e)/a.n*100),10,'안 본 어려운 시험 때문에 부풀지 않는다');
+  const b=r.stu['나'].by['추론'];assert.equal(r.stu['나'].sat,2);assert.equal(b.n,3);assert.equal(Math.round(b.e*10)/10,2.1);assert.equal(r.tot['추론'],5);assert.equal(r.tot['(미지정)'],1);
+});
