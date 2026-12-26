@@ -1,0 +1,9 @@
+# 모의 실행
+
+진짜 화면을 눌러 보는 점검. 이 컴퓨터 안의 임시 데이터베이스만 쓰고 실제 사이트에는 연결하지 않는다. 학생·시험은 모두 지어낸 것이다.
+
+1. `SIM=/tmp/gbsim PGRST=/경로/postgrest bash tests/sim/start.sh` (PostgREST 12, Postgres 16, node 필요)
+2. `node tests/sim/flow.js` (학생: 수업 한 번 + 인터넷 끊김) / 다시 1을 실행한 뒤 `node tests/sim/teacher.js` (교사)
+3. `SIM=/tmp/gbsim bash tests/sim/stop.sh`
+
+배포 전: `node tools/stamp.js` → `node --test tests/*.test.js`

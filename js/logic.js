@@ -25,6 +25,16 @@ function parseRanges(s){
   }
   return out;
 }
+/* 오늘 날짜 'YYYY-MM-DD'(이 컴퓨터의 시간대). toISOString은 영국 시각이라 한국에서 아침 9시 전에는 어제가 된다. */
+function localDate(d=new Date()){const p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`}
+/* '정답 한 번에 넣기': 숫자나 ①~⑤를 이어 붙인 글로 그 과목(el) 문항의 정답을 차례로 채운다(key를 고친다).
+   돌려주는 값 {n 채운 수, got 읽은 정답 수, need 문항 수}: got과 need가 다르면 빠지거나 더 적은 것이다. */
+function fillKey(items,key,text,el=''){
+  const ds=toDigits(text).replace(/[^0-5]/g,'').split('').filter(Boolean);
+  const idx=items.map((it,i)=>(it.el||'')===el?i:-1).filter(i=>i>=0);let n=0;
+  idx.forEach((i,k)=>{if(ds[k]!=null){key[i]=ds[k];n++}});
+  return {n,got:ds.length,need:idx.length};
+}
 const blankItem=no=>({no:String(no),area:'독서',type:'',pts:2,el:''});
 
 /* E: 편집 중인 시험 {items,key,nat,ex,tags}. 붙여넣은 글을 읽어 E를 고친다. */
@@ -205,4 +215,4 @@ function itemDisc(graded,n){
   return out;
 }
 
-if(typeof module!=='undefined'&&module.exports)module.exports={rosterName,NAME_MAX,sessionLabel,testOrder,visibleClasses,loginErrorMsg,rosterPlan,parseNat,parseEx,parseRanges,pwProblem,PW_MIN,EX_MAX,explainPriority,DISC_MIN_N,discRank,itemDisc};
+if(typeof module!=='undefined'&&module.exports)module.exports={localDate,fillKey,rosterName,NAME_MAX,sessionLabel,testOrder,visibleClasses,loginErrorMsg,rosterPlan,parseNat,parseEx,parseRanges,pwProblem,PW_MIN,EX_MAX,explainPriority,DISC_MIN_N,discRank,itemDisc};

@@ -73,6 +73,25 @@ function studentTestSort(tests){
   return (tests||[]).map((t,i)=>({t,i})).sort((a,b)=>rank(a.t)-rank(b.t)||ord(key(a.t),key(b.t))||a.i-b.i).map(x=>x.t);
 }
 
+/* 답안지에 쓸 임시 답안 {a,el,b}. saved: 이 기기에 저장해 둔 것(없을 수 있음), b: 쓰기 시작할 때 서버의 제출 시각.
+   - 저장해 둔 것이 없으면 이미 낸 답(없으면 빈 답안지)에서 시작한다.
+   - 쓰기 시작한 뒤에 다른 기기나 선생님이 새로 낸 답이 있으면(제출 시각이 다름) 그 답이 최신이므로 거기서 다시 시작한다.
+   - 선생님이 문항 수를 고쳤으면 길이를 맞춘다(다르면 제출이 거절된다). */
+function draftFor(t,saved){
+  const n=t.items.length;const fit=a=>String(a||'').padEnd(n,'0').slice(0,n);const at=t.submitted_at||null;
+  if(!saved||typeof saved.a!=='string'||('b' in saved&&(saved.b||null)!==at))return {a:fit(t.answers),el:'',b:at};
+  if(saved.a.length!==n)saved.a=fit(saved.a);
+  return saved;
+}
+/* 시험 목록에 보일 임시 답안 상태: {kind:'writing',filled,n} 안 내고 쓰는 중 | {kind:'unsent'} 낸 뒤 고쳤지만 다시 안 냄 | null */
+function draftStatus(t,saved){
+  if(!t||!t.is_open||!saved)return null;
+  const d=draftFor(t,{...saved}),n=t.items.length;
+  if(t.submitted_at)return d.a===String(t.answers||'').padEnd(n,'0').slice(0,n)?null:{kind:'unsent'};
+  const filled=(d.a.match(/[1-5]/g)||[]).length;
+  return filled?{kind:'writing',filled,n}:null;
+}
+
 /* 학생 함수(rpc) 오류 → 'session'(로그인이 끊김·토큰이 망가짐) | 'class_hidden' | 'must_change' | null(그 밖의 오류).
    토큰이 uuid 모양이 아니면 서버는 invalid_session 대신 '22P02 invalid input syntax for type uuid'를 돌려준다. */
 function rpcErrorKind(err){
@@ -99,4 +118,4 @@ function rpcMissing(err){
   return err.code==='PGRST202'||/could not find the function/i.test(String(err.message||''));
 }
 
-if(typeof module!=='undefined'&&module.exports)module.exports={score100,pct100,oneDec,blankList,blankNos,blankSentence,noRange,CLS_HIDDEN_MSG,classStats,studentTestSort,rpcErrorKind,newDeviceId,deviceIdOk,rpcMissing};
+if(typeof module!=='undefined'&&module.exports)module.exports={draftFor,draftStatus,score100,pct100,oneDec,blankList,blankNos,blankSentence,noRange,CLS_HIDDEN_MSG,classStats,studentTestSort,rpcErrorKind,newDeviceId,deviceIdOk,rpcMissing};

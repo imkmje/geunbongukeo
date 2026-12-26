@@ -7,7 +7,7 @@ const S={
   demo:null, me:null,
   tab:'class', selTest:null, selStudent:null, sortBy:'no',
   edit:null, importText:'', importTest:null, importPreview:null,
-  stuTest:null, stuName:'', draft:{}, confirm:null, natText:'', cf:'', stuCls:'', tagText:'', impResult:'', mg:null, mtExp:null
+  stuTest:null, stuName:'', draft:{}, confirm:null, natText:'', cf:'', stuCls:'', tagText:'', impResult:'', mg:null, mtExp:null, loadErr:false, subQ:'', subN:30
 };
 const D=()=>S.demo||S.live;
 
@@ -132,7 +132,8 @@ function renderView(){
   let html='';
   if(S.demo)html+=`<div class="demo-band" role="note"><span>예시 데이터를 보는 중입니다. 가상의 학생 26명이며 실제 기록이 아니고, 여기서 바꾼 내용은 저장되지 않습니다.</span><button class="btn small" data-act="demo-off">예시 끄기</button></div>`;
   if(!S.session&&!S.demo){app.innerHTML=viewLogin();return}
-  if(!S.teacher&&!S.demo){app.innerHTML=`<div class="card empty"><h2>교사로 등록되지 않은 계정입니다</h2><p>Supabase SQL Editor에서 교사 등록 줄(insert into public.teachers …)을 이 계정의 이메일로 실행했는지 확인해 주세요.</p><button class="btn" data-act="logout">로그아웃</button></div>`;return}
+  if(!S.teacher&&!S.demo&&!S.loadErr){app.innerHTML=`<div class="card empty"><h2>교사로 등록되지 않은 계정입니다</h2><p>Supabase SQL Editor에서 교사 등록 줄(insert into public.teachers …)을 이 계정의 이메일로 실행했는지 확인해 주세요.</p><button class="btn" data-act="logout">로그아웃</button></div>`;return}
+  if(S.loadErr&&!S.demo){app.innerHTML=`<div class="card empty" role="alert"><h2>자료를 불러오지 못했습니다</h2><p>시험과 답안이 사라진 것이 아니라 서버에 연결하지 못한 상태입니다. 인터넷 연결을 확인하고 다시 눌러 주세요.</p><div class="row" style="justify-content:center"><button class="btn primary" data-act="reload">다시 불러오기</button></div></div>`;return}
   {if(S.cf&&!classes().includes(S.cf))S.cf='';html+=((!['manage','classes','data'].includes(S.tab)&&allClasses().length)||(S.tab==='manage'&&!S.edit&&!S.reg&&classes().length>1)?clsBar():'')+({class:viewClass,live:viewLive,student:viewStudentReport,trend:viewTrend,manage:viewManage,classes:viewClasses,data:viewData}[S.tab]||viewClass)()}
   app.innerHTML=html;
   afterRender();
@@ -261,14 +262,14 @@ function viewTrend(){
   for(const {t,an} of ans)for(const g of an.graded)for(const i of g.idx){const ty=t.items[i].type||'(미지정)';tot[ty]=tot[ty]||{c:0,n:0};tot[ty].n++;if(g.res[i])tot[ty].c++;stu[g.name]=stu[g.name]||{};const s=stu[g.name][ty]=stu[g.name][ty]||{c:0,n:0};s.n++;if(g.res[i])s.c++}
   const types=Object.entries(tot).sort((a,b)=>b[1].n-a[1].n).slice(0,10).map(x=>x[0]);
   const names=Object.keys(stu).sort((a,b)=>a.localeCompare(b,'ko'));
-  const cell=(nm,ty)=>{const s=stu[nm][ty];if(!s||!s.n)return '<td class="muted">·</td>';const d=s.c/s.n-tot[ty].c/tot[ty].n;const m=Math.min(55,Math.round(Math.abs(d)*110));return `<td style="background:color-mix(in oklab, ${d>=0?'var(--div-pos)':'var(--div-neg)'} ${m}%, var(--div-mid))" data-tip="${esc(nm+' · '+ty+'\n본인 '+pct(s.c/s.n)+' ('+s.c+'/'+s.n+') · 반 '+pct(tot[ty].c/tot[ty].n))}">${pp(d)}</td>`};
+  const cell=(nm,ty)=>{const s=stu[nm][ty];if(!s||!s.n)return '<td class="muted">·</td>';const d=s.c/s.n-tot[ty].c/tot[ty].n;const m=Math.min(55,Math.round(Math.abs(d)*110));return `<td style="background:color-mix(in oklab, ${d>=0?'var(--div-pos)':'var(--div-neg)'} ${m}%, var(--div-mid))" data-tip="${esc(nm+' · '+ty+'\n본인 '+pct(s.c/s.n)+' ('+s.c+'/'+s.n+') · '+grp()+' '+pct(tot[ty].c/tot[ty].n))}">${pp(d)}</td>`};
   const hd=ans.map(({t,an})=>{const nt=natOf(t.id);if(!nt)return {hc:null,hn:null};const its=an.items.filter(x=>x.n&&nt[x.i]?.r!=null);if(its.length<2)return {hc:null,hn:null};return {hc:its.reduce((a,x)=>a+x.rate,0)/its.length,hn:its.reduce((a,x)=>a+nt[x.i].r,0)/its.length}});
   const hardCard=hd.some(x=>x.hc!=null)?`<div class="card"><h3>어려운 문항 정답률: ${grpWa()} 전국 (전국 오답률 상위 15문항 기준)</h3>${natTrendChart(ans.map(x=>x.t.title),[{name:grp(),color:'var(--s1)',values:hd.map(x=>x.hc)},{name:'전국',color:'var(--muted)',values:hd.map(x=>x.hn)}])}<p class="sub">${grp()} 선이 전국 선에 가까워지거나 넘어서면 어려운 문항을 다루는 힘이 늘고 있다는 뜻입니다.</p></div>`:'';
   return `<div class="stack"><div class="grid2">
    <div class="card"><h3>${grp()} 평균 추이 (100점 환산)</h3>${lineChart(ans.map(x=>x.t.title),[{name:grp()+' 평균',color:'var(--s1)',values:ans.map(x=>x.an.avgPct)}])}<p class="sub">회차마다 시험 난이도가 다르므로, 전국 정답률을 넣은 회차는 반 분석의 '차이' 열과 함께 보세요.</p></div>
    <div class="card"><h3>영역별 정답률 추이</h3>${lineChart(ans.map(x=>x.t.title),areas.map(a=>({name:a,color:AREA_COLOR[a],values:ans.map(x=>x.an.area[a]??null)})))}</div></div>${hardCard}
-   <div class="card"><h3>학생 × 유형: ${grp()} 평균과의 차이 (%p, 전 회차 합산)</h3><p class="sub" style="margin-bottom:10px">파란 칸은 반보다 잘한 유형, 붉은 칸은 반보다 약한 유형입니다. 칸에 마우스를 올리면 문항 수가 나옵니다. 문항 수가 적은 칸은 우연의 영향이 큽니다.</p>
-   <div class="legend" style="margin-bottom:8px"><span><i style="background:color-mix(in oklab,var(--div-neg) 55%,var(--div-mid))"></i>반보다 낮음</span><span><i style="background:var(--div-mid)"></i>비슷함</span><span><i style="background:color-mix(in oklab,var(--div-pos) 55%,var(--div-mid))"></i>반보다 높음</span></div>
+   <div class="card"><h3>학생 × 유형: ${grp()} 평균과의 차이 (%p, 전 회차 합산)</h3><p class="sub" style="margin-bottom:10px">파란 칸은 ${grp()} 평균보다 잘한 유형, 붉은 칸은 약한 유형입니다. 칸에 마우스를 올리면 문항 수가 나옵니다. 문항 수가 적은 칸은 우연의 영향이 큽니다.</p>
+   <div class="legend" style="margin-bottom:8px"><span><i style="background:color-mix(in oklab,var(--div-neg) 55%,var(--div-mid))"></i>${grp()} 평균보다 낮음</span><span><i style="background:var(--div-mid)"></i>비슷함</span><span><i style="background:color-mix(in oklab,var(--div-pos) 55%,var(--div-mid))"></i>${grp()} 평균보다 높음</span></div>
    <div class="tbl-wrap"><table class="heat"><thead><tr><th>학생</th>${types.map(t=>`<th>${esc(t)}</th>`).join('')}</tr></thead><tbody>${names.map(nm=>`<tr><td class="nm">${esc(nm)}</td>${types.map(ty=>cell(nm,ty)).join('')}</tr>`).join('')}</tbody></table></div></div></div>`;
 }
 
@@ -279,10 +280,13 @@ function newItems(kind,n){
   if(kind==='single'){const a=[];for(let i=1;i<=45;i++)a.push(mk(i,i<=17?'독서':i<=34?'문학':'기타'));return a}
   return Array.from({length:n||20},(_,i)=>mk(i+1,'독서'));
 }
+/* 편집 중에 바뀐 것이 있는지: 편집을 열 때의 모습과 비교한다 */
+const editSig=E=>JSON.stringify([E.title,E.date,E.items,E.key,E.nat,E.ex,E.tags]);
+const editDirty=()=>!!S.edit&&editSig(S.edit)!==S.edit.sig0;
 function startEdit(id){
   if(id){const t=D().tests[id];S.edit={id,title:t.title,date:t.date||'',items:JSON.parse(JSON.stringify(t.items)),key:keyOf(id).concat(Array(t.items.length).fill('0')).slice(0,t.items.length),nat:JSON.parse(JSON.stringify(natOf(id)||[])),ex:JSON.parse(JSON.stringify(D().keys[id]?.ex||[])),tags:JSON.parse(JSON.stringify(D().keys[id]?.tags||[]))}}
-  else S.edit={id:null,title:'',date:new Date().toISOString().slice(0,10),items:newItems('single'),key:Array(45).fill('0'),nat:[],ex:[],tags:[]};
-  S.natText='';S.exText='';S.tagText='';confirmItems=false;
+  else S.edit={id:null,title:'',date:localDate(),items:newItems('single'),key:Array(45).fill('0'),nat:[],ex:[],tags:[]};
+  S.natText='';S.exText='';S.tagText='';confirmItems=false;S.edit.sig0=editSig(S.edit);
 }
 /* '⋯' 더보기 메뉴(자주 안 쓰는 버튼을 숨겨 둔다) */
 function moreMenu(inner,label,text='⋯'){return `<details class="more-menu"><summary aria-label="${esc(label||'더보기')}" title="더보기">${esc(text)}</summary><div class="more-pop">${inner}</div></details>`}
@@ -368,11 +372,25 @@ function viewManage(){
       <div class="row" style="margin-top:8px"><button class="btn" data-act="imp-parse">확인하기</button>${pv&&pv.ok.length?`<button class="btn primary" data-act="imp-save">${pv.ok.length}명 저장</button>`:''}${pv&&pv.bad.length?`<span class="sub" style="color:var(--bad)">✗ ${pv.bad.length}줄은 저장하지 않습니다</span>`:''}</div>
       ${S.impResult&&!pv?`<p class="note" role="status" style="margin-top:10px">${esc(S.impResult)}</p>`:''}
       ${pv?`<div class="imp-pv" role="status">${pv.rows.length?'':'<p class="muted">읽을 줄이 없습니다.</p>'}${pv.rows.map(o=>o.ok?`<div>✓ <span class="muted">${o.line}줄</span> ${esc(o.name)} · ${esc(o.cls||'반 없음')} · ${o.cnt}문항${o.el?' · '+esc(o.el):''}${o.tid!==S.importTest?' · '+esc(sessionLabel(D().tests[o.tid]?.title||'',20)):''}${o.typed?` <span class="muted">(적은 이름 ${esc(o.typed)} → 명단 이름으로 저장)</span>`:''}</div>`:`<div class="bad">✗ <span class="muted">${o.line}줄</span> ${esc(o.sid||o.text)} · ${esc(o.msg)}</div>`).join('')}${pv.dup.length?`<p class="note" style="margin-top:8px"><b>같은 학번이 두 줄 이상 있습니다(${esc(pv.dup.join(', '))}).</b> 어느 줄이 맞는지 알 수 없어 그 학번은 저장하지 않습니다. 한 줄만 남기고 다시 <b>확인하기</b>를 눌러 주세요.</p>`:''}</div>`:''}
-    </div><div class="card"><h3>${esc(it.title)} 제출 현황</h3>${(()=>{const rs=recordsFor(S.importTest,'');/* D().tests[id]에는 id 칸이 없다(전에는 it.id라 늘 비어 보였음) */if(!rs.length)return '<p class="muted">아직 제출된 답안이 없습니다.</p>';return `<div class="tbl-wrap"><table><thead><tr><th>이름</th><th>경로</th><th>제출 시각</th><th></th></tr></thead><tbody>${rs.map(r=>{const cf=S.confirm==='rm:'+r.path+':'+S.importTest;return `<tr><td>${esc(r.name)}${r.cls?` <span class="muted">${esc(r.cls)}</span>`:''}</td><td>${r.src==='student'?'학생 직접':'교사 입력'}</td><td class="num muted">${r.at?new Date(r.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):''}</td><td>${cf?`<span class="confirm"><button class="btn small red" data-act="rm-yes" data-v="${esc(r.path)}">지우기</button><button class="btn small ghost" data-act="cancel-confirm">취소</button></span>`:`<button class="btn small ghost" data-act="rm" data-v="${esc(r.path)}">지우기</button>`}</td></tr>`}).join('')}</tbody></table></div>`})()}</div></div>`;
+    </div><div class="card"><h3>${esc(it.title)} 제출 현황</h3><div id="subBox">${subTable()}</div></div></div>`;
   }
   h+=`<div class="note"><b>학생에게 나눠 줄 것</b> 이 사이트 주소(교사 화면 말고 첫 화면)뿐입니다. 초기 비밀번호는 학번이고, 학생은 처음 로그인할 때 새 비밀번호를 정합니다. 학생은 학번과 비밀번호로 로그인해 자기 반에 열린 시험에 답을 내고, 결과가 공개되면 자기 결과와 누적 기록을 봅니다.</div></div>`;
   return h;
 }
+/* 시험 관리 '제출 현황' 표: 30줄씩, 많으면 학번·이름 찾기 */
+const SUB_PAGE=30;
+function subTable(){
+  const rs=recordsFor(S.importTest,'');if(!rs.length)return '<p class="muted">아직 제출된 답안이 없습니다.</p>';
+  const q=S.subQ.trim();const L=q?rs.filter(r=>r.name.includes(q)):rs;const show=L.slice(0,S.subN),rest=L.length-show.length;
+  const find=rs.length>SUB_PAGE?`<div class="row" style="margin-bottom:8px"><label class="f" style="flex:1;max-width:280px">학번·이름 찾기<input type="search" id="subQ" value="${esc(S.subQ)}" autocomplete="off"></label><span class="sub" style="align-self:flex-end">${L.length}명 중 ${show.length}명 보임</span></div>`:'';
+  return `${find}<div class="tbl-wrap"><table><thead><tr><th>이름</th><th>경로</th><th>제출 시각</th><th></th></tr></thead><tbody>${show.map(r=>{const cf=S.confirm==='rm:'+r.path+':'+S.importTest;return `<tr><td>${esc(r.name)}${r.cls?` <span class="muted">${esc(r.cls)}</span>`:''}</td><td>${r.src==='student'?'학생 직접':'교사 입력'}</td><td class="num muted">${r.at?new Date(r.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):''}</td><td>${cf?`<span class="confirm"><button class="btn small red" data-act="rm-yes" data-v="${esc(r.path)}">지우기</button><button class="btn small ghost" data-act="cancel-confirm">취소</button></span>`:`<button class="btn small ghost" data-act="rm" data-v="${esc(r.path)}">지우기</button>`}</td></tr>`}).join('')}</tbody></table></div>${rest?`<div class="row" style="margin-top:8px"><button class="btn" data-act="sub-more">더 보기 (남은 ${rest}명)</button></div>`:''}`;
+}
+document.addEventListener('input',e=>{const el=e.target;if(el.id!=='subQ')return;S.subQ=el.value;S.subN=SUB_PAGE;subPaint()});
+/* 표만 다시 그리고 찾기 칸의 글자와 커서는 그대로 둔다(한글을 조합하는 중에 칸을 바꾸면 글자가 깨진다) */
+function subPaint(){const box=$('#subBox');if(!box)return;const tmp=document.createElement('div');tmp.innerHTML=subTable();
+  const nt=tmp.querySelector('.tbl-wrap'),ot=box.querySelector('.tbl-wrap');if(nt&&ot)ot.replaceWith(nt);
+  const c0=box.querySelector('.row .sub'),c1=tmp.querySelector('.row .sub');if(c0&&c1)c0.textContent=c1.textContent;
+  box.querySelector('[data-act="sub-more"]')?.closest('.row').remove();const m=tmp.querySelector('[data-act="sub-more"]')?.closest('.row');if(m)box.appendChild(m)}
 function viewEditor(){
   const E=S.edit;const groups=[['','공통'],...Object.keys(ELEC).map(k=>[k,k])].filter(([g])=>E.items.some(it=>(it.el||'')===g));
   const total=g=>E.items.filter(it=>(it.el||'')===g).reduce((a,it)=>a+(+it.pts||0),0);
@@ -426,11 +444,11 @@ document.addEventListener('click',async e=>{
     case 'rm-yes':{S.confirm=null;const sid=v.split('/')[1];await api(async()=>chk(await sb.from('submissions').delete().eq('test_id',S.importTest).eq('student_id',sid)),'답안을 지웠습니다');break}
     case 'new-test':startEdit(null);render();break;
     case 'edit':startEdit(v);render();break;
-    case 'edit-cancel':S.edit=null;render();break;
+    case 'edit-cancel':if(editDirty()&&!(await ask({title:'저장하지 않고 나가기',msg:'고친 내용이 아직 저장되지 않았습니다. 버리고 나갈까요?',ok:'버리고 나가기',danger:true})))break;S.edit=null;render();break;
     case 'tpl':{const n=+($('#tplN')?.value||20);S.edit.items=newItems(v,Math.min(80,Math.max(1,n)));S.edit.key=Array(S.edit.items.length).fill('0');S.edit.nat=[];S.edit.ex=[];S.edit.tags=[];render();break}
     case 'key':{const i=+b.dataset.i;S.edit.key[i]=S.edit.key[i]===v?'0':v;b.parentElement.querySelectorAll('.bub').forEach(x=>x.setAttribute('aria-pressed',S.edit.key[i]===x.dataset.v));break}
     case 'pts':{const i=+b.dataset.i;const it=S.edit.items[i];it.pts=it.pts===3?2:3;render();break}
-    case 'bulk':{const E=S.edit;let n=0;for(const g of ['','화작','언매']){const el=$('#bulk-'+(g||'c'));if(!el||!el.value.trim())continue;const ds=el.value.replace(/[^0-5]/g,'').split('');const idx=E.items.map((it,i)=>(it.el||'')===g?i:-1).filter(i=>i>=0);idx.forEach((i,k)=>{if(ds[k]!=null){E.key[i]=ds[k];n++}})}render();toast(n+'문항 정답을 채웠습니다');break}
+    case 'bulk':{const E=S.edit;let n=0;const off=[];for(const g of ['','화작','언매']){const el=$('#bulk-'+(g||'c'));if(!el||!el.value.trim())continue;const F=fillKey(E.items,E.key,el.value,g);n+=F.n;if(F.got!==F.need)off.push(`${g?g+' ':''}읽은 정답 ${F.got}개, 문항 ${F.need}개`)}render();toast(n+'문항 정답을 채웠습니다'+(off.length?`. 개수가 다릅니다(${off.join(' · ')}). 빠지거나 더 적은 숫자가 없는지 확인해 주세요`:''));break}
     case 'nat-apply':{S.natText=$('#natText').value;const res=parseNat(S.edit,S.natText);render();toast(res.ok+'문항 적용'+(res.meta?' · '+res.meta:'')+(res.bad.length?`, 읽지 못한 줄 ${res.bad.length}개(${res.bad.slice(0,3).join(', ')})`:''));break}
     case 'nat-clear':S.edit.nat=[];render();break;
     case 'range':{const E=S.edit;const a=+$('#rgFrom').value,z=+$('#rgTo').value,ar=$('#rgArea').value,ty=$('#rgType').value.trim(),se=$('#rgSet').value.trim();let n=0;E.items.forEach(it=>{const no=parseInt(it.no,10);if(no>=Math.min(a,z)&&no<=Math.max(a,z)){it.area=ar;if(ty)it.type=ty;if(se)it.set=se;n++}});render();toast(n+'문항을 '+ar+'(으)로 지정했습니다');break}
@@ -442,10 +460,11 @@ document.addEventListener('click',async e=>{
     case 'cf':S.cf=v;lsSet('omr-cf',v);S.selStudent=null;S.bulk=null;if(S.stuF)S.stuF.cls='';render();break;
     case 'site-save':{const v2={title:normName($('#siteTitle').value),student_subtitle:normName($('#siteStu').value),teacher_subtitle:normName($('#siteTch').value)};if(!v2.title){toast('제목을 적어 주세요');break}await api(async()=>chk(await sb.from('site_settings').update({...v2,updated_at:nowIso()}).eq('id',1).select()).length||(()=>{throw new Error('설정 표가 없습니다. Supabase에서 최신 schema.sql을 다시 실행해 주세요')})(),'제목을 저장했습니다');break}
     case 'qr':openQr();break;
-    case 'reload':S.ready=false;render();try{await load()}catch(e){toast('불러오지 못했습니다: '+(e?.message||e))}S.ready=true;render();break;
+    case 'reload':if(S.loadErr&&S.session){await afterLogin(S.session);break}S.ready=false;render();try{await load();toast('새로 불러왔습니다')}catch(e){console.error(e);toast('새로 불러오지 못해 전에 읽은 자료를 보입니다. 인터넷 연결을 확인해 주세요')}S.ready=true;render();break;
     case 'logout':await sb.auth.signOut();S.session=null;S.teacher=false;S.live={tests:{},keys:{},stats:{},subs:{},manual:{},config:{},roster:{}};render();break;
     case 'edit-save':await saveEdit();break;
     case 'imp-parse':S.importText=$('#impText').value;S.importPreview=parseImport(S.importText,S.importTest);S.impResult='';render();break;
+    case 'sub-more':S.subN+=SUB_PAGE;render();break;
     case 'imp-save':await saveImport();break;
   }
 });
@@ -454,7 +473,7 @@ document.addEventListener('change',e=>{
   if(el.dataset&&el.dataset.bulkCls!=null&&S.bulk){S.bulk.sel[el.dataset.bulkCls]=el.checked;render();return}
   if(el.id==='stuSel'){frSwitch('stu',el.value);return}
   if(el.id==='stuCf'){S.stuF.cls=el.value;const L=recordsFor(S.selTest).filter(r=>!el.value||r.cls===el.value);if(L.length&&!L.some(r=>r.name===S.selStudent)){frSwitch('stu',L[0].name);return}render();return}// js/feedback.js: 저장 안 된 한마디가 있으면 먼저 묻는다
-  if(el.id==='impTest'){S.importTest=el.value;S.importPreview=null;S.impResult='';render();return}
+  if(el.id==='impTest'){S.importTest=el.value;S.importPreview=null;S.impResult='';S.subQ='';S.subN=SUB_PAGE;render();return}
   if(S.edit){const tr=el.closest('tr[data-i]');if(tr&&el.dataset.f){const it=S.edit.items[+tr.dataset.i];it[el.dataset.f]=el.value.trim();if(el.dataset.f==='area'){const ty=$('#ty-'+tr.dataset.i);if(ty)ty.setAttribute('list','dl-'+el.value)}}}
 });
 document.addEventListener('input',e=>{
@@ -490,14 +509,24 @@ async function saveEdit(){
   const ex=E.ex.some(Boolean)?items.map((_,i)=>E.ex[i]||null):null;
   const tags=E.tags.some(Boolean)?items.map((_,i)=>E.tags[i]||null):null;
   if(E.id&&recordsFor(E.id,'',true).length&&D().tests[E.id]?.items?.length!==items.length&&!confirmItems){S.confirm='items:'+E.id;toast('답안이 있는 시험의 문항 수가 바뀝니다. 저장을 한 번 더 누르면 진행합니다');confirmItems=true;return}
-  confirmItems=false;
+  confirmItems=false;const was=scoreSig(E.id);
   const ok=await api(async()=>{
     chk(await sb.from('tests').upsert({id,title:E.title.trim(),test_date:E.date||null,items,updated_at:nowIso()}));
     chk(await sb.from('test_keys').upsert({test_id:id,answers:E.key.join(''),nat,ex,tags,updated_at:nowIso()}));
   },'저장했습니다');
-  if(ok){S.edit=null;S.selTest=id;S.importTest=id;render()}
+  if(ok){S.edit=null;S.selTest=id;S.importTest=id;render();await relIfRescored(id,was)}
 }
 let confirmItems=false;
+/* 채점에 쓰이는 것(정답·배점)만 모은 글. 결과를 공개한 뒤 정답을 고치면 학생 점수는 바로 바뀌지만 반 평균·문항 정답률은
+   공개할 때 저장한 값이라, 고친 정답으로 다시 계산해 둔다(relIfRescored). */
+const scoreSig=id=>{const t=id&&D().tests[id];return t?keyOf(id).join('')+'|'+t.items.map(x=>x.pts||2).join(''):null};
+async function relIfRescored(id,was){
+  const t=D().tests[id];if(was==null||!t||S.demo||scoreSig(id)===was)return;
+  const cs=allClasses().filter(c=>isRel(t,c));if(!cs.length)return;
+  await api(()=>saveRelStats(id,cs),`저장했습니다. 정답·배점이 바뀌어 이미 공개한 반(${cs.join(', ')})의 반 평균도 다시 계산했습니다`);
+}
+/* 저장하지 않은 글(시험 편집, 선생님 한마디)이 있을 때 창을 닫거나 새로고침하면 브라우저가 먼저 묻는다 */
+window.addEventListener('beforeunload',e=>{if(S.demo)return;if(editDirty()||Object.keys(FR.draft).some(fbDirty)){e.preventDefault();e.returnValue=''}});
 /* parseNat·parseEx는 js/logic.js에 있다(테스트에서도 같은 코드를 쓴다). */
 function parseTags(E,text){let n=0;for(const raw of text.split(/\n/)){const m=raw.trim().match(/^(\d{1,2})[번.]?\s+(.+)$/);if(!m)continue;const i=E.items.findIndex(it=>String(it.no)===m[1]&&!it.el);if(i<0)continue;const rest=m[2].replace(/(^|[\s,;\/])([1-5])\s*[:：)]\s*/g,(x,p,d)=>p+CIR[+d]);const o={};for(const part of rest.split(/(?=[①②③④⑤])/)){const k=CIR.indexOf(part[0]);if(k<1)continue;const tg=part.slice(1).replace(/^[\s:：]+/,'').replace(/[\s,;\/]+$/,'').trim();if(tg&&String(k)!==E.key[i])o[k]=tg}if(Object.keys(o).length){E.tags[i]=o;n++}}return n}
 /* 종이 답안 미리 보기: 줄마다 판정은 js/tools-logic.js importPlan(명단의 실제 반, 명단에 없는 학번·같은 학번 두 줄은 ✗).
@@ -577,10 +606,10 @@ document.addEventListener('submit',async e=>{
   await afterLogin(r.data.session);
 });
 async function afterLogin(session){
-  S.session=session;S.demo=null;S.ready=false;render();
-  const r=await sb.rpc('is_teacher');S.teacher=!!r.data;
-  if(r.error)toast('서버에 연결하지 못했습니다. 새로고침해 주세요: '+r.error.message);
-  if(S.teacher){try{await load()}catch(e){toast('불러오지 못했습니다: '+(e?.message||e))}}
+  S.session=session;S.demo=null;S.ready=false;S.loadErr=false;render();
+  let r;try{r=await sb.rpc('is_teacher')}catch(e){r={error:e}}
+  S.teacher=!!r.data;if(r.error){console.error(r.error);S.loadErr=true}
+  if(S.teacher){try{await load()}catch(e){console.error(e);S.loadErr=true}}
   S.ready=true;render();
 }
 (async function boot(){

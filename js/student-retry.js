@@ -75,8 +75,8 @@ function viewRetry(){
   const rows=tg.map(i=>{const it=row.items[i];const first=row.answers[i];
     return `<div class="omr-row rt-row${d[i]==='0'?' is-blank':''}" id="rt-r${i}"><span class="no">${esc(it.no)}</span>${[1,2,3,4,5].map(o=>`<button class="bub" aria-pressed="${d[i]===String(o)}" data-act="rt-mark" data-i="${i}" data-v="${o}" aria-label="${esc(it.no)}번 ${o}">${o}</button>`).join('')}<span class="rt-first">${first==='0'?'처음엔 비움':'처음 '+CIR[+first]}</span></div>`}).join('');
   return head()+`<div class="omr"><div class="omr-head"><span class="t">${esc(row.title)} · 다시 풀기</span><span class="mono" style="font-size:12px">틀렸거나 비운 ${tg.length}문항</span></div><div class="omr-cols rt-cols">${rows}</div></div>
-   <div class="card"><div class="row" style="justify-content:space-between"><div><b>한 번만 낼 수 있습니다.</b><p class="sub blank-info" id="rtInfo">${rtInfoHtml(left)}</p></div>
-   <div class="row">${RT.confirm?`<span class="confirm"><span id="rtConfirm">${rtConfirmHtml(left)}</span> <button class="btn small red" data-act="rt-yes">제출</button><button class="btn small ghost" data-act="rt-no">계속 풀기</button></span>`:`<button class="btn red" data-act="rt-submit" ${RT.busy?'disabled':''}>다시 푼 답 제출</button>`}<button class="btn ghost" data-act="result" data-v="${esc(row.id)}">결과로</button></div></div></div>`;
+   <div class="card"><div class="row" style="justify-content:space-between"><div><b>한 번만 낼 수 있습니다.</b><p class="sub blank-info" id="rtInfo">${rtInfoHtml(left)}</p>${sendErrBox()}</div>
+   <div class="row">${RT.confirm?`<span class="confirm"><span id="rtConfirm">${rtConfirmHtml(left)}</span> <button class="btn small red" data-act="rt-yes">제출</button><button class="btn small ghost" data-act="rt-no">계속 풀기</button></span>`:`<button class="btn red" data-act="rt-submit" ${RT.busy?'disabled':''}>${RT.busy?'내는 중…':'다시 푼 답 제출'}</button>`}<button class="btn ghost" data-act="result" data-v="${esc(row.id)}">결과로</button></div></div></div>`;
 }
 
 /* ----- 정답·해설 공개 뒤: 결과 화면에 붙는 카드(선생님 한마디 → 다시 풀기 결과) ----- */
@@ -106,8 +106,8 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const act=b.dataset.act;
   if(!act.startsWith('rt-'))return;
   try{switch(act){
-    case 'rt-start':T.cur=b.dataset.v;T.view='retry';RT.confirm=false;render();window.scrollTo(0,0);break;
-    case 'rt-mark':{const row=(T.results||[]).find(x=>x.id===T.cur);if(!row)break;const k=rtKey(row.id);const i=+b.dataset.i,v=b.dataset.v;
+    case 'rt-start':T.cur=b.dataset.v;T.view='retry';T.sendErr='';RT.confirm=false;render();window.scrollTo(0,0);break;
+    case 'rt-mark':{if(RT.busy)break;const row=(T.results||[]).find(x=>x.id===T.cur);if(!row)break;const k=rtKey(row.id);const i=+b.dataset.i,v=b.dataset.v;
       const arr=(RT.draft[k]||'0'.repeat(row.items.length)).split('');arr[i]=arr[i]===v?'0':v;RT.draft[k]=arr.join('');lsSet('gb-rt-draft',RT.draft);
       b.parentElement.querySelectorAll('.bub').forEach(x=>x.setAttribute('aria-pressed',arr[i]===x.dataset.v));
       b.parentElement.classList.toggle('is-blank',arr[i]==='0');if(arr[i]===v)pop(b);
@@ -115,12 +115,13 @@ document.addEventListener('click',async e=>{
     case 'rt-submit':RT.confirm=true;render();break;
     case 'rt-no':RT.confirm=false;render();break;
     case 'rt-yes':{RT.confirm=false;const row=(T.results||[]).find(x=>x.id===T.cur);if(!row)break;const k=rtKey(row.id);
-      RT.busy=true;render();
+      if(RT.busy)break;RT.busy=true;T.sendErr='';render();
       try{const d=await rpc('student_retry_submit',{p_token:T.token,p_test:row.id,p_answers:retryString(row.items.length,retryTargets(row.ox),RT.draft[k])});
         if(d&&d.ok){toast('다시 푼 답을 냈습니다');T.notice='';delete RT.draft[k];lsSet('gb-rt-draft',RT.draft)}
         else toast({already:'이미 다시 푼 답을 냈습니다',key_released:'정답이 이미 공개되어 다시 풀 수 없습니다',not_released:'아직 결과가 공개되지 않았습니다',no_submission:'처음 낸 답안이 없습니다',nothing_to_retry:'다시 풀 문항이 없습니다'}[d?.error]||'내지 못했습니다. 새로고침 뒤 다시 시도해 주세요');
-        T.results=await loadResults();T.view='result';
-      }finally{RT.busy=false;render();window.scrollTo(0,0)}
+        T.view='result';T.results=null;await openView('result',row.id);
+      }catch(err){if(errHandled(err))throw err;console.error(err);T.sendErr=SEND_FAIL}
+      finally{RT.busy=false;render()}
       break}
   }}catch(err){console.error(err);if(!errHandled(err))toast('문제가 생겼습니다. 잠시 뒤 다시 시도해 주세요.')}
 });

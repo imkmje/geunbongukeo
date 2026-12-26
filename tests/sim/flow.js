@@ -1,0 +1,62 @@
+"use strict";
+/* 모의 실행: 한 반의 수업 한 번(응시 열기 → 제출 → 결과 공개 → 다시 풀기 → 정답·해설 공개)과 인터넷이 끊기는 경우를 진짜 화면으로 눌러 본다.
+   먼저 tests/sim/start.sh로 환경을 새로 띄운 뒤: node tests/sim/flow.js */
+const {chromium}=require('playwright');
+const U='http://127.0.0.1:8099/';let pass=0,fail=0;
+const ok=(c,m)=>{if(c){pass++;console.log('  ok  '+m)}else{fail++;console.log('FAIL  '+m)}};
+const sim=o=>fetch(U+'__sim',{method:'POST',body:JSON.stringify(o||{})});
+const T=async(p,s)=>(await p.locator(s).first().innerText().catch(()=>''))||'';
+(async()=>{
+  const br=await chromium.launch();const errs=[];
+  const page=async(o={})=>{const c=await br.newContext({viewport:{width:390,height:844},...o});await c.route(/fonts\.g/,r=>r.abort());const p=await c.newPage();p.on('pageerror',e=>errs.push(String(e)));return p};
+  const app=p=>p.locator('#app');
+  const has=async(p,t,ms=4000)=>{try{await app(p).getByText(t).first().waitFor({timeout:ms});return true}catch(e){return false}};
+  // 교사
+  const t=await page({viewport:{width:1280,height:900}});await t.goto(U+'teacher.html');
+  await t.fill('#lgEmail','t');await t.fill('#lgPw','x');await t.click('#loginForm button');await t.waitForSelector('.tabs-main');
+  await t.click('[data-act=tab][data-v=manage]');await t.click('[data-act=cf][data-v="소수반"]');
+  await t.locator('.mt-row').first().locator('[data-act=open-ask]').click();await t.click('[data-act=open]');
+  ok(await has(t,'응시 중'),'교사: 소수반 1차시 응시 열기');
+  // 학생
+  const login=async(p,sid,pw)=>{await p.goto(U);await p.fill('#lgSid',sid);await p.fill('#lgCode',pw);await p.click('#stuLogin button[type=submit]')};
+  const setPw=async(p,pw)=>{await p.waitForSelector('#pwNew');await p.fill('#pwNew',pw);await p.fill('#pwNew2',pw);await p.click('#stuPw button[type=submit]')};
+  const s=await page({hasTouch:true,isMobile:true});await login(s,'10301','10301');await setPw(s,'gasang1');
+  ok(await has(s,'답안 쓰기'),'학생: 첫 로그인 → 새 비밀번호 → 시험 보임');
+  const mark=async(p,a)=>{for(let i=0;i<a.length;i++)if(a[i]!=='0')await p.click(`.bub[data-i="${i}"][data-v="${a[i]}"]`)};
+  await s.click('[data-act=take]');await mark(s,'315');
+  await s.goBack().catch(()=>{});ok(s.url().startsWith(U)&&await has(s,'내 누적 기록',1500),'학생: 휴대폰 뒤로 가기를 눌러도 사이트를 벗어나지 않음');
+  ok(await has(s,/3문항|3\/10/,1500),'학생: 목록에 쓰다 만 답안 표시');
+  if(!s.url().startsWith(U))await s.goto(U);
+  await s.click('[data-act=take]');await mark(s,'0002413511');
+  await sim({fail:'student_submit'});await s.click('[data-act=submit]');
+  ok(await has(s,/제출되지 않았습니다/),'학생: 제출 중 인터넷이 끊기면 안 냈다고 화면에 남음');
+  await s.waitForTimeout(3000);ok(await has(s,/제출되지 않았습니다/,300),'학생: 그 안내가 3초 뒤에도 남아 있음');
+  await sim();await s.click('[data-act=submit]');ok(await has(s,/제출함/),'학생: 다시 눌러 제출');
+  await s.click('[data-act=take]');await s.click('.bub[data-i="0"][data-v="1"]');await s.click('[data-act=home]');
+  ok(await has(s,/고친 답.*내지 않/),'학생: 낸 뒤 고치고 안 낸 상태를 목록에서 알려 줌');
+  await s.click('[data-act=take]');await s.click('.bub[data-i="0"][data-v="3"]');await s.click('[data-act=home]');
+  // 교사 공개 → 학생 화면이 저절로 바뀌는지
+  await t.click('[data-act=tab][data-v=class]');await t.click('[data-act=reload]');await t.click('[data-act=fr-release]');await t.locator('dialog[open] button.primary, dialog[open] button.red, dialog[open] [value=ok]').first().click();
+  ok(await has(t,'정답·해설 공개'),'교사: 결과 공개');
+  await s.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  ok(await has(s,'결과 보기',6000),'학생: 새로고침하지 않아도 결과 공개가 목록에 나타남');
+  if(!await has(s,'결과 보기',100))await s.click('[data-act=home]');
+  await sim({fail:'student_results'});await s.click('[data-act=result]');
+  ok(await has(s,/다시 (불러오기|시도)/),'학생: 결과를 못 불러오면 다시 시도 단추');
+  await sim();await s.locator('[data-act=result]').first().click();
+  ok(await has(s,/틀린 문항 다시 풀기/),'학생: 결과 화면');
+  await s.click('[data-act=rt-start]');await s.locator('.rt-row .bub').nth(1).click();
+  await sim({fail:'student_retry_submit'});await s.click('[data-act=rt-submit]');await s.click('[data-act=rt-yes]');
+  ok(await has(s,/제출되지 않았습니다/),'학생: 다시 풀기 제출 실패도 화면에 남음');
+  await sim();await s.click('[data-act=rt-submit]');await s.click('[data-act=rt-yes]');ok(await has(s,'다시 푼 답을 냈습니다'),'학생: 다시 풀기 제출');
+  await t.click('[data-act=reload]');await t.click('[data-act=fr-key]');await t.locator('dialog[open] button.primary, dialog[open] button.red').first().click();ok(await has(t,'정답·해설 공개됨'),'교사: 정답·해설 공개');
+  await s.click('[data-act=home]');await s.click('[data-act=result]');ok(await has(s,'다시 풀기 결과'),'학생: 정답·해설과 다시 풀기 결과');
+  // 끊긴 채로 다시 열기 · 로그인 직후 끊김
+  await sim({fail:'student_home'});await s.reload();ok(await has(s,/다시 시도/),'학생: 인터넷 없이 다시 열면 로그아웃 대신 다시 시도 단추');
+  await sim();await s.locator('[data-act=retry-boot]').click({timeout:1000}).catch(()=>{});ok(await has(s,'시험 목록'),'학생: 다시 시도로 이어서 씀');
+  // 교사: 서버가 안 될 때
+  await sim({fail:'rest/v1/tests'});await t.reload();ok(await has(t,/불러오지 못했습니다/,25000),'교사: 자료를 못 읽으면 빈 화면 대신 안내');
+  await sim();
+  ok(!errs.length,'화면 오류 없음 '+errs.slice(0,3).join(' | '));
+  console.log(`\n${pass} ok, ${fail} fail`);await br.close();process.exit(fail?1:0);
+})().catch(e=>{console.error(e);process.exit(2)});

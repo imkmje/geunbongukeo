@@ -45,3 +45,7 @@ details.more .card{border:0;padding:0;box-shadow:none;background:none}
 .stu-notice .btn{flex:none}
 /* 응시 인원이 적어 반 평균을 숨겼다는 안내(한 화면에 한 번) */
 .cls-hidden{margin-top:8px}
+/* 제출 실패 안내(성공할 때까지 남음) · 비밀번호 보이기 */
+.send-err{margin:8px 0 0;padding:10px 12px;border-left:4px solid var(--bad);background:color-mix(in oklab,var(--bad) 8%,var(--paper));color:var(--bad);font-weight:600}
+.pw-show{display:flex;align-items:center;gap:8px;min-height:44px;margin:-6px 0;font-size:14px;color:var(--ink2);cursor:pointer}
+.pw-show input{width:18px;height:18px}

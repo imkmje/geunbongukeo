@@ -71,3 +71,21 @@ test('rpcMissing: 서버에 함수가 없을 때(PGRST202)만 true — 예전 st
   assert.equal(S.rpcMissing({code:'42501',message:'permission denied for function student_login_dev'}),false);
   assert.equal(S.rpcMissing({message:'Failed to fetch'}),false,'연결 실패는 아님');
 });
+
+test('임시 답안: 없으면 낸 답에서, 다른 곳에서 새로 냈으면 그 답에서 다시 시작, 문항 수가 바뀌면 길이를 맞춘다',()=>{
+  const {draftFor}=require('../js/student-logic.js');const items=Array(4).fill({});
+  assert.deepEqual(draftFor({items},undefined),{a:'0000',el:'',b:null});
+  assert.equal(draftFor({items,answers:'1234',submitted_at:'t1'},undefined).a,'1234');
+  assert.equal(draftFor({items,answers:'1234',submitted_at:'t1'},{a:'1200',b:'t1'}).a,'1200');
+  assert.equal(draftFor({items,answers:'1234',submitted_at:'t2'},{a:'1200',b:'t1'}).a,'1234');
+  assert.equal(draftFor({items,answers:'1234',submitted_at:'t2'},{a:'1200'}).a,'1200','예전 형식(b 없음)은 그대로');
+  assert.equal(draftFor({items},{a:'12',b:null}).a,'1200');
+});
+test('임시 답안 상태: 쓰는 중 / 고치고 안 냄 / 없음',()=>{
+  const {draftStatus}=require('../js/student-logic.js');const items=Array(4).fill({});
+  assert.deepEqual(draftStatus({items,is_open:true},{a:'1200',b:null}),{kind:'writing',filled:2,n:4});
+  assert.equal(draftStatus({items,is_open:true},{a:'0000',b:null}),null);
+  assert.equal(draftStatus({items,is_open:false},{a:'1200',b:null}),null);
+  assert.deepEqual(draftStatus({items,is_open:true,answers:'1234',submitted_at:'t'},{a:'1233',b:'t'}),{kind:'unsent'});
+  assert.equal(draftStatus({items,is_open:true,answers:'1234',submitted_at:'t'},{a:'1234',b:'t'}),null);
+});

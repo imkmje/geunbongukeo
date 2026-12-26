@@ -315,3 +315,5 @@ details.more.opening[open]>:not(summary){animation:gb-rise .24s var(--ease) both
 #stuLogin button[type=submit]:disabled::before,#loginForm button[type=submit]:disabled::before{content:"";width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:gb-spin .7s linear infinite}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 #app.entering>.proj{animation:gb-fade .2s ease-out both}
+/* 알림: 왼쪽 50% 기준이라 화면 절반 폭에서 접히던 것을 글 길이만큼(화면 폭까지) 펼친다 */
+.toast{width:max-content;max-width:min(560px,calc(100vw - 32px));word-break:keep-all}

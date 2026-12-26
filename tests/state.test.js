@@ -107,3 +107,13 @@ test('잠금 안내: 서버가 준 해제 시각이 있으면 그 시각을 알�
   assert.match(loginErrorMsg('locked'),/10분/);assert.match(loginErrorMsg('locked','엉뚱한 값'),/10분/);
   assert.match(loginErrorMsg('locked',u),/선생님께 잠금을 풀어/);
 });
+
+test('정답 한 번에 넣기: 숫자·동그라미 숫자, 개수가 다르면 알 수 있다',()=>{
+  const {fillKey}=require('../js/logic.js');const items=[{},{},{},{el:'언매'}];let key=['0','0','0','0'];
+  assert.deepEqual(fillKey(items,key,'③ 1 5'),{n:3,got:3,need:3});assert.deepEqual(key,['3','1','5','0']);
+  assert.deepEqual(fillKey(items,key,'24'),{n:2,got:2,need:3});assert.deepEqual(key,['2','4','5','0']);
+  assert.deepEqual(fillKey(items,key,'41','언매'),{n:1,got:2,need:1});assert.equal(key[3],'4');
+});
+test('오늘 날짜는 이 컴퓨터 시간대로',()=>{
+  const {localDate}=require('../js/logic.js');assert.equal(localDate(new Date(2026,0,5,8,0)),'2026-01-05');
+});

@@ -1,7 +1,7 @@
 "use strict";
 /* 근본국어 학생 화면: 학번 + 비밀번호로 로그인(처음 비밀번호는 학번, 첫 로그인 때 새로 정함) → 답안 제출, 내 결과, 누적 기록 */
 const sb=window.supabase.createClient(window.GB_CONFIG.url,window.GB_CONFIG.key,{auth:{persistSession:false}});
-const T={token:null,me:null,who:null,mustChange:false,view:'home',cur:null,draft:{},results:null,confirm:false,busy:false,msg:'',pwMsg:'',notice:''};
+const T={token:null,me:null,who:null,mustChange:false,view:'home',cur:null,draft:{},results:null,confirm:false,busy:false,msg:'',pwMsg:'',notice:'',netErr:false,resErr:false,sendErr:''};
 const CLOSED_NOTICE='응시가 닫혀 마지막 답안은 저장되지 않았습니다. 선생님께 말씀드리세요.';
 const TOKEN_KEY='gb-student-token';
 
@@ -12,10 +12,13 @@ const dkey=tid=>(T.me?.sid||T.who?.sid||'')+':'+tid;
 const fmtTime=s=>s?new Date(s).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'';
 
 /* 로그인을 끊고 로그인 화면으로: 앞 학생의 결과·한마디가 같은 기기의 다음 학생에게 남지 않게 함께 비운다(임시 답안은 학번별이라 둔다). */
-function signOut(msg){saveToken(null);T.me=null;T.mustChange=false;T.results=null;T.cur=null;T.confirm=false;T.notice='';T.view='home';T.msg=msg||'';if(typeof RT!=='undefined')RT.note=undefined}
+function signOut(msg){saveToken(null);T.me=null;T.mustChange=false;T.results=null;T.cur=null;T.confirm=false;T.notice='';T.netErr=false;T.resErr=false;T.sendErr='';T.view='home';T.msg=msg||'';if(typeof RT!=='undefined')RT.note=undefined}
 /* 학생 함수 부르기. 로그인 문제(rpcErrorKind: js/student-logic.js)는 여기서 화면까지 처리하고, 오류에 handled 표시를 붙여 다시 던진다. */
+/* 답이 끝내 오지 않는 요청(약한 와이파이)은 RPC_MS 뒤에 끊어, 단추가 잠긴 채로 멈춰 있지 않게 한다 */
+const RPC_MS=20000;
 async function rpc(fn,args){
-  const r=await sb.rpc(fn,args);
+  const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),RPC_MS);
+  let r;try{r=await sb.rpc(fn,args).abortSignal(ac.signal)}finally{clearTimeout(tm)}
   if(r.error){
     const kind=rpcErrorKind(r.error);
     if(kind==='session')signOut('로그인이 끊겼습니다. 다시 로그인해 주세요.');
@@ -28,13 +31,22 @@ async function rpc(fn,args){
 }
 /* 이미 화면에 안내한 오류(로그인 끊김 등)면 true: 따로 '문제가 생겼습니다'를 띄우지 않는다 */
 const errHandled=err=>!!(err&&(err.handled||rpcErrorKind(err)));
-async function refreshHome(){T.me=await rpc('student_home',{p_token:T.token})}
+/* 시험 목록 읽기. 늦게 도착한 옛 답이 새 목록을 덮지 않게 순서를 세고, 그 사이 로그아웃했으면 버린다. */
+let homeSeq=0,homeDone=0;
+async function refreshHome(){const n=++homeSeq,tok=T.token;const d=await rpc('student_home',{p_token:tok});if(tok!==T.token||n<homeDone)return;homeDone=n;T.me=d;T.netErr=false}
 
 /* ---------- 화면 ---------- */
+const pwShow='<label class="pw-show"><input type="checkbox" data-pwshow> 비밀번호 보이기</label>';
+const SEND_FAIL='제출되지 않았습니다. 인터넷 연결을 확인하고 다시 눌러 주세요. 마킹한 답은 이 기기에 남아 있습니다.';
+const sendErrBox=()=>T.sendErr?`<p class="send-err" role="alert">${esc(T.sendErr)}</p>`:'';
+function viewNetErr(){return `<div class="card empty" style="max-width:460px;margin:32px auto"><h2>서버에 연결하지 못했습니다</h2><p>인터넷 연결을 확인하고 다시 시도해 주세요. 로그인과 쓰던 답안은 그대로 남아 있습니다.</p><div class="row" style="justify-content:center"><button class="btn primary" data-act="retry-boot">다시 시도</button><button class="btn ghost" data-act="logout">로그아웃</button></div></div>`}
+function viewResErr(act){return `<div class="card empty"><h2>결과를 불러오지 못했습니다</h2><p>인터넷 연결을 확인하고 다시 눌러 주세요.</p><button class="btn primary" data-act="${act}" data-v="${esc(T.cur||'')}">다시 불러오기</button></div>`}
+const viewLoading=()=>`<div class="card empty loading"><h2>결과를 불러오는 중입니다</h2></div>`;
 function viewLogin(){
   return `<div class="card" style="max-width:420px;margin:32px auto"><h2>학생 로그인</h2><p class="sub">학번과 비밀번호를 입력하세요. 처음 로그인할 때 비밀번호는 <b>학번</b>이고, 들어가자마자 새 비밀번호를 정합니다.</p>
   <form id="stuLogin" class="stack" style="margin-top:14px"><label class="f">학번<input type="text" id="lgSid" inputmode="numeric" maxlength="5" autocomplete="username" placeholder="예: 10515" required></label>
   <label class="f">비밀번호<input type="password" id="lgCode" autocomplete="current-password" placeholder="처음에는 학번" required></label>
+  ${pwShow}
   <button class="btn primary" type="submit">로그인</button><p class="sub" id="lgMsg" role="status">${esc(T.msg)}</p></form></div>
   <p class="sub" style="text-align:center"><a href="teacher.html" style="color:var(--ink2)">교사 화면</a></p>`;
 }
@@ -48,6 +60,7 @@ function viewPw(forced){
   <form id="stuPw" class="stack" style="margin-top:14px">${forced?'':'<label class="f">지금 비밀번호<input type="password" id="pwOld" autocomplete="current-password" required></label>'}
   <label class="f">새 비밀번호<input type="password" id="pwNew" autocomplete="new-password" required></label>
   <label class="f">새 비밀번호 한 번 더<input type="password" id="pwNew2" autocomplete="new-password" required></label>
+  ${pwShow}
   <button class="btn primary" type="submit">${forced?'저장하고 시작하기':'비밀번호 바꾸기'}</button><p class="sub" id="pwMsg" role="status" style="color:var(--bad)">${esc(T.pwMsg)}</p></form>
   ${forced?'<div class="row" style="margin-top:6px"><button class="btn ghost small" data-act="logout">로그아웃</button></div>':''}</div>`;
 }
@@ -55,31 +68,32 @@ function viewPw(forced){
 function noticeCard(){return T.notice?`<div class="card stu-notice" role="alert"><p>${esc(T.notice)}</p><button class="btn small ghost" data-act="notice-x">닫기</button></div>`:''}
 /* 시험 상태 꼬리표: 정답·해설 공개 > 결과 공개 > 응시 중 */
 const statePill=t=>t.key_released?'<span class="pill key">정답·해설 공개</span>':t.released?'<span class="pill rel">결과 공개</span>':t.is_open?'<span class="pill open">응시 중</span>':'';
+/* 이 기기에 쓰다 만 답(js/student-logic.js draftStatus): 안 냈으면 몇 문항 썼는지, 낸 뒤 고쳤으면 아직 안 냈다고 알린다 */
+function draftPill(t){const d=draftStatus(t,T.draft[dkey(t.id)]);if(!d)return '';
+  return d.kind==='writing'?`<span class="pill" style="color:var(--omr-ink)">쓰는 중 ${d.filled}/${d.n}문항</span>`:'<span class="pill" style="color:var(--bad)">고친 답을 아직 내지 않았습니다</span>'}
 function viewHome(){
   const ts=studentTestSort(T.me.tests||[]);const top=head()+noticeCard();
   if(!T.me.class)return top+`<div class="card empty"><h2>아직 반이 정해지지 않았습니다</h2><p>선생님께 방과후 반 명단에 넣어 달라고 말씀드려 주세요.</p></div>`;
   if(!ts.length)return top+`<div class="card empty"><h2>지금 볼 수 있는 시험이 없습니다</h2><p>선생님이 응시를 열거나 결과를 공개하면 여기에 나타납니다.</p></div>`;
-  return top+`<div class="card"><h3>시험</h3><div class="focus-list">${ts.map(t=>`<div class="focus-item" style="grid-template-columns:1fr auto"><div style="min-width:0"><b>${esc(t.title)}</b><div class="why">${statePill(t)}${t.retry_due?'<span class="pill" style="color:var(--omr-ink)">틀린 문항 다시 풀기</span>':''}${t.submitted_at?`<span class="pill draft">제출함 ${esc(fmtTime(t.submitted_at))}</span>`:'<span class="pill closed">아직 안 냄</span>'}</div></div><div class="row">${t.is_open?`<button class="btn red" data-act="take" data-v="${t.id}">${t.submitted_at?'답안 고치기':'답안 쓰기'}</button>`:''}${t.released?`<button class="btn" data-act="result" data-v="${t.id}">결과 보기</button>`:''}</div></div>`).join('')}</div></div>`;
+  return top+`<div class="card"><h3>시험</h3><div class="focus-list">${ts.map(t=>`<div class="focus-item" style="grid-template-columns:1fr auto"><div style="min-width:0"><b>${esc(t.title)}</b><div class="why">${statePill(t)}${t.retry_due?'<span class="pill" style="color:var(--omr-ink)">틀린 문항 다시 풀기</span>':''}${t.submitted_at?`<span class="pill draft">제출함 ${esc(fmtTime(t.submitted_at))}</span>`:'<span class="pill closed">아직 안 냄</span>'}${draftPill(t)}</div></div><div class="row">${t.is_open?`<button class="btn red" data-act="take" data-v="${t.id}">${t.submitted_at?'답안 고치기':'답안 쓰기'}</button>`:''}${t.released?`<button class="btn" data-act="result" data-v="${t.id}">결과 보기</button>`:''}</div></div>`).join('')}</div></div>`;
 }
 function viewTake(){
   const t=(T.me.tests||[]).find(x=>x.id===T.cur);
   if(!t||!t.is_open){T.view='home';return viewHome()}
   const n=t.items.length;const dk=dkey(t.id);
-  // 저장해 둔 임시 답안의 길이가 지금 문항 수와 다르면(선생님이 문항 수를 고친 경우) 맞춰 준다. 다르면 제출이 거절된다.
-  if(T.draft[dk]&&T.draft[dk].a.length!==n)T.draft[dk].a=T.draft[dk].a.padEnd(n,'0').slice(0,n);
-  const dr=T.draft[dk]||(T.draft[dk]={a:(t.answers||'').padEnd(n,'0').slice(0,n),el:''});
+  const dr=T.draft[dk]=draftFor(t,T.draft[dk]);// js/student-logic.js
   const list=takeBlanks(t,dr);
-  return head()+omrCard(t,dr,null,false)+`<div class="card"><div class="row" style="justify-content:space-between"><div><b>${t.submitted_at?'이미 냈습니다. 고쳐서 다시 낼 수 있습니다.':'다 마킹했으면 제출하세요.'}</b><p class="sub blank-info" id="blankInfo">${takeInfoHtml(list)}</p></div>
-  <div class="row">${T.confirm?`<span class="confirm"><span id="blankConfirm">${blankSentence(list,10,blankBtn('omr-r'))}</span> <button class="btn small red" data-act="submit-yes">제출</button><button class="btn small ghost" data-act="submit-no">계속 마킹</button></span>`:`<button class="btn red" data-act="submit" ${T.busy?'disabled':''}>답안 제출</button>`}<button class="btn ghost" data-act="home">목록으로</button></div></div></div>`;
+  return head()+omrCard(t,dr,null,false)+`<div class="card"><div class="row" style="justify-content:space-between"><div><b>${t.submitted_at?'이미 냈습니다. 고쳐서 다시 낼 수 있습니다.':'다 마킹했으면 제출하세요.'}</b><p class="sub blank-info" id="blankInfo">${takeInfoHtml(list,t,dr)}</p>${sendErrBox()}</div>
+  <div class="row">${T.confirm?`<span class="confirm"><span id="blankConfirm">${blankSentence(list,10,blankBtn('omr-r'))}</span> <button class="btn small red" data-act="submit-yes" ${T.busy?'disabled':''}>제출</button><button class="btn small ghost" data-act="submit-no">계속 마킹</button></span>`:`<button class="btn red" data-act="submit" ${T.busy?'disabled':''}>${T.busy?'내는 중…':'답안 제출'}</button>`}<button class="btn ghost" data-act="home">목록으로</button></div></div></div>`;
 }
 /* 답안지의 빈 문항: 번호 목록(누르면 그 줄로), 빈 줄 번호는 빨간 바탕 */
 const takeBlanks=(t,dr)=>blankList(t.items,dr.a,applicable(t,dr.el));
-const takeInfoHtml=list=>list.length?`빈 문항: ${blankNos(list,10,blankBtn('omr-r'))}`:'빈 문항 없음';
+const takeInfoHtml=(list,t,dr)=>`<b class="num">${applicable(t,dr.el).length-list.length}/${applicable(t,dr.el).length}문항</b> 마킹 · `+(list.length?`빈 문항: ${blankNos(list,10,blankBtn('omr-r'))}`:'빈 문항 없음');
 function paintTake(){
   const t=(T.me?.tests||[]).find(x=>x.id===T.cur);const dr=t&&T.draft[dkey(t.id)];if(!dr)return;
   const list=takeBlanks(t,dr);const bl=new Set(list.map(x=>x.i));
   document.querySelectorAll('.omr-row').forEach(r=>{const b=r.querySelector('.bub[data-i]');if(!b)return;const i=+b.dataset.i;r.id='omr-r'+i;r.classList.toggle('is-blank',bl.has(i))});
-  const el=$('#blankInfo');if(el)el.innerHTML=takeInfoHtml(list);
+  const el=$('#blankInfo');if(el)el.innerHTML=takeInfoHtml(list,t,dr);
   const cf=$('#blankConfirm');if(cf)cf.innerHTML=blankSentence(list,10,blankBtn('omr-r'));
   return list;
 }
@@ -88,7 +102,7 @@ function clsOf(row){return {...classStats(row.stats),nat:row.nat||null}}
 function allPicks(){const out=[];for(const row of T.results||[]){if(!row.answers||!row.tags||!row.key)continue;out.push(...tagPicks({items:row.items},row.key.split(''),row.tags,{a:row.answers,el:''},row.id))}return out}
 function viewResult(){
   const row=(T.results||[]).find(x=>x.id===T.cur);
-  if(!row)return head()+`<div class="card empty loading"><h2>결과를 불러오는 중입니다</h2></div>`;
+  if(!row)return head()+(T.resErr?viewResErr('result'):T.results?`<div class="card empty"><h2>이 시험 결과는 지금 볼 수 없습니다</h2><p>선생님이 결과 공개를 취소했을 수 있습니다.</p><button class="btn" data-act="home">시험 목록으로</button></div>`:viewLoading());
   if(!row.answers)return head()+`<div class="card empty"><h2>${esc(row.title)}: 낸 답안이 없습니다</h2><p>종이로 냈다면 선생님이 입력하신 뒤에 결과가 보입니다.</p></div>`;
   if(row.keyHidden)return head()+viewResultPre(row);// js/student-retry.js: 정답·해설 공개 전
   const t={title:row.title,items:row.items};const key=(row.key||'').split('');const cls=clsOf(row);
@@ -108,6 +122,7 @@ function viewResult(){
    ${setList(r)}${tags}</div></details>`;
 }
 function viewHistory(){
+  if(!T.results)return head()+(T.resErr?viewResErr('history'):viewLoading());
   const rows=(T.results||[]).filter(x=>x.answers&&x.key);
   if(!rows.length)return head()+overallFbCard()+`<div class="card empty"><h2>아직 공개된 결과가 없습니다</h2><p>결과가 공개된 시험이 쌓이면 회차별 변화를 여기서 볼 수 있습니다.</p></div>`;
   const data=rows.map(row=>{const t={items:row.items};const key=row.key.split('');const g=grade(t,key,{a:row.answers,el:''});const cls=clsOf(row);const nat=row.nat||[];const hi=g.idx.filter(i=>nat[i]?.r!=null);
@@ -123,10 +138,28 @@ function viewHistory(){
 }
 /* 다시 그린 뒤, 보는 화면이 바뀌었을 때만 들어오는 움직임(js/motion.js) */
 const VG=viewGuard();
-function render(){renderView();enterView($('#app'),VG.next(studentViewKey(T)))}
+function render(){renderView();const ch=VG.next(studentViewKey(T));if(ch)window.scrollTo(0,0);enterView($('#app'),ch);navSync()}
+/* 휴대폰 '뒤로 가기': 시험 목록이 아닌 화면에 있을 때만 방문 기록을 하나 더 쌓아 두고, 뒤로 가면 사이트를 나가지 않고 목록으로 온다
+   (다시 풀기에서는 결과 화면으로). 목록에서 한 번 더 누르면 원래대로 사이트를 나간다. 새로고침하면 보던 화면으로 돌아온다. */
+let navBack=false;
+function navSync(){
+  if(navBack||(T.token&&!T.me))return;
+  const v=T.token&&T.me&&!T.mustChange?T.view:'home';const st=history.state;const on=!!(st&&st.gb);
+  if(v==='home'){if(on){navBack=true;history.back()}return}
+  const nx={gb:1,v,cur:T.cur};
+  if(!on)history.pushState(nx,'');else if(st.v!==v||st.cur!==T.cur)history.replaceState(nx,'');
+}
+window.addEventListener('popstate',()=>{
+  if(navBack){navBack=false;navSync();return}
+  const st=history.state;if(!T.me)return;
+  if(st&&st.gb){if(T.view==='home')openView(st.v,st.cur);return}// 앞으로 가기
+  if(T.view==='retry'){T.view='result';T.sendErr='';render()}else if(T.view!=='home')goHome();
+});
+if('scrollRestoration' in history)history.scrollRestoration='manual';
 function renderView(){
   const app=$('#app');
   if(T.token&&T.mustChange){app.innerHTML=viewPw(true);return}
+  if(T.token&&!T.me&&T.netErr){app.innerHTML=viewNetErr();return}
   if(!T.token||!T.me){app.innerHTML=viewLogin();return}
   if(T.view==='pw'){app.innerHTML=`<div class="stack">${viewPw(false)}</div>`;return}
   app.innerHTML=`<div class="stack">${({home:viewHome,take:viewTake,result:viewResult,history:viewHistory,retry:viewRetry}[T.view]||viewHome)()}</div>`;
@@ -157,7 +190,7 @@ document.addEventListener('submit',async e=>{
   if(!d.ok){msg.textContent=loginErrorMsg(d.error,d.until);return}
   saveToken(d.token,{sid:d.sid,name:d.name});T.msg='';T.pwMsg='';T.view='home';
   if(d.must_change){T.mustChange=true;render();return}
-  try{await refreshHome();render()}catch(err){}
+  await enterHome();
 });
 document.addEventListener('submit',async e=>{
   if(e.target.id!=='stuPw')return;e.preventDefault();
@@ -170,45 +203,81 @@ document.addEventListener('submit',async e=>{
     const d=await rpc('student_change_password',forced?{p_token:T.token,p_new:nw}:{p_token:T.token,p_new:nw,p_old:$('#pwOld').value});
     if(!d.ok){T.pwMsg={wrong_old:'지금 비밀번호가 맞지 않습니다.',too_short:`비밀번호는 ${PW_MIN}자 이상이어야 합니다.`,too_long:'비밀번호가 너무 깁니다. 조금 짧게 정해 주세요.',same_as_sid:'학번과 같은 비밀번호는 쓸 수 없습니다.'}[d.error]||'바꾸지 못했습니다. 다시 시도해 주세요.';msg.textContent=T.pwMsg;return}
     T.mustChange=false;T.pwMsg='';T.view='home';toast('새 비밀번호를 저장했습니다');
-    await refreshHome();render();
+    await enterHome();
   }catch(err){if(!errHandled(err))msg.textContent='서버에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.'}
 });
+document.addEventListener('change',e=>{if(e.target.dataset?.pwshow==null)return;e.target.closest('form').querySelectorAll('input[autocomplete$="password"]').forEach(x=>x.type=e.target.checked?'text':'password')});
+/* 로그인 직후·다시 열었을 때: 시험 목록을 읽어 들어간다. 인터넷 문제면 로그인은 그대로 두고 '다시 시도' 화면을 보인다. */
+async function enterHome(){
+  try{await refreshHome()}catch(err){if(!errHandled(err))T.netErr=true}
+  render();
+}
+/* 시험 목록으로: 지금 아는 목록을 먼저 보여 주고 새로 읽는다 */
+async function goHome(){T.view='home';T.confirm=false;T.sendErr='';render();await refreshHome();if(T.view==='home')render()}
+async function openView(v,cur){
+  T.confirm=false;T.sendErr='';T.cur=cur;T.view=v==='retry'?'result':v;T.resErr=false;
+  if(v!=='result'&&v!=='history'&&v!=='retry'){render();return}
+  render();
+  try{const [rows]=await Promise.all([loadResults(),v==='history'?loadNote():null]);T.results=rows}
+  catch(err){if(errHandled(err))return;console.error(err);if(T.results)toast('새 결과를 불러오지 못해 전에 본 결과를 보입니다');else T.resErr=true}
+  if(T.view!=='take')render();
+}
+/* 시험 목록 저절로 새로 읽기: 목록이나 '정답 공개 전 결과' 화면을 보고 있을 때만, 40~60초마다와 화면을 다시 켰을 때.
+   (한꺼번에 몰리지 않게 학생마다 간격이 다르다. 답안을 쓰는 동안에는 하지 않는다.) 바뀐 것이 있을 때만 다시 그린다. */
+let polling=false,pollAt=0;const POLL_MS=40000+Math.random()*20000;
+const pollable=()=>document.visibilityState==='visible'&&T.token&&T.me&&!T.mustChange&&!T.busy&&(T.view==='home'||(T.view==='result'&&(T.results||[]).find(x=>x.id===T.cur)?.keyHidden));
+async function poll(){
+  if(polling||!pollable())return;polling=true;pollAt=Date.now();const v=T.view,cur=T.cur,old=JSON.stringify(T.me.tests);
+  try{await refreshHome();
+    if(!T.me||T.view!==v||T.cur!==cur||JSON.stringify(T.me.tests)===old)return;
+    if(v==='result'){if(!(T.me.tests||[]).find(x=>x.id===cur)?.key_released)return;const rows=await loadResults();if(T.view!==v||T.cur!==cur)return;T.results=rows;toast('정답·해설이 공개되었습니다')}
+    render();
+  }catch(err){}finally{polling=false}
+}
+setInterval(()=>{if(Date.now()-pollAt>=POLL_MS)poll()},5000);
+document.addEventListener('visibilitychange',()=>{if(Date.now()-pollAt>3000)poll()});
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const v=b.dataset.v;
   try{switch(b.dataset.act){
     case 'notice-x':T.notice='';render();break;
-    case 'home':T.view='home';T.confirm=false;await refreshHome();render();break;
-    case 'take':T.cur=v;T.view='take';T.confirm=false;render();break;
+    case 'home':await goHome();break;
+    case 'retry-boot':b.disabled=true;b.textContent='연결하는 중…';await enterHome();break;
+    case 'take':await openView('take',v);break;
     case 'pw':T.view='pw';T.pwMsg='';render();break;
-    case 'mark':{const dr=T.draft[dkey(T.cur)];const i=+b.dataset.i;const arr=dr.a.split('');arr[i]=arr[i]===v?'0':v;dr.a=arr.join('');b.parentElement.querySelectorAll('.bub').forEach(x=>x.setAttribute('aria-pressed',arr[i]===x.dataset.v));if(arr[i]===v)pop(b);lsSet('gb-draft',T.draft);paintTake();break}
+    case 'mark':{if(T.busy)break;const dr=T.draft[dkey(T.cur)];const i=+b.dataset.i;const arr=dr.a.split('');arr[i]=arr[i]===v?'0':v;dr.a=arr.join('');b.parentElement.querySelectorAll('.bub').forEach(x=>x.setAttribute('aria-pressed',arr[i]===x.dataset.v));if(arr[i]===v)pop(b);lsSet('gb-draft',T.draft);paintTake();break}
     case 'submit':{const t=(T.me.tests||[]).find(x=>x.id===T.cur);const dr=T.draft[dkey(T.cur)];if(t&&takeBlanks(t,dr).length){T.confirm=true;render();break}await submit();break}
     case 'goto':{const row=document.getElementById(b.dataset.t);if(!row)break;row.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});row.querySelector('.bub')?.focus({preventScroll:true});row.classList.add('flash');setTimeout(()=>row.classList.remove('flash'),1500);break}
-    case 'submit-yes':T.confirm=false;await submit();break;
+    case 'submit-yes':await submit();break;
     case 'submit-no':T.confirm=false;render();break;
-    case 'result':T.cur=v;T.view='result';if(!T.results)render();T.results=await loadResults();render();break;
-    case 'history':T.view='history';render();[T.results]=await Promise.all([loadResults(),loadNote()]);render();break;
+    case 'result':await openView('result',v);break;
+    case 'history':await openView('history',null);break;
     case 'logout':try{await sb.rpc('student_logout',{p_token:T.token})}catch(_){}signOut('');render();break;
   }}catch(err){console.error(err);if(!errHandled(err))toast('문제가 생겼습니다. 잠시 뒤 다시 시도해 주세요.')}
 });
 async function submit(){
-  T.busy=true;render();
+  if(T.busy)return;T.busy=true;T.confirm=false;T.sendErr='';render();
   const dr=T.draft[dkey(T.cur)];
   try{const d=await rpc('student_submit',{p_token:T.token,p_test:T.cur,p_answers:dr.a});
-    if(d.ok){toast('제출했습니다');T.notice='';delete T.draft[dkey(T.cur)];lsSet('gb-draft',T.draft);await refreshHome();T.view='home'}
+    if(d.ok){toast('제출했습니다');T.notice='';delete T.draft[dkey(T.cur)];lsSet('gb-draft',T.draft);T.view='home';try{await refreshHome()}catch(err){if(errHandled(err))throw err;markSubmitted(T.cur,dr.a,d.submitted_at)}}
     else if(d.error==='closed'){
       // 쓰는 사이에 응시가 닫힘: 목록으로 돌아가 닫을 때까지 남는 안내를 띄운다. 임시 답안은 지우지 않는다(선생님이 다시 열면 이어서 낼 수 있게).
       T.notice=CLOSED_NOTICE;T.view='home';T.confirm=false;
       try{await refreshHome()}catch(err){if(!errHandled(err))console.error(err)}
       window.scrollTo(0,0);
     }
-    else toast('답안 형식이 맞지 않습니다. 새로고침 뒤 다시 시도해 주세요');
-  }finally{T.busy=false;render()}
+    else T.sendErr='제출되지 않았습니다. 선생님이 시험을 고쳤을 수 있습니다. 새로고침한 뒤 답안을 확인하고 다시 내 주세요.';
+  }catch(err){if(!errHandled(err)){console.error(err);T.sendErr=SEND_FAIL}}
+  finally{T.busy=false;render()}
 }
+/* 제출은 됐는데 목록을 새로 못 읽었을 때: 화면의 목록에만 낸 답을 적어 둔다(다음에 읽으면 서버 것으로 바뀐다) */
+function markSubmitted(tid,a,at){const t=(T.me?.tests||[]).find(x=>x.id===tid);if(t){t.answers=a;t.submitted_at=at||new Date().toISOString()}}
 (async function boot(){
   T.draft=lsGet('gb-draft',{})||{};
   for(const k of Object.keys(T.draft))if(!k.includes(':'))delete T.draft[k];// 예전 형식(학번 없는) 임시 답안은 버림
   loadSite(sb,'student');
   const tok=loadToken();
-  if(tok){T.token=tok;try{await refreshHome()}catch(err){if(!T.mustChange)T.token=null}}
-  render();
+  if(!tok){render();return}
+  const st=history.state;T.token=tok;
+  try{await refreshHome()}catch(err){if(!errHandled(err))T.netErr=true;render();return}
+  if(st&&st.gb&&st.v!=='home')await openView(st.v,st.cur);else render();
 })();

@@ -56,10 +56,10 @@ function viewRegister(){
 async function regSave(){
   const R=RG();if(S.demo){toast('예시 데이터에서는 저장되지 않습니다');return}
   const todo=R.entries.filter(e=>R.choice[e.n]!=='skip'&&e.statName);if(!todo.length)return;
-  R.busy=true;render();const ok=[],bad=[];
+  R.busy=true;render();const ok=[],bad=[],was={};
   for(const e of todo){
     try{
-      const over=R.choice[e.n]==='over'&&e.existing;const id=over?e.existing.id:crypto.randomUUID();
+      const over=R.choice[e.n]==='over'&&e.existing;const id=over?e.existing.id:crypto.randomUUID();if(over)was[id]=scoreSig(id);
       const t={id,title:e.title,items:e.items,updated_at:nowIso()};if(!over)t.test_date=null;
       chk(await sb.from('tests').upsert(t));
       const k={test_id:id,answers:e.key,nat:e.nat,ex:e.ex,updated_at:nowIso()};if(!over)k.tags=null;
@@ -68,7 +68,7 @@ async function regSave(){
     }catch(err){console.error(err);bad.push(`${e.n}차시(${err?.message||err})`)}
   }
   R.busy=false;
-  try{await load()}catch(err){console.error(err)}
+  try{await load();for(const id of Object.keys(was))await relIfRescored(id,was[id])}catch(err){console.error(err)}
   if(!bad.length){S.reg=null;render();toast(`${ok.length}개 시험을 저장했습니다`)}
   else{regRebuild();render();toast(`${ok.length}개 저장, 저장하지 못함: ${bad.join(', ')}`)}
 }
