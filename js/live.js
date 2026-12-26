@@ -68,11 +68,11 @@ function viewProjector(t,key,R){
   const rate=v=>v==null?'–':Math.round(v*100)+'%';
   const tone=v=>v==null?'':v>=.5?'hi':v>=.3?'mid':'lo';
   const item=x=>{
-    const dist=[1,2,3,4,5].map(o=>{const v=x.n?x.cnt[o]/x.n:0;const isAns=L.showKey&&String(o)===x.ans;const isTop=x.top&&o===x.top.opt;return `<span class="pj-opt${isAns?' ans':''}${isTop?' top':''}"><em>${Math.round(v*100)}%</em><span class="pj-col"><i style="height:${Math.max(2,Math.round(v*64))}px"></i></span><b>${CIR[o]}</b></span>`}).join('');
+    const dist=[1,2,3,4,5].map(o=>{const v=x.n?x.cnt[o]/x.n:0;const isAns=L.showKey&&String(o)===x.ans;const isTop=x.top&&x.top.opts.includes(o);return `<span class="pj-opt${isAns?' ans':''}${isTop?' top':''}"><em>${Math.round(v*100)}%</em><span class="pj-col"><i style="height:${Math.max(2,Math.round(v*64))}px"></i></span><b>${CIR[o]}</b></span>`}).join('');
     return `<div class="pj-item"><div class="pj-no">${esc(x.no)}</div>
       <div class="pj-main"><div class="pj-rate ${tone(x.wrongRate)}"><span class="pj-pct">${rate(x.wrongRate)}</span><span class="pj-lbl">오답률</span></div>
         <div class="pj-bar"><i class="${tone(x.wrongRate)}" style="width:${x.wrongRate==null?0:Math.max(1,Math.round(x.wrongRate*100))}%"></i></div>
-        <div class="pj-top">${x.top?`<span class="pj-tw">많이 고른 오답 <b>${CIR[x.top.opt]}</b> ${rate(x.top.share)}</span>`:(x.n?(x.wrong?`비운 학생 ${rate(x.blank)}`:'오답을 고른 학생 없음'):'아직 답 없음')}${L.showKey&&x.ans?` <span class="pj-key">정답 ${CIR[+x.ans]}</span>`:''}</div></div>
+        <div class="pj-top">${x.top?`<span class="pj-tw">많이 고른 오답 <b>${x.top.opts.length>3?'고르게 나뉨':x.top.opts.map(o=>CIR[o]).join('·')}</b> ${x.top.opts.length>3?'':(x.top.opts.length>1?'각 ':'')+rate(x.top.share)}</span>`:(x.n?(x.wrong?`비운 학생 ${rate(x.blank)}`:'오답을 고른 학생 없음'):'아직 답 없음')}${L.showKey&&x.ans?` <span class="pj-key">정답 ${CIR[+x.ans]}</span>`:''}</div></div>
       <div class="pj-dist" aria-label="선지별 비율">${dist}</div></div>`;
   };
   return `<div class="proj" role="dialog" aria-modal="true" aria-label="해설 화면">

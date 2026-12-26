@@ -98,7 +98,7 @@ function liveBoard(test,key,recs){
   for(const x of items){
     x.wrongRate=x.n&&x.ans?x.wrong/x.n:null;
     let best=0,opt=0;for(let o=1;o<=5;o++)if(String(o)!==x.ans&&x.cnt[o]>best){best=x.cnt[o];opt=o}
-    x.top=x.ans&&opt?{opt,share:best/x.n}:null;x.blank=x.n?x.cnt[0]/x.n:0;
+    x.top=x.ans&&opt?{opt,opts:[1,2,3,4,5].filter(o=>String(o)!==x.ans&&x.cnt[o]===best),share:best/x.n}:null;x.blank=x.n?x.cnt[0]/x.n:0;
   }
   const sm={};for(const x of items){if(!x.set||x.wrongRate==null)continue;const s=sm[x.set]=sm[x.set]||{name:x.set,nos:[],sum:0,k:0};s.nos.push(x.no);s.sum+=x.wrongRate;s.k++}
   const sets=Object.values(sm).map(s=>({name:s.name,nos:s.nos,wrongRate:s.sum/s.k}));

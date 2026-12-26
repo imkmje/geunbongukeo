@@ -54,9 +54,14 @@ details.more .card{border:0;padding:0;box-shadow:none;background:none}
 .stu-id{margin-right:auto;min-width:0}
 .stu-head .narrow{display:none}
 @media (max-width:560px){
- .stu-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 6px;padding-top:12px;padding-bottom:14px}
+ .stu-head{flex-wrap:wrap;gap:10px 6px;padding-top:12px;padding-bottom:14px}
  .stu-head .wide{display:none}.stu-head .narrow{display:inline}
- .stu-id{margin:0}.stu-id h2{font-size:18px;margin:0}
- .stu-util{grid-row:1;grid-column:2;gap:0;flex-wrap:nowrap}.stu-util .btn{font-size:13px;padding-left:9px;padding-right:9px}
- .stu-main{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ .stu-id{flex:1 1 auto}.stu-id h2{font-size:18px;margin:0;word-break:keep-all}
+ .stu-util{gap:0;flex-wrap:nowrap}.stu-util .btn{font-size:13px;padding-left:9px;padding-right:9px}
+ .stu-id{order:0}.stu-util{order:1}.stu-main{order:2;flex:1 0 100%;display:grid;grid-template-columns:1fr 1fr;gap:8px}.stu-main .btn{padding-left:6px;padding-right:6px;min-width:0}
+}
+/* 아주 좁은 휴대폰(320~360px) */
+@media (max-width:360px){
+ .hist-tbl th,.hist-tbl td{padding-left:5px;padding-right:5px}.hist-tbl th small{display:none}.hist-tbl .hist-more{display:none}
+ .rt-row{gap:4px}.rt-first{font-size:11px}
 }

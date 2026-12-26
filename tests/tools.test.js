@@ -84,12 +84,13 @@ test('해설 화면: 오답률·가장 많이 고른 오답·세트 요약, 이�
   const b=T.liveBoard({items},key,recs);
   assert.equal(b.n,4);
   const it2=b.items[1];
-  assert.equal(it2.wrongRate,0.5);assert.deepEqual(it2.top,{opt:4,share:0.5});
-  assert.equal(b.items[0].wrongRate,0.25);assert.deepEqual(b.items[0].top,{opt:1,share:0.25});
+  assert.equal(it2.wrongRate,0.5);assert.deepEqual(it2.top,{opt:4,opts:[4],share:0.5});
+  assert.equal(b.items[0].wrongRate,0.25);assert.deepEqual(b.items[0].top,{opt:1,opts:[1],share:0.25});
   const it4=b.items[3];assert.equal(it4.wrongRate,0.25);assert.equal(it4.blank,0.25,'무응답 비율');assert.equal(it4.top,null,'오답 선지를 고른 학생이 없으면 없음');
   assert.deepEqual(b.sets.map(s=>[s.name,s.nos.join(','),Math.round(s.wrongRate*1000)/1000]),[['사회 가상 지문','2,3',0.375],['현대시 가상 작품','4',0.25]]);
   assert.deepEqual(T.sortBoard(b.items,'wrong').map(x=>x.no),['2','1','3','4'],'오답률 높은 순, 같으면 번호 순');
   assert.ok(!JSON.stringify(b).includes('김예시'),'학생 이름이 들어가지 않는다');
+  const tie=T.liveBoard({items},key,[{a:'1152'},{a:'2152'}]);assert.deepEqual(tie.items[0].top,{opt:1,opts:[1,2],share:0.5},'같은 수로 고른 오답은 모두');
   const nokey=T.liveBoard({items},['3','0','5','2'],recs);assert.equal(nokey.items[1].wrongRate,null,'정답이 없는 문항은 오답률 없음');
 });
 
