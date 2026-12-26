@@ -215,6 +215,11 @@ function discRank(graded){
   const nm=x=>String(x.name??'');
   return [...(graded||[])].sort((a,b)=>(b.pct-a.pct)||((b.score||0)-(a.score||0))||(nm(a)<nm(b)?-1:nm(a)>nm(b)?1:0));
 }
+/* 학생들의 비밀번호 상태를 한 줄로: 누가 잠겼는지·누가 비밀번호를 정했는지가 바뀌었을 때만 화면을 다시 그리려고 비교한다.
+   잠금 시각이 지나면 서버 값이 그대로여도 결과가 달라진다. */
+function lockSig(students,now){
+  return (students||[]).map(s=>s.id+(s.must_change_pw!==false?'m':'o')+(s.locked_until&&Date.parse(s.locked_until)>now?'L'+Date.parse(s.locked_until):'')).sort().join('|');
+}
 /* 문항별 변별도 [수|null] (길이 n). graded [{pct,score,name,res:{문항자리:맞음?}}]. 응시 DISC_MIN_N명 미만이면 모두 null. */
 function itemDisc(graded,n){
   const out=Array.from({length:n||0},()=>null);const L=graded||[];
@@ -225,4 +230,4 @@ function itemDisc(graded,n){
   return out;
 }
 
-if(typeof module!=='undefined'&&module.exports)module.exports={noRange,localDate,fillKey,rosterName,NAME_MAX,sessionLabel,testOrder,visibleClasses,loginErrorMsg,rosterPlan,parseNat,parseEx,parseRanges,pwProblem,PW_MIN,EX_MAX,explainPriority,DISC_MIN_N,discRank,itemDisc};
+if(typeof module!=='undefined'&&module.exports)module.exports={lockSig,noRange,localDate,fillKey,rosterName,NAME_MAX,sessionLabel,testOrder,visibleClasses,loginErrorMsg,rosterPlan,parseNat,parseEx,parseRanges,pwProblem,PW_MIN,EX_MAX,explainPriority,DISC_MIN_N,discRank,itemDisc};

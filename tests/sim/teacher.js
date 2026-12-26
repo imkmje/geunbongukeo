@@ -27,7 +27,21 @@ const sql=q=>execFileSync('psql',['-h','127.0.0.1','-p','54329','-U','postgres',
   const a1=avg();ok(a1>a0+.1,`정답을 고치면 공개한 반 평균도 갱신 (${a0.toFixed(2)} → ${a1.toFixed(2)})`);
   await t.click('[data-act=new-test]');ok(await t.inputValue('#edDate')===new Date(Date.now()+9*3600e3).toISOString().slice(0,10),'새 시험 날짜가 한국 날짜');
   for(const v of ['live','student','trend','classes','data','class','manage']){await t.click(`[data-act=tab][data-v=${v}]`);await t.waitForTimeout(80)}
-  await t.setViewportSize({width:390,height:844});await t.click('[data-act=edit-cancel]').catch(()=>{});await t.waitForTimeout(200);
+  // 잠김 표시가 새로고침 없이 나타나고 사라짐
+  await t.click('[data-act=tab][data-v=classes]');await t.click('[data-act=mg-cls][data-v="가상1반"]');
+  const lk=()=>t.locator('.mg-table .badge.bad').count();const n0=await lk();
+  sql(`update students set locked_until=now()+interval '10 minutes' where sid='10105'`);await t.evaluate(()=>mgRefresh());await t.waitForTimeout(200);ok(n0===0&&await lk()===1,'잠긴 학생이 새로고침 없이 나타남');
+  await t.locator('#stuQ').pressSequentially('101');sql(`update students set locked_until=null where sid='10105'`);await t.evaluate(()=>mgRefresh());await t.waitForTimeout(200);ok(await t.inputValue('#stuQ')==='101','찾는 글이 사라지지 않음');
+  await t.fill('#stuQ','');await t.locator('#stuQ').blur();await t.waitForTimeout(900);ok(await lk()===0,'잠금이 풀리면 표시도 사라짐');
+  await t.setViewportSize({width:390,height:844});
+  sql(`update students set locked_until=now()+interval '10 minutes' where sid='10105'`);await t.evaluate(()=>mgRefresh());await t.waitForTimeout(300);
+  ok((await t.locator('.mg-table tr:has(.badge.bad) td.nm').boundingBox())?.width>40,'휴대폰: 잠긴 학생도 이름이 보임');
+  const row=t.locator('.mg-table tbody tr').nth(1);ok(!await row.locator('[data-act=mg-reset]').isVisible(),'휴대폰: 학생 단추는 접혀 있음');
+  await row.locator('[data-act=mg-row]').click();ok(await row.locator('[data-act=mg-reset]').isVisible(),'휴대폰: 관리를 누르면 펼쳐짐');
+  console.log('  반 관리 길이(휴대폰):',await t.evaluate(()=>document.documentElement.scrollHeight));
+  await t.click('[data-act=tab][data-v=live]');await t.waitForTimeout(300);await t.locator('[data-act=lv-test]').first().click().catch(()=>{});await t.waitForTimeout(500);
+  if(await t.locator('.lv-list').count()){const o0=await t.locator('.lv-list').evaluate(x=>x.open);await t.locator('.lv-list>summary').click();await t.waitForTimeout(100);await t.evaluate(()=>render());ok(await t.locator('.lv-list').evaluate(x=>x.open)!==o0,'명단을 접고 편 상태가 유지됨')}else ok(false,'실시간 명단이 있어야 함');
+  await t.click('[data-act=tab][data-v=manage]');await t.click('[data-act=edit-cancel]').catch(()=>{});await t.waitForTimeout(200);
   console.log('  시험 관리 길이(휴대폰):',await t.evaluate(()=>document.documentElement.scrollHeight),'가로 넘침:',await t.evaluate(()=>document.documentElement.scrollWidth-innerWidth));
   ok(!errs.length,'화면 오류 없음 '+errs.slice(0,3).join(' | '));console.log(`\n${pass} ok, ${fail} fail`);await br.close();process.exit(fail?1:0);
 })().catch(e=>{console.error(e);process.exit(2)});

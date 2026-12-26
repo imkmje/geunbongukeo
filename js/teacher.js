@@ -77,7 +77,7 @@ async function load(){
   const COLS={students:'id,sid,name,class_id,must_change_pw,fail_count,locked_until,created_at'};
   const fetchAll=async t=>{const out=[];for(let from=0;;from+=1000){let q=sb.from(t).select(COLS[t]||'*');for(const c of ORD[t])q=q.order(c);const rows=chk(await q.range(from,from+999));out.push(...rows);if(rows.length<1000)return out}};
   const [cl,st,ts,tk,tc,sub]=await Promise.all(Object.keys(ORD).map(fetchAll));
-  cl.sort((a,b)=>(a.created_at||'').localeCompare(b.created_at||''));
+  cl.sort((a,b)=>(a.created_at||'').localeCompare(b.created_at||'')||a.name.localeCompare(b.name,'ko'));
   const cById={};const idx={classByName:{},studentBySid:{},studentById:{}};
   for(const c of cl){cById[c.id]=c.name;idx.classByName[c.name]=c.id}
   const L={tests:{},keys:{},stats:{},subs:{},manual:{},config:{main:{classes:cl.map(c=>c.name),hidden:cl.filter(c=>c.hidden).map(c=>c.name),anon:cl.filter(c=>c.anonymized_at).map(c=>c.name)}},roster:{main:{lists:{}}}};
@@ -109,7 +109,7 @@ function viewLogin(){return `<div class="card" style="max-width:420px;margin:32p
 let dirty=false;
 function busy(){const a=document.activeElement;return a&&$('#app').contains(a)&&(a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&a.type!=='button')||a.tagName==='SELECT')}
 function schedule(){if(busy()){dirty=true;return}render()}
-document.addEventListener('focusout',()=>setTimeout(()=>{if(dirty&&!busy()){dirty=false;render()}},50));
+document.addEventListener('focusout',()=>setTimeout(()=>{if(dirty&&!busy()){dirty=false;render()}},250));// 단추를 누르는 도중에 다시 그리면 눌림이 사라지므로 조금 기다린다
 
 /* ---------- 상단 탭 ---------- */
 const TABS=[['class','반 분석'],['live','실시간 현황'],['student','학생 리포트'],['trend','누적 추이'],['manage','시험 관리'],['classes','반 관리'],['data','내보내기·정리']];

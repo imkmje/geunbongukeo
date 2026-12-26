@@ -3,7 +3,7 @@
    - 이 탭이 보이고 브라우저 창이 앞에 있을 때만 10초마다 그 시험의 답안만 다시 읽는다(다른 탭이거나 창을 내리면 멈춤).
    - teacher.js보다 먼저 불러온다. S·D() 같은 teacher.js 값은 함수 안에서만 쓴다. 계산은 js/tools-logic.js의 liveBoard. */
 const LIVE_MS=10000;
-function LV(){return S.lv||(S.lv={tid:null,proj:false,showKey:false,sort:'no',at:0,busy:false,err:''})}
+function LV(){return S.lv||(S.lv={tid:null,proj:false,showKey:false,list:window.innerWidth>560,sort:'no',at:0,busy:false,err:''})}
 const lvClasses=()=>S.cf?[S.cf]:classes();
 const lvWhen=ms=>{const d=new Date(ms);return d.toDateString()===new Date().toDateString()?d.toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}):d.toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})};
 const lvTime=ms=>ms?new Date(ms).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',second:'2-digit'}):'';
@@ -54,9 +54,9 @@ function viewLive(){
     h+=`<div class="card"><h3>아직 안 낸 학생 ${miss.length}명</h3>${miss.length?`<div class="lv-miss">${miss.map(r=>`<span class="badge warn">${esc(r.sid+' '+r.name)}${S.cf?'':' · '+esc(r.cls)}</span>`).join('')}</div>`:late.length?'':'<p class="sub" style="color:var(--good)"><b>명단 전원이 냈습니다.</b></p>'}
       ${late.length?`<p class="sub" style="margin-top:8px">공개 전에 못 냄 ${late.length}명 (결과를 공개한 반이라 더 낼 수 없습니다. 종이 답안으로만 넣을 수 있습니다)</p><div class="lv-miss">${late.map(r=>`<span class="badge">${esc(r.sid+' '+r.name)}${S.cf?'':' · '+esc(r.cls)}</span>`).join('')}</div>`:''}
       ${R.extra.length?`<p class="sub" style="margin-top:8px;color:var(--warn)">명단에 없는 답안 ${R.extra.length}개가 있습니다(다른 반에서 옮긴 학생일 수 있습니다).</p>`:''}</div>
-    <div class="card"><h3>명단</h3><div class="tbl-wrap"><table class="lv-table"><thead><tr><th>학번</th><th>이름</th>${S.cf?'':'<th>반</th>'}<th>상태</th><th>제출 시각</th></tr></thead><tbody>
+    <div class="card"><details class="lv-list" ${L.list?'open':''}><summary>명단 전체 ${M}명</summary><div class="tbl-wrap"><table class="lv-table"><thead><tr><th>학번</th><th>이름</th>${S.cf?'':'<th>반</th>'}<th>상태</th><th>제출 시각</th></tr></thead><tbody>
       ${R.rows.map(r=>`<tr><td class="mono">${esc(r.sid)}</td><td>${esc(r.name)}</td>${S.cf?'':`<td>${esc(r.cls)}</td>`}<td>${r.done?'<span class="badge good">제출함</span>':r.late?'<span class="badge">공개 전에 못 냄</span>':'<span class="badge warn">아직 안 냄</span>'}</td><td class="num muted">${r.rec?esc(lvWhen(r.rec.at))+(r.rec.src==='student'?'':' (교사 입력)'):''}</td></tr>`).join('')}
-    </tbody></table></div></div>`;
+    </tbody></table></div></details></div>`;
   }
   return h+'</div>';
 }
@@ -109,6 +109,9 @@ function lvPatch(tid,rows){
 }
 setInterval(()=>{if(lvActive())lvRefresh()},LIVE_MS);
 document.addEventListener('visibilitychange',()=>{if(lvActive())lvRefresh()});
+
+/* 명단을 접거나 편 상태를 기억한다(10초마다 다시 그려도 그대로) */
+document.addEventListener('toggle',e=>{if(e.target.classList?.contains('lv-list'))LV().list=e.target.open},true);
 
 /* ---------- 동작 ---------- */
 document.addEventListener('click',async e=>{

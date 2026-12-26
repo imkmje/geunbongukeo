@@ -9,6 +9,9 @@
 .lv-prog{height:10px;border-radius:999px;background:var(--div-mid);overflow:hidden;margin-top:10px}
 .lv-prog i{display:block;height:100%;background:var(--good);border-radius:999px;transform-origin:left center;transition:width .4s var(--ease)}
 .lv-table td{white-space:nowrap}
+.lv-list>summary{cursor:pointer;font-weight:700}
+.lv-list[open]>summary{margin-bottom:10px}
+@media (max-width:560px){.lv-table th,.lv-table td{padding-left:3px;padding-right:3px;font-size:12.5px}.lv-list>summary{min-height:32px;line-height:32px}}
 .lv-miss{display:flex;flex-wrap:wrap;gap:6px}
 .lv-miss .badge{font-size:13.5px;padding:4px 11px}
 

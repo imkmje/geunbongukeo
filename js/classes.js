@@ -2,7 +2,7 @@
 /* 근본국어 교사 화면 '반 관리' 탭: 반 고르기 → 반 요약(학생 수·비밀번호 상태) → 학생 표(찾기·거르기·줄마다 할 일).
    teacher.js보다 먼저 불러온다. 이 파일의 맨 위에서는 S 같은 teacher.js 값을 바로 쓰지 않고, 함수 안에서만 쓴다. */
 const NONE='__none';// '반 없음' 학생 모음을 가리키는 값
-function MG(){return S.mg||(S.mg={cls:lsGet('gb-mg-cls','')||'',q:'',f:'all',panel:null,text:'',plan:null,drop:false})}
+function MG(){return S.mg||(S.mg={cls:lsGet('gb-mg-cls','')||'',q:'',f:'all',panel:null,text:'',plan:null,drop:false,open:{}})}
 
 /* 지금 학생 목록 [{uid,sid,name,cls,must,locked,until}] (cls ''=반 없음, until=잠금이 풀리는 시각 ms) */
 function mgStudents(){
@@ -57,6 +57,7 @@ function ask({title,msg,ok='확인',danger=false,alt=''}){
 
 /* ---------- 화면 ---------- */
 function viewClasses(){
+  if(!S.demo)S.mgSig=lockSig(Object.values(S.idx.studentById),Date.now());// 지금 그린 상태
   const M=MG();const cl=classes();const all=mgStudents();const none=all.filter(s=>!s.cls);
   if(M.cls!==NONE&&!cl.includes(M.cls))M.cls=cl[0]||(none.length?NONE:'');
   if(M.cls===NONE&&!none.length)M.cls=cl[0]||'';
@@ -106,7 +107,7 @@ function studentTable(rows,total,actions){
   const hit=s=>!q||s.sid.includes(q)||s.name.includes(q);
   const vis=rows.filter(hit).length;
   return `<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:10px"><label class="f" style="flex:1;max-width:280px">학번·이름 찾기<input type="search" id="stuQ" value="${esc(M.q)}" placeholder="예: 20315 또는 김하늘" autocomplete="off"></label><span class="sub" id="stuQn" role="status">${rows.length<total?`${total}명 중 `:''}${vis}명</span></div>
-   ${rows.length?`<div class="tbl-wrap mg-wrap"><table class="mg-table"><thead><tr><th>학번</th><th>이름</th><th>비밀번호</th><th><span class="sr">할 일</span></th></tr></thead><tbody>${rows.map(s=>`<tr data-q="${esc(s.sid+' '+s.name)}" ${hit(s)?'':'hidden'}><td class="mono" data-l="학번">${esc(s.sid)}</td><td class="nm" data-l="이름">${esc(s.name)}</td><td data-l="비밀번호">${pwBadges(s)}</td><td class="acts"><div class="acts-in">${actions(s)}</div></td></tr>`).join('')}</tbody></table></div><p class="muted" id="stuQe" ${vis?'hidden':''} style="margin-top:10px">찾는 학생이 없습니다.</p>`:'<p class="muted">이 상태의 학생이 없습니다. 위의 <b>학생</b> 칸을 누르면 모두 보입니다.</p>'}</div>`;
+   ${rows.length?`<div class="tbl-wrap mg-wrap"><table class="mg-table"><thead><tr><th>학번</th><th>이름</th><th>비밀번호</th><th><span class="sr">할 일</span></th></tr></thead><tbody>${rows.map(s=>`<tr class="${M.open[s.uid]||s.locked?'open':''}" data-q="${esc(s.sid+' '+s.name)}" ${hit(s)?'':'hidden'}><td class="mono" data-l="학번">${esc(s.sid)}</td><td class="nm" data-l="이름">${esc(s.name)}</td><td data-l="비밀번호">${pwBadges(s)}<button class="btn small ghost mg-row" data-act="mg-row" data-v="${esc(s.uid)}" aria-expanded="${!!(M.open[s.uid]||s.locked)}" aria-label="${esc(who(s))} 관리">관리</button></td><td class="acts"><div class="acts-in">${actions(s)}</div></td></tr>`).join('')}</tbody></table></div><p class="muted" id="stuQe" ${vis?'hidden':''} style="margin-top:10px">찾는 학생이 없습니다.</p>`:'<p class="muted">이 상태의 학생이 없습니다. 위의 <b>학생</b> 칸을 누르면 모두 보입니다.</p>'}</div>`;
 }
 
 function pastePanel(c){
@@ -162,6 +163,7 @@ document.addEventListener('click',async e=>{
   const M=MG();const v=b.dataset.v;
   switch(b.dataset.act){
     case 'mg-cls':M.cls=v;M.q='';M.f='all';M.plan=null;M.drop=false;M.unlockAsk=false;M.unlockMsg='';if(M.panel!=='new')M.panel=null;lsSet('gb-mg-cls',v);render();break;
+    case 'mg-row':{const on=b.getAttribute('aria-expanded')!=='true';M.open[v]=on;b.setAttribute('aria-expanded',on);b.closest('tr').classList.toggle('open',on);break}// 휴대폰: 그 학생의 단추만 펼친다
     case 'mg-f':M.f=v;render();break;
     case 'mg-panel':M.panel=M.panel===v?null:(v||null);render();{const f={new:'#mgNewName',rename:'#mgRename',paste:'#rosterText',add:'#mgAddSid'}[M.panel];if(f)$(f)?.focus()}break;
     case 'mg-plan':M.text=$('#rosterText').value;M.plan=rosterPlan(M.text,M.cls,mgStudents());M.drop=false;render();break;
@@ -210,3 +212,19 @@ document.addEventListener('submit',async e=>{
     const m=P.move[0];if(m&&!await ask({title:'다른 반에 있는 학번',msg:`${m.sid}은(는) 지금 ${m.from||'반 없음'}의 ${m.oldName} 학생입니다. ${M.cls}(으)로 옮길까요?`,ok:'옮기기'}))return;
     M.plan=P;M.drop=false;await savePlan()}
 });
+
+/* ---------- 잠김·비밀번호 상태 자동 확인 ----------
+   이 탭을 보고 있는 동안 20초마다 학생의 상태 칸만 읽고, 달라졌을 때만 다시 그린다(글을 쓰는 중이면 끝난 뒤에). */
+const MG_MS=20000;let mgBusy=false;
+const mgActive=()=>S.tab==='classes'&&document.visibilityState==='visible'&&S.session&&S.teacher&&!S.demo&&S.ready&&!S.mg?.unlockBusy;
+async function mgRefresh(){
+  if(mgBusy||!mgActive())return;mgBusy=true;const idx=S.idx;
+  try{
+    const rows=[];for(let from=0;;from+=1000){const r=await sb.from('students').select('id,must_change_pw,locked_until').order('id').range(from,from+999);if(r.error)throw r.error;rows.push(...r.data);if(r.data.length<1000)break}
+    if(S.idx!==idx||!mgActive())return;// 그사이 전체를 새로 읽었으면 버린다
+    for(const x of rows){const s=idx.studentById[x.id];if(s){s.must_change_pw=x.must_change_pw;s.locked_until=x.locked_until}}
+    if(lockSig(Object.values(idx.studentById),Date.now())!==S.mgSig)schedule();
+  }catch(e){console.error(e)}finally{mgBusy=false}
+}
+setInterval(mgRefresh,MG_MS);
+document.addEventListener('visibilitychange',mgRefresh);

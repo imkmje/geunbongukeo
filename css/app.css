@@ -252,6 +252,7 @@ details.ex div{white-space:pre-line;background:var(--sunk);border:1px solid var(
 .mg-check input{margin-right:6px;vertical-align:-2px;width:16px;height:16px}
 .mg-table .acts-in{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;align-items:center}
 .mg-table td.nm{white-space:nowrap;font-weight:500}
+.mg-row{display:none}
 .mg-table select{padding:3px 6px;font-size:13px;min-height:32px}
 input[type=search]{width:100%}
 dialog.dlg{border:0;border-radius:16px;padding:24px;max-width:min(440px,calc(100% - 32px));background:var(--paper);color:var(--ink);box-shadow:0 24px 60px -12px rgba(22,22,26,.4),0 0 0 1px rgba(22,22,26,.06)}
@@ -262,11 +263,15 @@ dialog.dlg h2{font-size:19px} dialog.dlg p{margin:8px 0 20px;line-height:1.65;co
   .mg-wrap{border:0;overflow:visible;background:none}
   .mg-table thead{display:none}
   .mg-table,.mg-table tbody{display:block}
-  .mg-table tr{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;background:var(--paper)}
+  .mg-table tr{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:8px 8px 8px 14px;margin-bottom:6px;background:var(--paper)}
   .mg-table tr[hidden]{display:none}
   .mg-table td{border:0;padding:0}
   .mg-table tbody tr:hover>td{background:none}
-  .mg-table td[data-l="비밀번호"]{grid-column:1/-1}
+  .mg-table tr{grid-template-columns:auto auto minmax(0,1fr)}
+  .mg-table td.nm{max-width:8em;overflow:hidden;text-overflow:ellipsis}
+  .mg-table td[data-l="비밀번호"]{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:4px}
+  .mg-table .mg-row{display:inline-flex}
+  .mg-table tr:not(.open) td.acts{display:none}
   .mg-table td.acts{grid-column:1/-1;padding-top:8px;border-top:1px dashed var(--line)}
   .mg-table .acts-in{justify-content:flex-start}
 }

@@ -3,6 +3,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const T=require('../js/tools-logic.js');
+const {lockSig}=require('../js/logic.js');
 const {stageSteps}=require('../js/retry.js');
 const {itemDisc,discRank,DISC_MIN_N,loginErrorMsg}=require('../js/logic.js');
 
@@ -116,4 +117,14 @@ test('정답 한 번에 넣기: 숫자·동그라미 숫자, 개수가 다르면
 });
 test('오늘 날짜는 이 컴퓨터 시간대로',()=>{
   const {localDate}=require('../js/logic.js');assert.equal(localDate(new Date(2026,0,5,8,0)),'2026-01-05');
+});
+
+test('비밀번호 상태 비교: 잠기거나 풀리거나 시간이 지나면 달라지고, 그대로면 같다',()=>{
+  const now=Date.parse('2026-12-26T10:00:00Z');const a={id:'a',must_change_pw:false,locked_until:null},b={id:'b',must_change_pw:true,locked_until:null};
+  const s=lockSig([a,b],now);
+  assert.equal(lockSig([b,a],now),s);
+  const locked=[{...a,locked_until:'2026-12-26T10:10:00Z'},b];
+  assert.notEqual(lockSig(locked,now),s);
+  assert.equal(lockSig(locked,now+11*60e3),s);
+  assert.notEqual(lockSig([a,{...b,must_change_pw:false}],now),s);
 });
