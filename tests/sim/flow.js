@@ -30,8 +30,8 @@ const T=async(p,s)=>(await p.locator(s).first().innerText().catch(()=>''))||'';
   if(!s.url().startsWith(U))await s.goto(U);
   await s.click('[data-act=take]');await mark(s,'0002413511');
   await sim({fail:'student_submit'});await s.click('[data-act=submit]');
-  ok(await has(s,/제출되지 않았습니다/),'학생: 제출 중 인터넷이 끊기면 안 냈다고 화면에 남음');
-  await s.waitForTimeout(3000);ok(await has(s,/제출되지 않았습니다/,300),'학생: 그 안내가 3초 뒤에도 남아 있음');
+  ok(await has(s,/제출되지 않았을 수 있습니다/),'학생: 제출 중 인터넷이 끊기면 안 냈다고 화면에 남음');
+  await s.waitForTimeout(3000);ok(await has(s,/제출되지 않았을 수 있습니다/,300),'학생: 그 안내가 3초 뒤에도 남아 있음');
   await sim();await s.click('[data-act=submit]');ok(await has(s,/제출함/),'학생: 다시 눌러 제출');
   await s.click('[data-act=take]');await s.click('.bub[data-i="0"][data-v="1"]');await s.click('[data-act=home]');
   ok(await has(s,/고친 답.*내지 않/),'학생: 낸 뒤 고치고 안 낸 상태를 목록에서 알려 줌');
@@ -48,7 +48,7 @@ const T=async(p,s)=>(await p.locator(s).first().innerText().catch(()=>''))||'';
   ok(await has(s,/틀린 문항 다시 풀기/),'학생: 결과 화면');
   await s.click('[data-act=rt-start]');await s.locator('.rt-row .bub').nth(1).click();
   await sim({fail:'student_retry_submit'});await s.click('[data-act=rt-submit]');await s.click('[data-act=rt-yes]');
-  ok(await has(s,/제출되지 않았습니다/),'학생: 다시 풀기 제출 실패도 화면에 남음');
+  ok(await has(s,/제출되지 않았을 수 있습니다/),'학생: 다시 풀기 제출 실패도 화면에 남음');
   await sim();await s.click('[data-act=rt-submit]');await s.click('[data-act=rt-yes]');ok(await has(s,'다시 푼 답을 냈습니다'),'학생: 다시 풀기 제출');
   await t.click('[data-act=reload]');await t.click('[data-act=fr-key]');await t.locator('dialog[open] button.primary, dialog[open] button.red').first().click();ok(await has(t,'정답·해설 공개됨'),'교사: 정답·해설 공개');
   await s.click('[data-act=home]');await s.click('[data-act=result]');ok(await has(s,'다시 풀기 결과'),'학생: 정답·해설과 다시 풀기 결과');
@@ -63,6 +63,12 @@ const T=async(p,s)=>(await p.locator(s).first().innerText().catch(()=>''))||'';
   {const c2=await br.newContext({viewport:{width:390,height:800}});await c2.route(/fonts\.g/,r=>r.abort());const q=await c2.newPage();await q.goto(U);const sid=sql("select sid from students where must_change_pw and class_id is not null order by sid desc limit 1");
   await q.fill('#lgSid',sid);await q.fill('#lgCode',sid);await q.click('#stuLogin button[type=submit]');await q.waitForSelector('#pwNew');let k=0;await q.route(/student_change_password/,async r=>{if(k++===0){await r.fetch();await r.abort()}else await r.continue()});
   await q.fill('#pwNew','abc123');await q.fill('#pwNew2','abc123');await q.click('#stuPw button[type=submit]');await q.waitForTimeout(500);await q.click('#stuPw button[type=submit]');await q.waitForSelector('.stu-notice',{timeout:4000}).catch(()=>{});ok(/이미 바뀌었습니다/.test(await q.locator('#app').innerText()),'첫 비밀번호: 답을 못 받고 다시 눌러도 들어감');await c2.close()}
+  // 답안은 서버에 들어갔는데 답을 못 받은 사이 선생님이 응시를 닫음: '저장되지 않았다'고 잘못 알리지 않는다
+  {const c3=await br.newContext({viewport:{width:390,height:800}});await c3.route(/fonts\.g/,r=>r.abort());const q=await c3.newPage();const sid=sql("select s.sid from students s join classes c on c.id=s.class_id where c.name='가상2반' order by s.sid desc limit 1");
+  sql(`update students set code_hash=extensions.crypt('abcd12',extensions.gen_salt('bf',4)),must_change_pw=false where sid='${sid}'`);const st=o=>sql(`insert into test_class(test_id,class_id,is_open,released) select t.id,c.id,${o},false from tests t,classes c where t.title ~ '국어 5차시' and c.name='가상2반' on conflict(test_id,class_id) do update set is_open=${o},released=false`);st(true);
+  await q.goto(U);await q.fill('#lgSid',sid);await q.fill('#lgCode','abcd12');await q.click('#stuLogin button[type=submit]');await q.locator('.focus-item',{hasText:'5차시'}).locator('[data-act=take]').click();for(const r of await q.locator('.omr-row').all())await r.locator('.bub').nth(1).click();
+  let k=0;await q.route(/student_submit/,async r=>{if(k++===0){await r.fetch();await r.abort()}else await r.continue()});const go=async()=>{await q.click('[data-act=submit]');await q.waitForTimeout(200);const y=q.locator('[data-act=submit-yes]');if(await y.count())await y.first().click();await q.waitForTimeout(700)};
+  await go();st(false);await go();const t3=(await q.locator('#app').innerText()).replace(/\s+/g,' ');ok(/선생님께 확인해 주세요/.test(t3)&&!/저장되지 않았습니다/.test(t3),'제출 답을 못 받은 뒤 응시가 닫히면 저장되지 않았다고 단정하지 않음');await c3.close()}
   ok(!errs.length,'화면 오류 없음 '+errs.slice(0,3).join(' | '));
   console.log(`\n${pass} ok, ${fail} fail`);await br.close();process.exit(fail?1:0);
 })().catch(e=>{console.error(e);process.exit(2)});

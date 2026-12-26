@@ -2,6 +2,9 @@
 /* 근본국어 학생 화면: 학번 + 비밀번호로 로그인(처음 비밀번호는 학번, 첫 로그인 때 새로 정함) → 답안 제출, 내 결과, 누적 기록 */
 const sb=window.supabase.createClient(window.GB_CONFIG.url,window.GB_CONFIG.key,{auth:{persistSession:false},global:{fetch:fetchLimited}});
 const T={token:null,me:null,who:null,mustChange:false,view:'home',cur:null,draft:{},results:null,confirm:false,busy:false,msg:'',pwMsg:'',notice:'',netErr:false,resErr:false,sendErr:''};
+/* 앞서 보낸 답안의 답을 못 받은 채(약한 와이파이) 응시가 닫힘: 서버에는 들어갔을 수 있으므로 '저장되지 않았다'고 단정하지 않는다 */
+const CLOSED_UNSURE='응시가 닫혔습니다. 앞서 보낸 답안이 저장되었는지 이 화면에서는 알 수 없습니다. 냈는지 선생님께 확인해 주세요.';
+const lostSend={};// 답을 못 받은 제출이 있던 시험
 const CLOSED_NOTICE='응시가 닫혀 마지막 답안은 저장되지 않았습니다. 선생님께 말씀드리세요.';
 const TOKEN_KEY='gb-student-token';
 
@@ -37,7 +40,7 @@ async function refreshHome(){const n=++homeSeq,tok=T.token;const d=await rpc('st
 
 /* ---------- 화면 ---------- */
 const pwShow='<label class="pw-show"><input type="checkbox" data-pwshow> 비밀번호 보이기</label>';
-const SEND_FAIL='제출되지 않았습니다. 인터넷 연결을 확인하고 다시 눌러 주세요. 마킹한 답은 이 기기에 남아 있습니다.';
+const SEND_FAIL='제출되지 않았을 수 있습니다. 인터넷 연결을 확인하고 다시 눌러 주세요. 마킹한 답은 이 기기에 남아 있습니다.';
 const sendErrBox=()=>T.sendErr?`<p class="send-err" role="alert">${esc(T.sendErr)}</p>`:'';
 function viewNetErr(){return `<div class="card empty" style="max-width:460px;margin:32px auto"><h2>서버에 연결하지 못했습니다</h2><p>인터넷 연결을 확인하고 다시 시도해 주세요. 로그인과 쓰던 답안은 그대로 남아 있습니다.</p><div class="row" style="justify-content:center"><button class="btn primary" data-act="retry-boot">다시 시도</button><button class="btn ghost" data-act="logout">로그아웃</button></div></div>`}
 function viewResErr(act){return `<div class="card empty"><h2>결과를 불러오지 못했습니다</h2><p>인터넷 연결을 확인하고 다시 눌러 주세요.</p><button class="btn primary" data-act="${act}" data-v="${esc(T.cur||'')}">다시 불러오기</button></div>`}
@@ -264,15 +267,15 @@ async function submit(){
   if(T.busy)return;T.busy=true;T.confirm=false;T.sendErr='';render();
   const dr=T.draft[dkey(T.cur)];
   try{const d=await rpc('student_submit',{p_token:T.token,p_test:T.cur,p_answers:dr.a});
-    if(d.ok){toast('제출했습니다');T.notice='';delete T.draft[dkey(T.cur)];lsSet('gb-draft',T.draft);T.view='home';try{await refreshHome()}catch(err){if(errHandled(err))throw err;markSubmitted(T.cur,dr.a,d.submitted_at)}}
+    if(d.ok){delete lostSend[dkey(T.cur)];toast('제출했습니다');T.notice='';delete T.draft[dkey(T.cur)];lsSet('gb-draft',T.draft);T.view='home';try{await refreshHome()}catch(err){if(errHandled(err))throw err;markSubmitted(T.cur,dr.a,d.submitted_at)}}
     else if(d.error==='closed'){
       // 쓰는 사이에 응시가 닫힘: 목록으로 돌아가 닫을 때까지 남는 안내를 띄운다. 임시 답안은 지우지 않는다(선생님이 다시 열면 이어서 낼 수 있게).
-      T.notice=CLOSED_NOTICE;T.view='home';T.confirm=false;
+      T.notice=lostSend[dkey(T.cur)]?CLOSED_UNSURE:CLOSED_NOTICE;T.view='home';T.confirm=false;
       try{await refreshHome()}catch(err){if(!errHandled(err))console.error(err)}
       window.scrollTo(0,0);
     }
     else T.sendErr='제출되지 않았습니다. 선생님이 시험을 고쳤을 수 있습니다. 새로고침한 뒤 답안을 확인하고 다시 내 주세요.';
-  }catch(err){if(!errHandled(err)){console.error(err);T.sendErr=SEND_FAIL}}
+  }catch(err){if(!errHandled(err)){console.error(err);T.sendErr=SEND_FAIL;lostSend[dkey(T.cur)]=1}}
   finally{T.busy=false;render()}
 }
 /* 제출은 됐는데 목록을 새로 못 읽었을 때: 화면의 목록에만 낸 답을 적어 둔다(다음에 읽으면 서버 것으로 바뀐다) */
