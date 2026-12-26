@@ -239,6 +239,16 @@ function itemDisc(graded,n){
   return out;
 }
 
+/* 지문 세트 한 개의 판단. w 틀린 수(비운 것 포함), b 그중 비운 수, n 문항 수.
+   blank 틀린 것의 절반 이상이 비운 것(2개 이상): 지문을 못 읽은 게 아니라 시간이 모자랐을 수 있다 · collapse 절반 이상(2개 이상) 틀림
+   slip 3문항 이상 가운데 하나만 잘못 고름 · part 그 밖(2문항 중 하나, 하나만 비움 등: 어디서 막혔는지 단정하지 않는다) */
+function setState(w,b,n){
+  if(!w)return 'ok';
+  if(b>=2&&b*2>=w)return 'blank';
+  if(w>=2&&w/n>=.5)return 'collapse';
+  return w===1&&!b&&n>=3?'slip':'part';
+}
+
 /* 설명할 문항의 '판단'. 틀린 학생이 3명 이상인데 다시 푼 학생이 3명이 안 되면 아직 판단하지 않는다(한두 명으로 '많음'이라 하지 않게). → [색, 글] */
 function retryKind(x){
   if(!x.retried)return ['','다시 푼 학생 없음'];
@@ -255,4 +265,4 @@ function errKo(e){
   return m||'까닭을 알 수 없습니다';
 }
 
-if(typeof module!=='undefined'&&module.exports)module.exports={errKo,retryEarly,retryKind,teacherLoginMsg,lockSig,noRange,localDate,fillKey,rosterName,NAME_MAX,sessionLabel,testOrder,visibleClasses,loginErrorMsg,rosterPlan,parseNat,parseEx,parseRanges,pwProblem,PW_MIN,EX_MAX,explainPriority,DISC_MIN_N,discRank,itemDisc};
+if(typeof module!=='undefined'&&module.exports)module.exports={setState,errKo,retryEarly,retryKind,teacherLoginMsg,lockSig,noRange,localDate,fillKey,rosterName,NAME_MAX,sessionLabel,testOrder,visibleClasses,loginErrorMsg,rosterPlan,parseNat,parseEx,parseRanges,pwProblem,PW_MIN,EX_MAX,explainPriority,DISC_MIN_N,discRank,itemDisc};

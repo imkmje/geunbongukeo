@@ -37,15 +37,18 @@ function retryOutcome(key,retry,first){
   for(let i=0;i<r.length;i++){const c=r[i];if(c==='-')continue;targets.push(i);
     if(!/[1-5]/.test(c))blank.push(i);else (c===k[i]?fixed:again).push(i)}
   const tried=fixed.length+again.length;
-  return {targets,fixed,again,blank,rate:targets.length?fixed.length/targets.length:null,triedRate:tried?fixed.length/tried:null};
+  // late=처음에 비웠다가 다시 풀어 맞힘: 서둘러 잘못 고른 '실수형'이 아니라 시간이 모자랐을 수 있다
+  const late=first?fixed.filter(i=>!/[1-5]/.test(first[i]||'')):[];
+  return {targets,fixed,again,blank,late,rate:targets.length?fixed.length/targets.length:null,triedRate:tried?fixed.length/tried:null};
 }
 /* 학생에게 보여 줄 한 줄 풀이 */
 function retryMessage(o){
   if(!o||!o.targets.length)return '';
-  const f=o.fixed.length,a=o.again.length,b=(o.blank||[]).length;
-  const bl=b?` 비워 둔 ${b}문항은 해설을 꼭 읽어 보세요.`:'';
+  const l=(o.late||[]).length,f=o.fixed.length-l,a=o.again.length,b=(o.blank||[]).length;
+  const bl=(l&&(f||a)?` 처음에 비웠다가 맞힌 ${l}문항은 시간이 모자랐던 것인지 살펴보세요.`:'')+(b?` 비워 둔 ${b}문항은 해설을 꼭 읽어 보세요.`:'');
+  if(l&&!f&&!a)return `다시 풀어서 ${l}문항을 ${b?'':'모두 '}맞혔습니다. 처음에 비워 둔 문항이니, 시간이 모자랐던 것인지 살펴보고 시간 배분을 연습해 보세요.`+bl;
   if(!f&&!a)return `다시 풀 때 ${b}문항을 모두 비워 두었습니다. 아래 정답·해설을 꼭 읽어 보세요.`;
-  if(!a)return `다시 풀어서 ${f}문항을 ${b?'':'모두 '}맞혔습니다. 몰라서라기보다 서두르거나 근거를 덜 확인해서 틀린 '실수형' 오답입니다. 다음에는 고른 답의 근거 문장을 지문에서 한 번 더 확인해 보세요.`+bl;
+  if(!a)return `다시 풀어서 ${f}문항을 ${b||l?'':'모두 '}맞혔습니다. 몰라서라기보다 서두르거나 근거를 덜 확인해서 틀린 '실수형' 오답입니다. 다음에는 고른 답의 근거 문장을 지문에서 한 번 더 확인해 보세요.`+bl;
   if(!f)return `다시 풀어도 ${a}문항을 또 틀렸습니다. 지문 이해나 개념이 아직 덜 잡힌 '개념형' 오답입니다. 해설을 천천히 읽고, 수업에서 설명한 근거를 다시 정리해 봅시다.`+bl;
   return `다시 풀어서 맞힌 ${f}문항은 '실수형', 또 틀린 ${a}문항은 '개념형' 오답입니다. 실수형은 근거를 확인하는 습관으로, 개념형은 해설과 수업 내용으로 보완해 봅시다.`+bl;
 }

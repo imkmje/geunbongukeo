@@ -40,8 +40,8 @@ const blankBtn=pre=>x=>`<button type="button" class="blank-no" data-act="goto" d
 /* 지문 세트별 결과(휴대폰에서도 읽히게 한 줄에 한 세트씩) */
 function setList(r){
   if(!r.sets||!r.sets.length)return '';
-  const lab={collapse:['bad','지문 전체를 놓침'],slip:['warn','한 문항만 놓침'],part:['warn','일부 놓침'],ok:['good','모두 맞음']};
-  return `<div class="card"><h3>지문 세트별 결과</h3><p class="sub" style="margin-bottom:8px">같은 지문 문항을 절반 이상(2개 이상) 틀렸으면 지문 이해에서, 하나만 틀렸으면 선지 판단에서 막힌 것입니다.</p>
+  const lab={collapse:['bad','지문 전체를 놓침'],blank:['warn','비운 문항 많음'],slip:['warn','한 문항만 놓침'],part:['warn','일부 놓침'],ok:['good','모두 맞음']};
+  return `<div class="card"><h3>지문 세트별 결과</h3><p class="sub" style="margin-bottom:8px">같은 지문 문항을 절반 이상(2개 이상) 틀렸으면 지문 이해에서, 3문항 이상 가운데 하나만 틀렸으면 선지 판단에서 막힌 것으로 봅니다. 비운 문항이 많으면 시간이 모자랐을 수 있습니다.</p>
    <ul class="set-list">${r.sets.map(x=>`<li class="set-${x.state}"><div class="set-nm">${esc(x.name)}</div><div class="set-meta"><span class="mono">${esc(noRange(x.nos))}</span><span>${x.n}문항 중 <b>${x.w}</b>개 틀림</span><span class="pill" style="color:var(--${lab[x.state][0]})">${lab[x.state][1]}</span></div></li>`).join('')}</ul></div>`;
 }
 
@@ -88,7 +88,7 @@ function resultExtras(row){
   if(o&&o.targets.length){const it=i=>`<span class="rt-pair"><b class="mono">${esc(row.items[i]?.no)}번</b> ${/[1-5]/.test(row.retry.answers[i])?CIR[+row.retry.answers[i]]:'비움'}</span>`;
     const grp=(cls,title,list)=>`<div><h4 class="rt-h ${cls}">${title}</h4>${list.length?`<div class="rt-list">${list.map(it).join('')}</div>`:'<p class="muted">없습니다.</p>'}</div>`;
     h+=`<div class="card"><h3>다시 풀기 결과 <span class="sub" style="font-weight:400">${o.targets.length}문항 중 ${o.fixed.length}문항 맞힘</span></h3><p class="sub" style="margin-bottom:10px">${esc(retryMessage(o))}</p>
-     <div class="rt-split3">${grp('good','다시 풀어서 맞힘 · 실수형',o.fixed)}${grp('bad','또 틀림 · 개념형',o.again)}${o.blank.length?grp('mute','다시 풀 때 비워 둠',o.blank):''}</div></div>`}
+     <div class="rt-split3">${grp('good','다시 풀어서 맞힘 · 실수형',o.fixed.filter(i=>!o.late.includes(i)))}${o.late.length?grp('good','처음엔 비웠지만 다시 풀어서 맞힘',o.late):''}${grp('bad','또 틀림 · 개념형',o.again)}${o.blank.length?grp('mute','다시 풀 때 비워 둠',o.blank):''}</div></div>`}
   else if(!row.retry&&retryTargets(row.ox).length)h+=`<p class="rt-none">이번 시험은 다시 풀기를 하지 않았습니다. 아래 정답·해설을 꼭 읽어 보세요.</p>`;
   return h;
 }
@@ -96,7 +96,7 @@ function resultExtras(row){
 function retryPill(row,i){
   if(row.keyHidden||!row.retry||!row.key)return '';const c=row.retry.answers[i];if(c==null||c==='-')return '';
   if(!/[1-5]/.test(c))return '<span class="pill" style="color:var(--ink2)">다시 풀 때 비워 둠</span>';
-  return c===row.key[i]?'<span class="pill" style="color:var(--good)">다시 풀어서 맞힘 · 실수형</span>':`<span class="pill" style="color:var(--bad)">또 틀림 · 개념형 (다시 고른 답 ${CIR[+c]})</span>`;
+  return c===row.key[i]?`<span class="pill" style="color:var(--good)">다시 풀어서 맞힘${/[1-5]/.test(row.answers?.[i]||'')?' · 실수형':''}</span>`:`<span class="pill" style="color:var(--bad)">또 틀림 · 개념형 (다시 고른 답 ${CIR[+c]})</span>`;
 }
 /* 누적 기록 맨 위: 시험과 상관없는 선생님 한마디 */
 function overallFbCard(){return RT.note&&RT.note.body?fbBox(RT.note,'선생님 한마디 (누적)'):''}

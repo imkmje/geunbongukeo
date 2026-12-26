@@ -152,3 +152,15 @@ test('explainPriority early · retryKind: 다시 푼 학생이 적으면 한두 
   assert.equal(retryKind({wrong:1,retried:1,fixed:0,again:1})[1],'개념형');
   assert.equal(retryKind({wrong:4,retried:4,fixed:4,again:0})[1],'실수형');assert.equal(retryKind({wrong:4,retried:0,fixed:0,again:0})[1],'다시 푼 학생 없음');
 });
+
+test('setState: 비운 문항이 많으면 지문 이해 탓으로 단정하지 않고, 2문항 중 하나로도 단정하지 않는다',()=>{
+  const {setState}=require('../js/logic.js');
+  assert.equal(setState(0,0,5),'ok');assert.equal(setState(3,0,5),'collapse');assert.equal(setState(3,3,3),'blank');assert.equal(setState(4,2,5),'blank');assert.equal(setState(4,1,5),'collapse');
+  assert.equal(setState(1,0,5),'slip');assert.equal(setState(1,0,2),'part');assert.equal(setState(1,1,5),'part');assert.equal(setState(2,0,5),'part');
+});
+test('retryMessage: 처음에 비웠다가 맞힌 문항은 실수형이라 하지 않는다',()=>{
+  const o=R.retryOutcome('123','12-','003');assert.deepEqual(o.late,[0,1]);
+  const m=R.retryMessage(o);assert.match(m,/2문항을 모두 맞혔습니다/);assert.doesNotMatch(m,/실수형/);
+  const m2=R.retryMessage(R.retryOutcome('123','121','031'));assert.match(m2,/다시 풀어서 맞힌 1문항은 '실수형'|1문항은 '실수형'/);assert.match(m2,/처음에 비웠다가 맞힌 1문항/);
+  assert.deepEqual(R.retryOutcome('12','1-').late,[],'처음 답안을 모르면 따로 나누지 않는다');
+});
