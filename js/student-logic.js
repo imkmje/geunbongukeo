@@ -62,6 +62,13 @@ function studentTestSort(tests){
   return (tests||[]).map((t,i)=>({t,i})).sort((a,b)=>rank(a.t)-rank(b.t)||(rank(a.t)===2?-1:1)*ord(key(a.t),key(b.t))||a.i-b.i).map(x=>x.t);
 }
 
+/* 누적 기록 순서: 교사 화면과 같은 차시 순서(1차시 → 15차시). 서버는 시험을 만든 순서로 주므로 여기서 맞춘다. 원래 배열은 바꾸지 않는다. */
+function resultSort(rows){
+  const ord=typeof testOrder==='function'?testOrder:require('./logic.js').testOrder;
+  const key=t=>({date:t.test_date||'',title:t.title||''});
+  return (rows||[]).map((t,i)=>({t,i})).sort((a,b)=>ord(key(a.t),key(b.t))||a.i-b.i).map(x=>x.t);
+}
+
 /* 답안지에 쓸 임시 답안 {a,el,b}. saved: 이 기기에 저장해 둔 것(없을 수 있음), b: 쓰기 시작할 때 서버의 제출 시각.
    - 저장해 둔 것이 없으면 이미 낸 답(없으면 빈 답안지)에서 시작한다.
    - 쓰기 시작한 뒤에 다른 기기나 선생님이 새로 낸 답이 있으면(제출 시각이 다름) 그 답이 최신이므로 거기서 다시 시작한다.
@@ -107,4 +114,4 @@ function rpcMissing(err){
   return err.code==='PGRST202'||/could not find the function/i.test(String(err.message||''));
 }
 
-if(typeof module!=='undefined'&&module.exports)module.exports={draftFor,draftStatus,score100,pct100,oneDec,blankList,blankNos,blankSentence,noRange:require('./logic.js').noRange,CLS_HIDDEN_MSG,classStats,studentTestSort,rpcErrorKind,newDeviceId,deviceIdOk,rpcMissing};
+if(typeof module!=='undefined'&&module.exports)module.exports={resultSort,draftFor,draftStatus,score100,pct100,oneDec,blankList,blankNos,blankSentence,noRange:require('./logic.js').noRange,CLS_HIDDEN_MSG,classStats,studentTestSort,rpcErrorKind,newDeviceId,deviceIdOk,rpcMissing};

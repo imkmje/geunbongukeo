@@ -126,7 +126,7 @@ function viewResult(){
 }
 function viewHistory(){
   if(!T.results)return head()+(T.resErr?viewResErr('history'):viewLoading());
-  const rows=(T.results||[]).filter(x=>x.answers&&x.key);
+  const rows=resultSort(T.results).filter(x=>x.answers&&x.key);
   if(!rows.length)return head()+overallFbCard()+`<div class="card empty"><h2>아직 공개된 결과가 없습니다</h2><p>결과가 공개된 시험이 쌓이면 회차별 변화를 여기서 볼 수 있습니다.</p></div>`;
   const data=rows.map(row=>{const t={items:row.items};const key=row.key.split('');const g=grade(t,key,{a:row.answers,el:''});const cls=clsOf(row);const nat=row.nat||[];const hi=g.idx.filter(i=>nat[i]?.r!=null);
     return {label:row.title,id:row.id,me:g.pct,score:g.score,max:g.max,cls:cls.avgPct,hm:hi.length>=2?hi.filter(i=>g.res[i]).length/hi.length:null,hn:hi.length>=2?hi.reduce((a,i)=>a+nat[i].r,0)/hi.length:null}});

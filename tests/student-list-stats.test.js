@@ -37,6 +37,12 @@ test('studentTestSort: 응시 중 → 다시 풀기 남음 → 나머지는 최�
   assert.deepEqual(list.map(x=>x.id),['a','b','c','d','e','f'],'원래 배열은 그대로');
 });
 
+test('resultSort: 누적 기록은 만든 순서와 상관없이 차시 순서',()=>{
+  const list=['근본국어 2차시','근본국어 15차시','근본국어 1차시','근본국어 10차시'].map(title=>({title,test_date:null}));
+  assert.deepEqual(S.resultSort(list).map(x=>x.title.match(/\d+/)[0]),['1','2','10','15']);assert.equal(list[0].title,'근본국어 2차시','원래 배열은 그대로');
+  assert.deepEqual(S.resultSort(null),[]);
+});
+
 test('studentTestSort: 최근 시행일이 먼저',()=>{
   const list=[{id:'x',title:'9월 모의',test_date:'2026-09-03'},{id:'y',title:'1차시',test_date:'2026-10-01'},{id:'z',title:'2차시',test_date:null}];
   assert.deepEqual(S.studentTestSort(list).map(x=>x.id),['y','x','z']);

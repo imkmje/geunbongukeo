@@ -217,3 +217,5 @@ body:has(.proj){overflow:hidden}
 #qrOverlay .qr-sub{margin:0;color:#4f4e57;font-size:clamp(13px,1.6vw,17px)}
 #qrOverlay .qr-btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 #qrOverlay:fullscreen{background:#fff}
+/* 태블릿 이상: 시험 관리 줄의 단추(⋯ 포함)를 한 줄에 */
+@media (min-width:641px){.mt-a>.row:not(:has(.confirm)){flex-wrap:nowrap}.mt-a .btn{white-space:nowrap}}

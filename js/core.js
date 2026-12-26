@@ -130,7 +130,8 @@ function setCard(r){if(!r.sets||!r.sets.length)return '';const lab={collapse:['b
 function lineChart(labels,series,{h=230,max=1,legend=true}={}){
   if(!labels.length)return '<p class="muted">아직 표시할 회차가 없습니다.</p>';
   // 휴대폰에서는 그림 폭을 줄여 그린다(넓게 그려 축소하면 글자가 깨알같이 작아진다). 오른쪽 여백은 가장 긴 이름에 맞춘다.
-  const small=window.innerWidth<=560,W=small?350:640,H=small?210:h,L=small?30:40,T=16,B=34;
+  // 태블릿에서도 카드가 두 줄로 놓여 한 칸이 좁으므로 같게 한다.
+  const small=window.innerWidth<=1000,W=small?350:640,H=small?210:h,L=small?30:40,T=16,B=34;
   const tw=s=>[...String(s)].reduce((a,c)=>a+(c.charCodeAt(0)>255?12.5:7.2),0);
   const R=Math.min(W*.38,Math.max(56,...series.map(s=>tw(s.name+' 100')+16))),pw=W-L-R,ph=H-T-B;
   const x=i=>L+(labels.length===1?pw/2:pw*i/(labels.length-1)),y=v=>T+ph*(1-v/max);
@@ -150,7 +151,7 @@ function lineChart(labels,series,{h=230,max=1,legend=true}={}){
   ends.sort((a,b)=>a.y-b.y);for(let i=1;i<ends.length;i++)if(ends[i].y-ends[i-1].y<15)ends[i].y=ends[i-1].y+15;
   for(const e of ends)g+=`<text x="${L+pw+10}" y="${e.y+4}" font-size="12.5" style="fill:var(--ink)">${esc(e.name)} ${Math.round(e.v*100)}</text>`;
   const lg=legend&&series.length>1?`<div class="legend">${series.map(s=>`<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join('')}</div>`:'';
-  return `${lg}<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="회차별 추이 그래프">${g}</svg>`;
+  return `${lg}<svg viewBox="0 0 ${W} ${H}" width="100%" style="${small?'max-width:520px':''}" role="img" aria-label="회차별 추이 그래프">${g}</svg>`;
 }
 /* 어려운 문항(전국 비교) 추이: 전국 자료가 있는 회차가 2개보다 적으면 선 대신 한 문장으로 보여 준다.
    series 중 이름이 '전국'인 것을 기준으로 센다. 교사·학생 화면이 함께 쓸 수 있다. */
