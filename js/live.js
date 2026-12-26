@@ -10,7 +10,8 @@ const lvTime=ms=>ms?new Date(ms).toLocaleTimeString('ko-KR',{hour:'2-digit',minu
 function lvOpenTests(){const cs=lvClasses();return testList().filter(t=>cs.some(c=>isOpen(t,c)))}
 function lvTest(){
   const L=LV();if(L.tid&&D().tests[L.tid])return {id:L.tid,...D().tests[L.tid]};
-  const open=lvOpenTests();const all=testList();const t=open[open.length-1]||all[all.length-1];
+  // 응시 중인 시험, 없으면 반 분석과 같이 가장 최근에 답안이 들어왔거나 공개한 시험(응시를 닫고 다시 들어와도 그 시험의 해설 화면을 바로 열 수 있게)
+  const open=lvOpenTests();const all=testList();const id=defaultTestId(lvClasses());const t=open[open.length-1]||all.find(x=>x.id===id)||all[all.length-1];
   L.tid=t?t.id:null;return t||null;
 }
 /* 명단과 제출 기록. 명단은 이 시험을 열었거나 닫았거나 결과를 공개한 반만(teacher.js subStatus: 반 분석 '제출 현황'과 같은 수).
@@ -72,7 +73,7 @@ function viewProjector(t,key,R){
     return `<div class="pj-item"><div class="pj-no">${esc(x.no)}</div>
       <div class="pj-main"><div class="pj-rate ${tone(x.wrongRate)}"><span class="pj-pct">${rate(x.wrongRate)}</span><span class="pj-lbl">오답률</span></div>
         <div class="pj-bar"><i class="${tone(x.wrongRate)}" style="width:${x.wrongRate==null?0:Math.max(1,Math.round(x.wrongRate*100))}%"></i></div>
-        <div class="pj-top">${x.top?`<span class="pj-tw">많이 고른 오답 <b>${x.top.opts.length>3?'고르게 나뉨':x.top.opts.map(o=>CIR[o]).join('·')}</b> ${x.top.opts.length>3?'':(x.top.opts.length>1?'각 ':'')+rate(x.top.share)}</span>`:(x.n?(x.wrong?`비운 학생 ${rate(x.blank)}`:'오답을 고른 학생 없음'):'아직 답 없음')}${L.showKey&&x.ans?` <span class="pj-key">정답 ${CIR[+x.ans]}</span>`:''}</div></div>
+        <div class="pj-top">${x.top?`<span class="pj-tw">많이 고른 오답</span> <span class="pj-tw"><b>${x.top.opts.length>3?'고르게 나뉨':x.top.opts.map(o=>CIR[o]).join('·')}</b> ${x.top.opts.length>3?'':(x.top.opts.length>1?'각 ':'')+rate(x.top.share)}</span>${x.blank>=.2?` <span class="pj-tw">비움 ${rate(x.blank)}</span>`:''}`:(x.n?(x.wrong?`비운 학생 ${rate(x.blank)}`:'오답을 고른 학생 없음'):'아직 답 없음')}${L.showKey&&x.ans?` <span class="pj-key">정답 ${CIR[+x.ans]}</span>`:''}</div></div>
       <div class="pj-dist" aria-label="선지별 비율">${dist}</div></div>`;
   };
   return `<div class="proj" role="dialog" aria-modal="true" aria-label="해설 화면">

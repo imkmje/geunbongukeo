@@ -116,7 +116,7 @@ function feedbackText(name,t,r,cls){
   if(sl.length)L.push(`· 지문은 이해했지만 한 문항만 놓친 세트: ${sl.map(x=>x.name).join(', ')}. 선지를 지문과 하나씩 대조하는 단계를 점검해 봅시다.`);
   if(r.tagCum&&r.tagCum.length>=3){const c=tagCount(r.tagCum);const [top,cnt]=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];if(cnt/r.tagCum.length>=.35)L.push(`· 지금까지 고른 오답 ${r.tagCum.length}개 중 ${cnt}개가 '${top}' 선지였습니다${ERR_DESC[top]?'('+ERR_DESC[top]+')':''}. ${ERR_TIP[top]||'이 유형의 선지를 따로 모아 다시 풀어 봅시다.'}`)}
   if(r.weak.length)L.push(`· 반 평균보다 약한 유형: ${r.weak.slice(0,3).map(w=>`${w.name}(나 ${pct(w.me)} / 반 ${pct(w.cls)})`).join(', ')}. 이 유형을 따로 모아 풀어 봅시다.`);
-  if(r.hard.length)L.push(`· 반 전체가 어려워한 고난도 문항 ${r.hard.map(x=>x.no+'번').join(', ')}은 수업 시간에 함께 다룹니다.`);
+  if(r.hard.length)L.push(`· 전체 정답률이 40%보다 낮았던 문항(${r.hard.map(x=>x.no+'번').join(', ')})은 수업 시간에 함께 다룹니다.`);
   if(r.strong.length)L.push(`· 잘한 점: ${r.strong.map(s=>`${s.name} 영역 정답률 ${pct(s.me)}(반 ${pct(s.cls)})`).join(', ')}.`);
   if(!r.wrong.length)L.push('· 모든 문항을 맞혔습니다. 풀이 시간을 줄이는 연습으로 넘어가 봅시다.');
   return L.join('\n');
@@ -179,7 +179,7 @@ function barRows(rows,{a='반',b=null}={}){
 const exBlock=t=>t?`<details class="ex"><summary>해설 보기</summary><div>${esc(t)}</div></details>`:'';
 function distBar(it){
   const segs=[1,2,3,4,5,0].map(o=>{const v=it.dist[o]||0;if(o===0&&!v)return '';const cls=o===0?'blank':String(o)===it.ans?'ans':(o===it.lure.opt&&it.lure.share>=.2?'lure':'');return `<span class="${cls}" style="flex:${Math.max(v,0.0001)} 1 0" data-tip="${esc((o?CIR[o]:'무응답')+' '+pct(v)+(String(o)===it.ans?' (정답)':''))}"></span>`}).join('');
-  const lab=[1,2,3,4,5].map(o=>`${CIR[o]}${Math.round((it.dist[o]||0)*100)}`).join(' ');
+  const lab=[1,2,3,4,5].map(o=>`${CIR[o]}${Math.round((it.dist[o]||0)*100)}`).join(' ')+(it.dist[0]?` 비움${Math.round(it.dist[0]*100)}`:'');
   return `<div class="dist" aria-hidden="true">${segs}</div><div class="distlab">${lab}</div>`;
 }
 const tip=$('#tip');

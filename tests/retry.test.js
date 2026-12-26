@@ -164,3 +164,8 @@ test('retryMessage: 처음에 비웠다가 맞힌 문항은 실수형이라 하�
   const m2=R.retryMessage(R.retryOutcome('123','121','031'));assert.match(m2,/다시 풀어서 맞힌 1문항은 '실수형'|1문항은 '실수형'/);assert.match(m2,/처음에 비웠다가 맞힌 1문항/);
   assert.deepEqual(R.retryOutcome('12','1-').late,[],'처음 답안을 모르면 따로 나누지 않는다');
 });
+
+test('explainPriority: 처음에 비운 학생 수(blank)를 따로 센다',()=>{
+  const {explainPriority}=require('../js/logic.js');const [q]=explainPriority([{no:'1'}],'1',['0','0','2','1'],[]);
+  assert.equal(q.wrong,3);assert.equal(q.blank,2);assert.equal(q.topWrong.opt,2);
+});

@@ -191,14 +191,14 @@ function explainPriority(items,key,submissions,retries,early=false){
   const out=[];
   (items||[]).forEach((it,i)=>{
     const k=String(key?.[i]??'');if(!/^[1-5]$/.test(k)||(it&&it.el))return;
-    let n=0,wrong=0;const pick=[0,0,0,0,0,0];
-    for(const a of subs){n++;const c=a[i]||'0';if(c!==k){wrong++;if(/[1-5]/.test(c))pick[+c]++}}
+    let n=0,wrong=0,blank=0;const pick=[0,0,0,0,0,0];
+    for(const a of subs){n++;const c=a[i]||'0';if(c!==k){wrong++;if(/[1-5]/.test(c))pick[+c]++;else blank++}}
     if(!wrong)return;
     let retried=0,fixed=0,retryBlank=0;
     for(const r of rts){const c=r[i];if(c==null||c==='-')continue;if(!/[1-5]/.test(c)){retryBlank++;continue}retried++;if(c===k)fixed++}
     let opt=0;for(let o=1;o<=5;o++)if(pick[o]>pick[opt])opt=o;
     out.push({i,no:it?.no??String(i+1),area:it?.area||'',type:it?.type||'',n,wrong,wrongRate:n?wrong/n:0,
-      retried,fixed,again:retried-fixed,notRetried:Math.max(0,wrong-retried),retryBlank,
+      retried,fixed,again:retried-fixed,notRetried:Math.max(0,wrong-retried),retryBlank,blank,
       topWrong:opt?{opt,count:pick[opt],share:pick[opt]/n}:null});
   });
   return out.sort((a,b)=>(early?0:b.again-a.again)||b.wrongRate-a.wrongRate||a.i-b.i);
