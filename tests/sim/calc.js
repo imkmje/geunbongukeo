@@ -44,5 +44,10 @@ const near=(a,b)=>Math.abs(a-b)<1e-9;const OUT=process.env.SHOTS;
     const old=[T.openFor,T.closedFor,T.releasedFor];const say=(o,cl,r,cf)=>{T.openFor=o;T.closedFor=cl;T.releasedFor=r;S.cf=cf;const d=document.createElement('div');d.innerHTML=frNowLine({id:t.id,...T});return d.textContent};
     const out={paper:say([],[],[],c),closed:say([],[c],[],c),n:recordsFor(t.id,c).length};[T.openFor,T.closedFor,T.releasedFor]=old;[S.cf,S.selTest]=keep;return out});
   ok(now.paper.includes('응시를 열지 않고 답안 '+now.n+'개')&&!now.paper.includes('닫았습니다')&&now.closed.includes('응시를 닫았습니다'),"'지금 할 일': 종이 답안만 넣은 반 "+JSON.stringify(now));
+  // 결과 한꺼번에 공개: 아직 풀고 있는 반은 처음에 체크가 빠져 있고, 닫은 반은 체크되어 있다
+  const bk=await p.evaluate(()=>{const t=testList().find(x=>effClasses().filter(c=>recordsFor(x.id,c).length).length>1);const cs=effClasses().filter(c=>recordsFor(t.id,c).length);const T=D().tests[t.id];const old=[T.openFor,T.closedFor,T.releasedFor];
+    const one=recordsFor(t.id,cs[0])[0];const all=allRecords();const keep=all[one.name][t.id];delete all[one.name][t.id];T.openFor=[cs[0]];T.closedFor=[cs[1]];T.releasedFor=[];
+    const tt={id:t.id,...T};const r={sel:bulkStart(tt,'release'),key:bulkStart(tt,'key'),miss:bulkRows(tt,'release').filter(x=>x.ok).map(x=>[x.cls,x.miss]),cs};all[one.name][t.id]=keep;[T.openFor,T.closedFor,T.releasedFor]=old;return r});
+  ok(bk.sel[bk.cs[0]]===false&&!(bk.cs[1] in bk.sel)&&!Object.keys(bk.key).length,'한꺼번에 결과 공개: 푸는 중인 반은 체크 빠짐 '+JSON.stringify(bk));
   ok(!errs.length,'화면 오류 없음 '+errs.slice(0,3).join(' | '));console.log(`\n${pass} ok, ${fail} fail`);await br.close();process.exit(fail?1:0);
 })().catch(e=>{console.error(e);process.exit(2)});

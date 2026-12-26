@@ -43,13 +43,13 @@ function viewLive(){
   h+=`<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-start">
       <div><h2>${esc(t.title)}</h2><p class="sub">${S.cf?esc(S.cf):(classes().length?'보이는 모든 반':'')}${S.cf||classes().length?' · ':''}문항 ${t.items.length}개</p></div>
       <div class="row" style="gap:6px">${ocs.map(c=>isOpen(t,c)?`<span class="pill open">${esc(c)} 응시 중</span><button class="btn small" data-act="close" data-v="${t.id}|${esc(c)}">응시 닫기</button>`:isRel(t,c)?`<span class="badge good">${esc(c)} 결과 공개됨</span>`:openCtl(t,c)).join('')}</div></div>
-    <div class="lv-count" role="status" aria-live="polite"><span class="big num">${R.done}<small>/${M}명</small></span><span class="lbl">제출</span></div>
+    <div class="lv-count" role="status" aria-live="polite">${!M&&R.recs.length?`<span class="big num">${R.recs.length}<small>개</small></span><span class="lbl">입력한 답안</span>`:`<span class="big num">${R.done}<small>/${M}명</small></span><span class="lbl">제출</span>`}</div>
     <div class="lv-prog" role="progressbar" aria-valuemin="0" aria-valuemax="${M}" aria-valuenow="${R.done}" aria-label="제출한 학생 비율"><i style="width:${pctDone}%"></i></div>
     <div class="row" style="margin-top:12px;justify-content:space-between">
       <span class="sub">${S.demo?'예시 데이터라 자동으로 바뀌지 않습니다.':`마지막 확인 ${esc(lvTime(L.at)||'–')} · 이 탭을 보고 있는 동안 10초마다 자동으로 다시 확인합니다.`}${L.err?` <span style="color:var(--bad)">${esc(L.err)}</span>`:''}</span>
       <div class="row" style="gap:6px"><button class="btn" data-act="lv-refresh" ${L.busy?'disabled':''}>${L.busy?'확인하는 중…':'지금 새로고침'}</button><span class="lv-proj-wrap">${stillOpen.length?'<span class="sub lv-proj-why" id="lvProjWhy">응시를 닫은 뒤에 열 수 있습니다</span>':''}<button class="btn primary" data-act="lv-proj" ${stillOpen.length?'disabled aria-describedby="lvProjWhy"':''}>해설 화면 열기</button></span></div></div></div>`;
   if(!M)h+=R.classes.length?`<div class="card empty"><h3>${S.cf?esc(S.cf)+'에 ':''}학생 명단이 없습니다</h3><p>반 관리에서 명단을 넣으면 누가 냈는지 여기에 보입니다.</p></div>`
-    :`<div class="card empty"><h3>${S.cf?esc(S.cf)+'에서 ':''}이 시험의 응시를 연 적이 없습니다</h3><p>위에서 <b>응시 열기</b>를 누르면, 그 반 명단으로 누가 냈는지 여기에 보입니다.</p></div>`;
+    :`<div class="card empty"><h3>${S.cf?esc(S.cf)+'에서 ':''}이 시험의 응시를 연 적이 없습니다</h3><p>${R.recs.length?'종이 답안만 입력되어 있습니다. 해설 화면은 이대로 열 수 있고, 결과 공개는 반 분석에서 합니다.':'위에서 <b>응시 열기</b>를 누르면, 그 반 명단으로 누가 냈는지 여기에 보입니다.'}</p></div>`;
   else{
     const miss=R.miss,late=R.late;
     h+=`<div class="card"><h3>아직 안 낸 학생 ${miss.length}명</h3>${miss.length?`<div class="lv-miss">${miss.map(r=>`<span class="badge warn">${esc(r.sid+' '+r.name)}${S.cf?'':' · '+esc(r.cls)}</span>`).join('')}</div>`:late.length?'':'<p class="sub" style="color:var(--good)"><b>명단 전원이 냈습니다.</b></p>'}

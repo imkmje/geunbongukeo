@@ -70,17 +70,18 @@ function frNowLine(t){
   const cs=(S.cf?[S.cf]:liveClasses()).filter(c=>!isHiddenCls(c));if(!cs.length)return '';
   const key=keyOf(t.id);
   const line=(msg,extra='')=>`<p class="now-line" role="status"><b>지금 할 일</b> ${msg}${extra}</p>`;
+  // 답안은 있는데 결과를 공개하지 않은 반. 다른 반이 더 앞서 있어도 빠뜨리지 않게 함께 알린다.
+  const wait=cs.filter(c=>!isRel(t,c)&&!isOpen(t,c)&&recordsFor(t.id,c).length);const who=cs.length>1&&wait.length<cs.length?`<b>${wait.map(esc).join(', ')}</b> · `:'';
+  const pendNote=wait.length?` · <b>${wait.map(esc).join(', ')}</b> 결과 공개 전`:'';
   // 응시 중(결과 공개 전) 반이 있으면 제출 현황. 수는 반 분석 '제출 현황'·실시간 현황과 같은 함수로 센다(teacher.js subStatus).
   const SS=subStatus(t,cs);
   if(SS.openClasses.length){const allIn=!SS.openMiss.length;
-    return line(`제출 ${SS.n}/${SS.m}명 · ${allIn?(SS.openClasses.length<SS.classes.length?'응시 중인 반은 모두 냈습니다. 응시를 닫으세요':'모두 냈습니다. 응시를 닫으세요'):'다 내면 응시를 닫으세요'}`)+frAutoNote()}
-  // 답안은 있는데 결과를 공개하지 않은 반. 다른 반이 더 앞서 있어도 빠뜨리지 않게 함께 알린다.
-  const wait=cs.filter(c=>!isRel(t,c)&&recordsFor(t.id,c).length);const who=cs.length>1&&wait.length<cs.length?`<b>${wait.map(esc).join(', ')}</b> · `:'';
+    return line(`제출 ${SS.n}/${SS.m}명 · ${allIn?(SS.openClasses.length<SS.classes.length?'응시 중인 반은 모두 냈습니다. 응시를 닫으세요':'모두 냈습니다. 응시를 닫으세요'):'다 내면 응시를 닫으세요'}`,pendNote)+frAutoNote()}
   const retryCs=cs.filter(c=>isRel(t,c)&&!frKeyRel(t.id,c));
   if(retryCs.length){const recs=retryCs.flatMap(c=>recordsFor(t.id,c));const pg=frProgress(t.id,key,recs);
     const rts=recs.map(r=>retryStill(key,FR.rt[t.id+'|'+frSid(r)]?.answers,r.a)).filter(Boolean);
     const top=explainPriority(t.items,key,recs.map(r=>r.a),rts,retryEarly(pg)).slice(0,3);
-    return line(`다시 풀기 ${pg.done}/${pg.due}명`,(top.length?` · <button class="link-btn" data-act="fr-jump" data-v="frExplain">설명은 ${top.map(x=>esc(x.no)+'번').join(' → ')} 순서로 ↓</button>`:'')+(wait.length?` · <b>${wait.map(esc).join(', ')}</b> 결과 공개 전`:''))+frAutoNote()}
+    return line(`다시 풀기 ${pg.done}/${pg.due}명`,(top.length?` · <button class="link-btn" data-act="fr-jump" data-v="frExplain">설명은 ${top.map(x=>esc(x.no)+'번').join(' → ')} 순서로 ↓</button>`:'')+pendNote)+frAutoNote()}
   if(wait.length){const paper=wait.every(c=>!clsClosed(t,c));const n=wait.reduce((a,c)=>a+recordsFor(t.id,c).length,0);
     return line(paper?`${who}응시를 열지 않고 답안 ${n}개를 입력했습니다 · 다 넣었으면 결과 공개를 누르세요. 학생이 점수와 O/X를 보고 틀린 문항을 다시 풉니다`
       :`${who}응시를 닫았습니다 · 결과 공개를 누르면 학생이 점수와 O/X를 보고 틀린 문항을 다시 풉니다`)}
@@ -137,13 +138,13 @@ function frClassCards(t,recs,key){
   // 다시 풀 때 비운 학생(explainPriority retryBlank)은 '또 틀림'이 아니라 '안 다시 품'에 들어가므로 그 칸에 (비움 N)으로 덧붙인다.
   let h=`<div class="card" id="frExplain"><div class="row" style="justify-content:space-between"><h3 style="margin:0">설명할 문항</h3><span class="sub">다시 풀기 ${pg.done}/${pg.due}명 완료 · 재도전 정답률 ${tried?pct(fixed/tried)+` (${fixed}/${tried})`:'–'}</span></div>
    <p class="sub" style="margin:6px 0 10px">${early?'아직 다시 풀 학생의 절반이 풀지 않아 <b>처음 오답률이 높은 순서</b>로 보입니다. 절반이 풀면 다시 풀어도 또 틀린 학생(개념형)이 많은 문항이 위로 올라옵니다.':'다시 풀어도 또 틀린 학생(개념형)이 많은 문항부터, 그다음 처음 오답률이 높은 순서입니다.'} 설명 수업에서 위에서부터 다루세요. 다시 풀어서 맞힌 학생이 많으면 실수형이라 짧게 짚어도 됩니다.</p>
-   ${list.length?`<div class="tbl-wrap"><table><thead><tr><th class="n">순서</th><th>번호</th><th>영역 · 유형</th><th class="n">처음 오답률</th><th class="n">다시 풀어 맞힘</th><th class="n">또 틀림</th><th class="n">안 다시 품</th><th>가장 많이 고른 오답</th><th>판단</th></tr></thead><tbody>${list.slice(0,12).map((x,k)=>`<tr><td class="n">${k+1}</td><td class="mono"><b>${esc(x.no)}</b></td><td>${esc(x.area)}<br><span class="muted">${esc(x.type||'')}</span>${exBlock(D().keys[t.id]?.ex?.[x.i])}</td><td class="n"><span class="rate ${x.wrongRate>=.5?'lo':''}">${pct(x.wrongRate)}</span><br><span class="muted">${x.wrong}/${x.n}</span></td><td class="n">${x.fixed}</td><td class="n ${x.again?'rate lo':''}">${x.again}</td><td class="n muted">${x.notRetried}${x.retryBlank?`<br><span class="muted" style="font-size:12px">비움 ${x.retryBlank}</span>`:''}</td><td>${x.topWrong?`${CIR[x.topWrong.opt]} <span class="muted">${pct(x.topWrong.share)}</span>`:''}${x.blank?`${x.topWrong?'<br>':''}<span class="muted">비움 ${pct(x.blank/x.n)}</span>`:''}</td><td>${kind(x)}</td></tr>`).join('')}</tbody></table></div>${list.length>12?`<p class="sub" style="margin-top:6px">나머지 ${list.length-12}문항은 틀린 학생이 더 적습니다.</p>`:''}`:'<p class="muted">틀린 학생이 있는 문항이 없습니다.</p>'}</div>`;
+   ${list.length?`<div class="tbl-wrap"><table class="pin2"><thead><tr><th class="n">순서</th><th>번호</th><th>영역 · 유형</th><th class="n">처음 오답률</th><th class="n">다시 풀어 맞힘</th><th class="n">또 틀림</th><th class="n">안 다시 품</th><th>가장 많이 고른 오답</th><th>판단</th></tr></thead><tbody>${list.slice(0,12).map((x,k)=>`<tr><td class="n">${k+1}</td><td class="mono"><b>${esc(x.no)}</b></td><td>${esc(x.area)}<br><span class="muted">${esc(x.type||'')}</span>${exBlock(D().keys[t.id]?.ex?.[x.i])}</td><td class="n"><span class="rate ${x.wrongRate>=.5?'lo':''}">${pct(x.wrongRate)}</span><br><span class="muted">${x.wrong}/${x.n}</span></td><td class="n">${x.fixed}</td><td class="n ${x.again?'rate lo':''}">${x.again}</td><td class="n muted">${x.notRetried}${x.retryBlank?`<br><span class="muted" style="font-size:12px">비움 ${x.retryBlank}</span>`:''}</td><td>${x.topWrong?`${CIR[x.topWrong.opt]} <span class="muted">${pct(x.topWrong.share)}</span>`:''}${x.blank?`${x.topWrong?'<br>':''}<span class="muted">비움 ${pct(x.blank/x.n)}</span>`:''}</td><td>${kind(x)}</td></tr>`).join('')}</tbody></table></div>${list.length>12?`<p class="sub" style="margin-top:6px">나머지 ${list.length-12}문항은 틀린 학생이 더 적습니다.</p>`:''}`:'<p class="muted">틀린 학생이 있는 문항이 없습니다.</p>'}</div>`;
   // 학생별 표
   const nFb=recs.filter(r=>FR.fb[t.id+'|'+frSid(r)]).length;
   h+=`<div class="card" id="frStuTbl"><div class="row" style="justify-content:space-between"><h3 style="margin:0">학생별 한마디 · 다시 풀기</h3><span class="badge">한마디 ${nFb}/${recs.length}명</span></div>
    <p class="sub" style="margin:6px 0 10px">한마디는 학생 결과 화면의 '선생님 한마디'에 보이며, 그 반에 정답·해설을 공개한 뒤에 열립니다. 재도전은 '다시 풀어 맞힌 수 / 다시 푼 문항 수'입니다.</p>
    ${frTblFilter(recs)}
-   <div class="tbl-wrap"><table class="fb-tbl"><thead><tr><th>학생</th><th class="n">점수</th><th class="n">틀린 수</th><th>재도전</th><th>한마디</th><th><span class="sr">할 일</span></th></tr></thead><tbody>${frTblRows(recs).shown.map(r=>{
+   <div class="tbl-wrap"><table class="fb-tbl pin1"><thead><tr><th>학생</th><th class="n">점수</th><th class="n">틀린 수</th><th>재도전</th><th>한마디</th><th><span class="sr">할 일</span></th></tr></thead><tbody>${frTblRows(recs).shown.map(r=>{
      const sid=frSid(r);const g=grade(t,key,r);const tg=frTargets(key,r.a);const rr=FR.rt[t.id+'|'+sid];const o=rr?frRetrySplit(key,rr.answers,r.a):null;const fb=FR.fb[t.id+'|'+sid];const dr=FR.draft[t.id+'|'+sid];
      const rt=!tg.length?'<span class="muted">–</span>':!rr?'<span class="muted">아직</span>':`<b class="num">${o.fixed.length}/${o.targets.length}</b> 맞힘${o.blank.length?` <span class="muted">· ${o.blank.length} 비움</span>`:''}`;
      const open=FR.open===sid;

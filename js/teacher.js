@@ -247,7 +247,7 @@ function viewClass(){
   rows.sort(sorters[S.sortBy]||sorters.no);
   const sb=(k,l)=>`<button data-act="sort" data-v="${k}" aria-pressed="${S.sortBy===k}">${l}${S.sortBy===k?' ↓':''}</button>`;
   h+=`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">문항별 분석</h3><div class="legend"><span><i style="background:var(--s1)"></i>정답 선지</span><span><i style="background:var(--s2)"></i>매력적 오답(20% 이상)</span><span><i style="background:var(--line2)"></i>그 밖의 선지</span>${it.some(x=>x.dist[0])?'<span><i class="blank"></i>비움</span>':''}</div></div>
-   <div class="tbl-wrap" style="margin-top:10px"><table><thead><tr><th>${sb('no','번호')}</th><th>영역 · 유형</th><th>정답</th><th class="n">${sb('rate',grp()+' 정답률')}</th>${nat?`<th class="n">전국</th><th class="n">${sb('gap','차이')}</th>`:''}<th>${grp()==='반'?'우리 반':'전체'} 선지 분포 (%)</th>${nat?'<th>전국 선지 (%)</th>':''}<th class="n">${sb('disc','변별도')}</th></tr></thead><tbody>
+   <div class="tbl-wrap" style="margin-top:10px"><table class="pin1"><thead><tr><th>${sb('no','번호')}</th><th>영역 · 유형</th><th>정답</th><th class="n">${sb('rate',grp()+' 정답률')}</th>${nat?`<th class="n">전국</th><th class="n">${sb('gap','차이')}</th>`:''}<th>${grp()==='반'?'우리 반':'전체'} 선지 분포 (%)</th>${nat?'<th>전국 선지 (%)</th>':''}<th class="n">${sb('disc','변별도')}</th></tr></thead><tbody>
    ${rows.map(x=>{const nr=nat?.[x.i]?.r;const nd=nat?.[x.i]?.d;return `<tr><td class="mono"><b>${esc(x.no)}</b></td><td>${esc(x.area)}<br><span class="muted">${esc(x.type||'')}</span></td><td class="mono">${CIR[+x.ans]||'?'}</td><td class="n"><span class="rate ${x.rate<.5?'lo':x.rate>=.8?'hi':''}">${pct(x.rate)}</span><br><span class="muted">${x.c}/${x.n}</span></td>${nat?`<td class="n">${pct(nr)}</td><td class="n ${nr!=null&&x.rate-nr<=-.15?'rate lo':''}">${nr!=null?pp(x.rate-nr):'–'}</td>`:''}<td>${distBar(x)}</td>${nat?`<td class="distlab">${nd?nd.map((v,o)=>`${CIR[o+1]}${v==null?'–':Math.round(v*100)}`).join(' '):'–'}</td>`:''}<td class="n" data-tip="${an.n<DISC_MIN_N?`응시 인원이 적어 참고하기 어렵습니다(${DISC_MIN_N}명 이상일 때 계산)`:'상위 27% 정답률 − 하위 27% 정답률. 0.2 미만이면 변별이 약하고, 음수면 정답·문항 오류를 확인해 보세요.'}">${x.disc==null?'–':x.disc.toFixed(2)}</td></tr>`}).join('')}
    </tbody></table></div>${an.n<DISC_MIN_N?`<p class="sub" style="margin-top:6px">변별도: 응시 인원이 적어 참고하기 어렵습니다(${DISC_MIN_N}명 이상일 때 계산합니다).</p>`:''}</div></div>`;
   return h;
@@ -361,6 +361,13 @@ function bulkRows(t,act){
   const keyMissing=t.items.some((_,i)=>{const k=keyOf(t.id)[i];return !k||k==='0'});
   return bulkPlan(act,t,liveClasses(),{recs,lists:rosterLists(),done,keyRel:c=>typeof frKeyRel==='function'&&frKeyRel(t.id,c),hidden:hiddenClasses(),keyMissing});
 }
+/* 한꺼번에 확인 상자의 반별 설명. 정답·해설 공개는 다시 풀기를 끝내는 일이라 다시 푼 인원을, 결과 공개는 응시 중인지를 함께 보인다 */
+function bulkInfo(t,act,r){
+  if(act==='key'){const pg=frProgress(t.id,keyOf(t.id),recordsFor(t.id,r.cls));return `다시 풀기 ${pg.done}/${pg.due}명`}
+  return `${act==='release'&&isOpen(t,r.cls)?'<b style="color:var(--warn)">응시 중</b> · ':''}미제출 ${r.miss}명`;
+}
+/* 결과를 한꺼번에 공개할 때, 아직 풀고 있는 반(응시 중이고 안 낸 학생이 있음)은 처음에 체크를 빼 둔다: 공개하면 응시가 닫혀 못 낸다 */
+function bulkStart(t,act){const sel={};if(act==='release')for(const r of bulkRows(t,act))if(r.ok&&r.miss&&isOpen(t,r.cls))sel[r.cls]=false;return sel}
 function bulkBar(t){
   if(liveClasses().length<2)return '';
   const B=S.bulk&&S.bulk.tid===t.id?S.bulk:null;
@@ -369,7 +376,7 @@ function bulkBar(t){
   if(B){const R=bulkRows(t,B.act);const sel=R.filter(r=>r.ok&&B.sel[r.cls]!==false);
     const note={open:'고른 반 학생 폰에 바로 답안지가 뜹니다.',close:'고른 반 학생은 더 낼 수 없습니다(결과 공개 전까지는 다시 열 수 있음).',release:'학생에게 점수와 문항별 맞음/틀림이 보이고 틀린 문항을 다시 풀 수 있습니다. 응시가 닫히고, 아직 안 낸 학생은 더 낼 수 없습니다.',key:'학생에게 정답·해설·한마디가 보이고, 다시 풀기는 더 낼 수 없습니다.'}[B.act];
     h+=`<div class="bulk-box" role="alertdialog" aria-label="${esc(BULK_LABEL[B.act])} 확인"><p><b>${esc(sessionLabel(t.title,24))} · ${esc(BULK_LABEL[B.act])}</b> ${esc(note)}</p>
-      <div class="bulk-list">${R.map(r=>`<label class="bulk-cls${r.ok?'':' off'}"><input type="checkbox" data-bulk-cls="${esc(r.cls)}" ${r.ok&&B.sel[r.cls]!==false?'checked':''} ${r.ok?'':'disabled'}> <b>${esc(r.cls)}</b> <span class="sub">${r.ok?(B.act==='open'?`명단 ${r.size}명`:`미제출 ${r.miss}명`):esc(r.why)}</span></label>`).join('')}</div>
+      <div class="bulk-list">${R.map(r=>`<label class="bulk-cls${r.ok?'':' off'}"><input type="checkbox" data-bulk-cls="${esc(r.cls)}" ${r.ok&&B.sel[r.cls]!==false?'checked':''} ${r.ok?'':'disabled'}> <b>${esc(r.cls)}</b> <span class="sub">${r.ok?(B.act==='open'?`명단 ${r.size}명`:bulkInfo(t,B.act,r)):esc(r.why)}</span></label>`).join('')}</div>
       <div class="row" style="gap:6px;margin-top:8px"><button class="btn small ${B.act==='release'?'red':'primary'}" data-act="bulk-go" ${sel.length?'':'disabled'}>${sel.length}개 반 ${esc(BULK_LABEL[B.act])}</button><button class="btn small" data-act="bulk-cancel">취소</button></div></div>`}
   return h;
 }
@@ -483,7 +490,7 @@ document.addEventListener('click',async e=>{
     // '공개 자료 갱신': 이미 결과를 공개한 반의 학생용 반 통계만 다시 계산한다(공개하지 않은 반은 건드리지 않는다).
     case 'release':{const t=D().tests[v];if(!t)break;const tg=(S.cf?[S.cf]:allClasses()).filter(c=>isRel(t,c));if(!tg.length){toast('결과를 공개한 반이 없습니다');break}await api(()=>saveRelStats(v,tg),'공개 자료를 갱신했습니다');break}
     case 'open-ask':S.confirm='open:'+v;render();break;
-    case 'bulk-ask':{const [id,a]=v.split('|');if(a!=='open'){b.disabled=true;if(!(await freshLoad())){render();break}}S.bulk={tid:id,act:a,sel:{}};S.confirm=null;render();break}
+    case 'bulk-ask':{const [id,a]=v.split('|');if(a!=='open'){b.disabled=true;if(!(await freshLoad())){render();break}}S.bulk={tid:id,act:a,sel:bulkStart({id,...D().tests[id]},a)};S.confirm=null;render();break}
     case 'bulk-cancel':S.bulk=null;render();break;
     case 'bulk-go':await bulkGo();break;
     case 'mt-exp':S.mtExp=S.mtExp===v?null:v;S.confirm=null;render();break;

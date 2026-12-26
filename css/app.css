@@ -208,6 +208,8 @@ td .muted,td.muted{font-size:12.5px}
 .heat td{text-align:center;font-variant-numeric:tabular-nums;font-size:12.5px;padding:6px 4px;min-width:58px}
 .heat td.nm{text-align:left;white-space:nowrap;font-weight:500}
 /* 옆으로 밀어도 누구 줄인지 보이게 이름 칸을 고정하고, 휴대폰에서는 긴 유형 이름을 두 줄로 */
+/* 휴대폰에서 표를 옆으로 밀어도 몇 번 문항·누구 줄인지 보이게 고정 */
+@media (max-width:760px){.pin1 td:first-child,.pin2 td:nth-child(2){position:sticky;left:0;z-index:1;background:var(--paper);box-shadow:1px 0 0 var(--line)}.pin1 th:first-child,.pin2 th:nth-child(2){left:0;z-index:2}.pin2 td:nth-child(3){min-width:118px;word-break:keep-all}}
 .heat td.nm,.heat th:first-child{position:sticky;left:0;z-index:1}.heat td.nm{background:var(--paper)}.heat th:first-child{z-index:2}
 @media (max-width:760px){.heat th{white-space:normal;word-break:keep-all;min-width:76px;line-height:1.35}.heat td.nm{white-space:normal;word-break:keep-all;min-width:84px;box-shadow:1px 0 0 var(--line)}}
 .code{font-family:var(--f-mono);font-size:12px;word-break:break-all;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:8px}
