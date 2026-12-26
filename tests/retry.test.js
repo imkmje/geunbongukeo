@@ -59,6 +59,14 @@ test('stageSteps: 응시 중 → 결과 공개 → 다시 풀기 진행 → 정�
   assert.equal(st({open:false,rel:true,kr:true}),'done,done,done,done');
 });
 
+test('다시 푼 뒤 정답을 고치면: 처음 답이 맞게 된 문항은 다시 푼 문항에서 뺀다',()=>{
+  // 처음 '2413', 옛 정답 '1123'이라 1·2번을 다시 풀어 '3', '1'을 고름. 정답을 '2123'으로 고침 → 1번은 처음부터 맞은 문항
+  assert.equal(R.retryStill('2123','31--','2413'),'-1--');
+  const o=R.retryOutcome('2123','31--','2413');assert.deepEqual([o.targets,o.fixed,o.again],[[1],[1],[]]);
+  assert.deepEqual(R.retryOutcome('2123','31--').again,[0],'처음 답을 주지 않으면 예전과 같음');
+  assert.equal(R.retryStill('2123',undefined,'2413'),'');
+});
+
 test('nextAfter: 다음 학생, 마지막이면 null',()=>{
   assert.equal(R.nextAfter(['a','b','c'],'a'),'b');
   assert.equal(R.nextAfter(['a','b','c'],'c'),null);

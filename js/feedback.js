@@ -24,7 +24,7 @@ const frSid=rec=>ident(rec.name);
 const frKeyRel=(tid,c)=>FR.kr.has(tid+'|'+c);
 function frTargets(key,a){const out=[];key.forEach((k,i)=>{if(/^[1-5]$/.test(k||'')&&(a||'')[i]!==k)out.push(i)});return out}
 /* 다시 풀기 결과(js/retry.js retryOutcome): fixed 맞힘(실수형), again 또 틀림(개념형), blank 다시 풀 때 비움(개념형으로 세지 않음) */
-function frRetrySplit(key,answers){const o=retryOutcome(key,answers);return {...o,blank:o.blank||[]}}
+function frRetrySplit(key,answers,first){const o=retryOutcome(key,answers,first);return {...o,blank:o.blank||[]}}
 /* 한 반(또는 목록)의 다시 풀기 진행: due=다시 풀 문항이 있는 학생, done=다시 푼 학생 */
 function frProgress(tid,key,recs){let due=0,done=0;for(const r of recs){if(!frTargets(key,r.a).length)continue;due++;if(FR.rt[tid+'|'+frSid(r)])done++}return {due,done}}
 
@@ -76,7 +76,7 @@ function frNowLine(t){
     return line(`제출 ${SS.n}/${SS.m}명 · ${allIn?(SS.openClasses.length<SS.classes.length?'응시 중인 반은 모두 냈습니다. 응시를 닫으세요':'모두 냈습니다. 응시를 닫으세요'):'다 내면 응시를 닫으세요'}`)+frAutoNote()}
   const retryCs=cs.filter(c=>isRel(t,c)&&!frKeyRel(t.id,c));
   if(retryCs.length){const recs=retryCs.flatMap(c=>recordsFor(t.id,c));const pg=frProgress(t.id,key,recs);
-    const rts=recs.map(r=>FR.rt[t.id+'|'+frSid(r)]?.answers).filter(Boolean);
+    const rts=recs.map(r=>retryStill(key,FR.rt[t.id+'|'+frSid(r)]?.answers,r.a)).filter(Boolean);
     const top=explainPriority(t.items,key,recs.map(r=>r.a),rts).slice(0,3);
     return line(`다시 풀기 ${pg.done}/${pg.due}명`,top.length?` · <button class="link-btn" data-act="fr-jump" data-v="frExplain">설명은 ${top.map(x=>esc(x.no)+'번').join(' → ')} 순서로 ↓</button>`:'')+frAutoNote()}
   const krCs=cs.filter(c=>isRel(t,c)&&frKeyRel(t.id,c));
@@ -125,7 +125,7 @@ document.addEventListener('visibilitychange',()=>{if(frAutoActive())frAutoRefres
 
 /* ----- 반 분석: 설명할 문항 + 학생별 한마디·다시 풀기 ----- */
 function frClassCards(t,recs,key){
-  const rts=recs.map(r=>FR.rt[t.id+'|'+frSid(r)]?.answers).filter(Boolean);
+  const rts=recs.map(r=>retryStill(key,FR.rt[t.id+'|'+frSid(r)]?.answers,r.a)).filter(Boolean);
   const list=explainPriority(t.items,key,recs.map(r=>r.a),rts);
   const pg=frProgress(t.id,key,recs);
   const tried=list.reduce((a,x)=>a+x.retried,0),fixed=list.reduce((a,x)=>a+x.fixed,0);
@@ -140,7 +140,7 @@ function frClassCards(t,recs,key){
    <p class="sub" style="margin:6px 0 10px">한마디는 학생 결과 화면의 '선생님 한마디'에 보이며, 그 반에 정답·해설을 공개한 뒤에 열립니다. 재도전은 '다시 풀어 맞힌 수 / 다시 푼 문항 수'입니다.</p>
    ${frTblFilter(recs)}
    <div class="tbl-wrap"><table class="fb-tbl"><thead><tr><th>학생</th><th class="n">점수</th><th class="n">틀린 수</th><th>재도전</th><th>한마디</th><th><span class="sr">할 일</span></th></tr></thead><tbody>${frTblRows(recs).shown.map(r=>{
-     const sid=frSid(r);const g=grade(t,key,r);const tg=frTargets(key,r.a);const rr=FR.rt[t.id+'|'+sid];const o=rr?frRetrySplit(key,rr.answers):null;const fb=FR.fb[t.id+'|'+sid];const dr=FR.draft[t.id+'|'+sid];
+     const sid=frSid(r);const g=grade(t,key,r);const tg=frTargets(key,r.a);const rr=FR.rt[t.id+'|'+sid];const o=rr?frRetrySplit(key,rr.answers,r.a):null;const fb=FR.fb[t.id+'|'+sid];const dr=FR.draft[t.id+'|'+sid];
      const rt=!tg.length?'<span class="muted">–</span>':!rr?'<span class="muted">아직</span>':`<b class="num">${o.fixed.length}/${o.targets.length}</b> 맞힘${o.blank.length?` <span class="muted">· ${o.blank.length} 비움</span>`:''}`;
      const open=FR.open===sid;
      return `<tr${open?' class="fb-open"':''}><td class="nm">${esc(r.name)}${r.cls&&!S.cf?` <span class="muted">${esc(r.cls)}</span>`:''}</td><td class="n">${g.score}/${g.max}</td><td class="n">${tg.length}</td><td>${rt}</td><td class="fb-prev">${dr!=null&&fbClean(dr)!==(fb?.body||'')?'<span class="badge warn">저장 안 됨</span> ':''}${fb?esc(fb.body.length>40?fb.body.slice(0,40)+'…':fb.body):'<span class="muted">없음</span>'}</td><td><button class="btn small${open?' primary':''}" data-act="fr-open" data-v="${esc(sid)}" aria-expanded="${open}">${open?'닫기':fb?'고치기':'쓰기'}</button></td></tr>${open?`<tr class="fb-edrow"><td colspan="6">${frPendBox()}${fbEditor(t.id,sid,{next:true,label:r.name,locked:isAnonCls(r.cls)})}</td></tr>`:''}`}).join('')}</tbody></table></div>${(()=>{const T=frTblRows(recs);return T.rest?`<div class="row" style="margin-top:8px"><button class="btn" data-act="fr-tmore">더 보기 (${Math.min(FR_PAGE,T.rest)}명 더 · 남은 ${T.rest}명)</button></div>`:''})()}${frMissing()}</div>`;
@@ -206,8 +206,8 @@ function frStudentCards(t,rec,recs,key){
   const tg=frTargets(key,rec.a);const rr=FR.rt[t.id+'|'+sid];let rtH;
   if(!tg.length)rtH='<p class="muted">모두 맞혀 다시 풀 문항이 없습니다.</p>';
   else if(!rr)rtH=`<p class="sub">아직 다시 풀지 않았습니다. 대상 ${tg.length}문항: <span class="mono">${tg.map(i=>esc(t.items[i].no)).join(', ')}</span></p>${kr?'<p class="sub">정답·해설을 공개해서 이제는 다시 풀 수 없습니다.</p>':''}`;
-  else{const o=frRetrySplit(key,rr.answers);const nm=c=>c==null||c==='0'?'비움':CIR[+c];
-    rtH=`<p class="sub" style="margin-bottom:8px">재도전 정답률 <b>${pct(o.rate)}</b> (${o.fixed.length}/${o.targets.length} 맞힘${o.blank.length?` · ${o.blank.length} 비움`:''}) ·${esc(new Date(rr.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}))}</p>
+  else{const o=frRetrySplit(key,rr.answers,rec.a);const nm=c=>c==null||c==='0'?'비움':CIR[+c];
+    rtH=!o.targets.length?'<p class="sub">다시 푼 뒤에 정답이나 답안이 바뀌어, 다시 푼 문항은 모두 처음부터 맞은 것이 되었습니다.</p>':`<p class="sub" style="margin-bottom:8px">재도전 정답률 <b>${pct(o.rate)}</b> (${o.fixed.length}/${o.targets.length} 맞힘${o.blank.length?` · ${o.blank.length} 비움`:''}) ·${esc(new Date(rr.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}))}</p>
      <div class="tbl-wrap"><table><thead><tr><th>번호</th><th>처음</th><th>다시</th><th>정답</th><th>판단</th></tr></thead><tbody>${o.targets.map(i=>`<tr><td class="mono"><b>${esc(t.items[i].no)}</b></td><td class="mono">${nm(rec.a[i])}</td><td class="mono">${nm(rr.answers[i])}</td><td class="mono">${CIR[+key[i]]}</td><td>${o.fixed.includes(i)?'<span class="pill" style="color:var(--good)">맞힘 · 실수형</span>':o.blank.includes(i)?'<span class="pill" style="color:var(--muted)">다시 풀 때 비움</span>':'<span class="pill" style="color:var(--bad)">또 틀림 · 개념형</span>'}</td></tr>`).join('')}</tbody></table></div>
      ${kr?'':`<div class="row" style="margin-top:8px"><button class="btn small ghost danger" data-act="fr-rt-del" data-v="${esc(t.id+'|'+sid)}">다시 풀기 기록 지우기</button><span class="sub">지우면 학생이 한 번 더 낼 수 있습니다.</span></div>`}`}
   const locked=isAnonCls(rec.cls);

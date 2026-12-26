@@ -22,11 +22,17 @@ function retryString(n,targets,draft){
   const set=new Set(targets);const d=String(draft||'');
   return Array.from({length:n},(_,i)=>set.has(i)?(/[0-5]/.test(d[i]||'')?d[i]:'0'):'-').join('');
 }
+/* 다시 푼 뒤에 선생님이 정답이나 처음 답안을 고치면, 처음 답이 맞은 것이 되는 문항이 생긴다. 그 문항은 '다시 푼 문항'에서 뺀다
+   (그대로 두면 맞힌 문항이 '또 틀림 · 개념형'으로 나온다). first(처음 답안)를 주지 않으면 그대로 돌려준다. */
+function retryStill(key,retry,first){
+  const r=String(retry||'');const k=Array.isArray(key)?key:String(key||'').split('');if(!first)return r;
+  return Array.from(r,(c,i)=>c!=='-'&&/[1-5]/.test(k[i]||'')&&first[i]===k[i]?'-':c).join('');
+}
 /* 정답 공개 뒤: 다시 푼 결과. fixed=다시 풀어서 맞힘(실수형), again=다시 골랐지만 또 틀림(개념형),
    blank=다시 풀 때도 비워 둠('0'. 개념형으로 세지 않는다). targets=다시 풀 기회가 있던 자리 전체(fixed+again+blank).
    rate=fixed/targets(예전과 같음), triedRate=fixed/(fixed+again): 실제로 다시 고른 문항 중 맞힌 비율 */
-function retryOutcome(key,retry){
-  const r=String(retry||'');const k=Array.isArray(key)?key:String(key||'').split('');
+function retryOutcome(key,retry,first){
+  const r=retryStill(key,retry,first);const k=Array.isArray(key)?key:String(key||'').split('');
   const targets=[],fixed=[],again=[],blank=[];
   for(let i=0;i<r.length;i++){const c=r[i];if(c==='-')continue;targets.push(i);
     if(!/[1-5]/.test(c))blank.push(i);else (c===k[i]?fixed:again).push(i)}
@@ -55,4 +61,4 @@ function stageSteps(s){
 /* 목록에서 다음 항목(마지막이면 null) */
 function nextAfter(list,cur){const i=list.indexOf(cur);return i>=0&&i<list.length-1?list[i+1]:null}
 
-if(typeof module!=='undefined'&&module.exports)module.exports={FB_MAX,fbClean,fbLen,pseudoKey,retryTargets,retryString,retryOutcome,retryMessage,stageSteps,nextAfter};
+if(typeof module!=='undefined'&&module.exports)module.exports={FB_MAX,fbClean,fbLen,pseudoKey,retryTargets,retryString,retryStill,retryOutcome,retryMessage,stageSteps,nextAfter};

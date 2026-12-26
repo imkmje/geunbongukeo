@@ -84,7 +84,7 @@ function resultExtras(row){
   if(row.keyHidden)return '';
   let h='';
   if(row.feedback)h+=fbBox(row.feedback,'선생님 한마디');
-  const o=row.retry&&row.key?retryOutcome(row.key,row.retry.answers):null;
+  const o=row.retry&&row.key?retryOutcome(row.key,row.retry.answers,row.answers):null;
   if(o&&o.targets.length){const it=i=>`<span class="rt-pair"><b class="mono">${esc(row.items[i]?.no)}번</b> ${/[1-5]/.test(row.retry.answers[i])?CIR[+row.retry.answers[i]]:'비움'}</span>`;
     const grp=(cls,title,list)=>`<div><h4 class="rt-h ${cls}">${title}</h4>${list.length?`<div class="rt-list">${list.map(it).join('')}</div>`:'<p class="muted">없습니다.</p>'}</div>`;
     h+=`<div class="card"><h3>다시 풀기 결과 <span class="sub" style="font-weight:400">${o.targets.length}문항 중 ${o.fixed.length}문항 맞힘</span></h3><p class="sub" style="margin-bottom:10px">${esc(retryMessage(o))}</p>
