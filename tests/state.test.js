@@ -128,3 +128,10 @@ test('비밀번호 상태 비교: 잠기거나 풀리거나 시간이 지나면 
   assert.equal(lockSig(locked,now+11*60e3),s);
   assert.notEqual(lockSig([a,{...b,must_change_pw:false}],now),s);
 });
+
+test('교사 로그인 실패: 비밀번호가 틀린 것과 인터넷 문제를 가려 알린다',()=>{
+  const {teacherLoginMsg}=require('../js/logic.js');
+  assert.match(teacherLoginMsg({status:400}),/비밀번호를 확인/);
+  assert.match(teacherLoginMsg({status:429}),/너무 여러 번/);
+  for(const e of [{status:0},{status:503},new Error('Failed to fetch'),null])assert.match(teacherLoginMsg(e),/연결하지 못했습니다/);
+});

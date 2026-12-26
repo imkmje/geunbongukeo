@@ -24,6 +24,14 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const pct=v=>v==null||isNaN(v)?'–':Math.round(v*100)+'%';
 const pp=v=>v==null||isNaN(v)?'–':(v>0?'+':'')+Math.round(v*100);
 const normName=s=>String(s||'').trim().replace(/\s+/g,' ');
+/* 서버 요청이 끝내 오지 않으면(약한 와이파이) 25초 뒤에 끊어 '못 했다'고 알린다. 단추가 잠긴 채로 멈춰 있지 않게. */
+const FETCH_MS=25000;
+function fetchLimited(url,o={}){
+  const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),FETCH_MS);const s=o.signal;
+  if(s){if(s.aborted)ac.abort();else s.addEventListener('abort',()=>ac.abort(),{once:true})}
+  return fetch(url,{...o,signal:ac.signal}).finally(()=>clearTimeout(tm));
+}
+
 function fnv(s){let h=0x811c9dc5;for(const ch of new TextEncoder().encode(s)){h^=ch;h=Math.imul(h,0x01000193)>>>0}return h.toString(16).padStart(8,'0')}
 function b64u(str){const b=new TextEncoder().encode(str);let bin='';b.forEach(x=>bin+=String.fromCharCode(x));return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function unb64u(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const bin=atob(s);return new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0)))}

@@ -215,6 +215,13 @@ function discRank(graded){
   const nm=x=>String(x.name??'');
   return [...(graded||[])].sort((a,b)=>(b.pct-a.pct)||((b.score||0)-(a.score||0))||(nm(a)<nm(b)?-1:nm(a)>nm(b)?1:0));
 }
+/* 교사 로그인 실패 안내: 아이디·비밀번호가 틀린 것(400대), 너무 자주 시도한 것(429), 인터넷·서버 문제(그 밖)를 가려 말한다 */
+function teacherLoginMsg(err){
+  const s=+(err&&err.status)||0;
+  if(s===429)return '짧은 시간에 너무 여러 번 시도했습니다. 몇 분 뒤에 다시 해 주세요.';
+  if(s>=400&&s<500)return '로그인하지 못했습니다. 아이디(또는 이메일)와 비밀번호를 확인해 주세요.';
+  return '서버에 연결하지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.';
+}
 /* 학생들의 비밀번호 상태를 한 줄로: 누가 잠겼는지·누가 비밀번호를 정했는지가 바뀌었을 때만 화면을 다시 그리려고 비교한다.
    잠금 시각이 지나면 서버 값이 그대로여도 결과가 달라진다. */
 function lockSig(students,now){
@@ -230,4 +237,4 @@ function itemDisc(graded,n){
   return out;
 }
 
-if(typeof module!=='undefined'&&module.exports)module.exports={lockSig,noRange,localDate,fillKey,rosterName,NAME_MAX,sessionLabel,testOrder,visibleClasses,loginErrorMsg,rosterPlan,parseNat,parseEx,parseRanges,pwProblem,PW_MIN,EX_MAX,explainPriority,DISC_MIN_N,discRank,itemDisc};
+if(typeof module!=='undefined'&&module.exports)module.exports={teacherLoginMsg,lockSig,noRange,localDate,fillKey,rosterName,NAME_MAX,sessionLabel,testOrder,visibleClasses,loginErrorMsg,rosterPlan,parseNat,parseEx,parseRanges,pwProblem,PW_MIN,EX_MAX,explainPriority,DISC_MIN_N,discRank,itemDisc};

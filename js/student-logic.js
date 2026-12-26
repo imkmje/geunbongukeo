@@ -54,12 +54,12 @@ function classStats(stats){
 }
 
 /* 학생 시험 목록 순서: 지금 할 일이 있는 시험(응시 중 → 틀린 문항 다시 풀기 남음)을 맨 위에,
-   나머지는 교사 화면과 같은 순서(시행일 → 제목의 차시 번호를 숫자로: 2차시 < 10차시). 원래 배열은 바꾸지 않는다. */
+   나머지 끝난 시험은 최근 것부터(시행일·차시 번호의 거꾸로: 10차시 → 2차시). 할 일이 있는 시험끼리는 차시 순서. 원래 배열은 바꾸지 않는다. */
 function studentTestSort(tests){
   const ord=typeof testOrder==='function'?testOrder:require('./logic.js').testOrder;
   const rank=t=>t.is_open?0:t.retry_due?1:2;
   const key=t=>({date:t.test_date||'',title:t.title||'',created:t.created_at||''});
-  return (tests||[]).map((t,i)=>({t,i})).sort((a,b)=>rank(a.t)-rank(b.t)||ord(key(a.t),key(b.t))||a.i-b.i).map(x=>x.t);
+  return (tests||[]).map((t,i)=>({t,i})).sort((a,b)=>rank(a.t)-rank(b.t)||(rank(a.t)===2?-1:1)*ord(key(a.t),key(b.t))||a.i-b.i).map(x=>x.t);
 }
 
 /* 답안지에 쓸 임시 답안 {a,el,b}. saved: 이 기기에 저장해 둔 것(없을 수 있음), b: 쓰기 시작할 때 서버의 제출 시각.

@@ -111,7 +111,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--omr)}
 .chip:active:not(:disabled){transform:scale(.97)}
 .chip[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
 .pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:1.45;padding:2px 9px;border-radius:999px;border:1px solid currentColor;border-color:color-mix(in srgb,currentColor 30%,transparent);background:color-mix(in srgb,currentColor 7%,transparent);white-space:nowrap;font-weight:600}
-.pill.draft{color:var(--muted)} .pill.open{color:var(--s1)} .pill.closed{color:var(--warn)} .pill.rel{color:var(--good)}
+.pill.draft{color:var(--muted)} .pill.open{color:#1d57aa} .pill.closed{color:var(--warn)} .pill.rel{color:var(--good)}
 
 /* ----- 핵심 숫자 칸 ----- */
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}

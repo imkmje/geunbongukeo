@@ -51,6 +51,7 @@ const T=async(p,s)=>(await p.locator(s).first().innerText().catch(()=>''))||'';
   await sim();await s.click('[data-act=rt-submit]');await s.click('[data-act=rt-yes]');ok(await has(s,'다시 푼 답을 냈습니다'),'학생: 다시 풀기 제출');
   await t.click('[data-act=reload]');await t.click('[data-act=fr-key]');await t.locator('dialog[open] button.primary, dialog[open] button.red').first().click();ok(await has(t,'정답·해설 공개됨'),'교사: 정답·해설 공개');
   await s.click('[data-act=home]');await s.click('[data-act=result]');ok(await has(s,'다시 풀기 결과'),'학생: 정답·해설과 다시 풀기 결과');
+  await s.click('[data-act=history]').catch(()=>{});await sim({fail:'student_home'});await s.goBack();ok(await has(s,'결과 보기'),'학생: 끊긴 채 뒤로 가도 목록이 보임');await sim();
   // 끊긴 채로 다시 열기 · 로그인 직후 끊김
   await sim({fail:'student_home'});await s.reload();ok(await has(s,/다시 시도/),'학생: 인터넷 없이 다시 열면 로그아웃 대신 다시 시도 단추');
   await sim();await s.locator('[data-act=retry-boot]').click({timeout:1000}).catch(()=>{});ok(await has(s,'시험 목록'),'학생: 다시 시도로 이어서 씀');

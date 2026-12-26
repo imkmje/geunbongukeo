@@ -139,7 +139,7 @@ function frClassCards(t,recs,key){
   h+=`<div class="card" id="frStuTbl"><div class="row" style="justify-content:space-between"><h3 style="margin:0">학생별 한마디 · 다시 풀기</h3><span class="badge">한마디 ${nFb}/${recs.length}명</span></div>
    <p class="sub" style="margin:6px 0 10px">한마디는 학생 결과 화면의 '선생님 한마디'에 보이며, 그 반에 정답·해설을 공개한 뒤에 열립니다. 재도전은 '다시 풀어 맞힌 수 / 다시 푼 문항 수'입니다.</p>
    ${frTblFilter(recs)}
-   <div class="tbl-wrap"><table class="fb-tbl"><thead><tr><th>학생</th><th class="n">점수</th><th class="n">틀린 수</th><th>재도전</th><th>한마디</th><th></th></tr></thead><tbody>${frTblRows(recs).shown.map(r=>{
+   <div class="tbl-wrap"><table class="fb-tbl"><thead><tr><th>학생</th><th class="n">점수</th><th class="n">틀린 수</th><th>재도전</th><th>한마디</th><th><span class="sr">할 일</span></th></tr></thead><tbody>${frTblRows(recs).shown.map(r=>{
      const sid=frSid(r);const g=grade(t,key,r);const tg=frTargets(key,r.a);const rr=FR.rt[t.id+'|'+sid];const o=rr?frRetrySplit(key,rr.answers):null;const fb=FR.fb[t.id+'|'+sid];const dr=FR.draft[t.id+'|'+sid];
      const rt=!tg.length?'<span class="muted">–</span>':!rr?'<span class="muted">아직</span>':`<b class="num">${o.fixed.length}/${o.targets.length}</b> 맞힘${o.blank.length?` <span class="muted">· ${o.blank.length} 비움</span>`:''}`;
      const open=FR.open===sid;

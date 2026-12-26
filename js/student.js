@@ -1,6 +1,6 @@
 "use strict";
 /* 근본국어 학생 화면: 학번 + 비밀번호로 로그인(처음 비밀번호는 학번, 첫 로그인 때 새로 정함) → 답안 제출, 내 결과, 누적 기록 */
-const sb=window.supabase.createClient(window.GB_CONFIG.url,window.GB_CONFIG.key,{auth:{persistSession:false}});
+const sb=window.supabase.createClient(window.GB_CONFIG.url,window.GB_CONFIG.key,{auth:{persistSession:false},global:{fetch:fetchLimited}});
 const T={token:null,me:null,who:null,mustChange:false,view:'home',cur:null,draft:{},results:null,confirm:false,busy:false,msg:'',pwMsg:'',notice:'',netErr:false,resErr:false,sendErr:''};
 const CLOSED_NOTICE='응시가 닫혀 마지막 답안은 저장되지 않았습니다. 선생님께 말씀드리세요.';
 const TOKEN_KEY='gb-student-token';
@@ -156,7 +156,7 @@ window.addEventListener('popstate',()=>{
   if(navBack){navBack=false;navSync();return}
   const st=history.state;if(!T.me)return;
   if(st&&st.gb){if(T.view==='home')openView(st.v,st.cur);return}// 앞으로 가기
-  if(T.view==='retry'){T.view='result';T.sendErr='';render()}else if(T.view!=='home')goHome();
+  if(T.view==='retry'){T.view='result';T.sendErr='';render()}else if(T.view!=='home')goHome().catch(err=>{if(!errHandled(err))console.error(err)});// 인터넷이 끊겨도 아는 목록은 이미 보인다
 });
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 function renderView(){
