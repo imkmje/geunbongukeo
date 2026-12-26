@@ -198,13 +198,14 @@ document.addEventListener('submit',async e=>{
   if(d.must_change){T.mustChange=true;render();return}
   await enterHome();
 });
+let pwSending=false;
 document.addEventListener('submit',async e=>{
-  if(e.target.id!=='stuPw')return;e.preventDefault();
+  if(e.target.id!=='stuPw')return;e.preventDefault();if(pwSending)return;// 두 번 눌러도 한 번만 보낸다
   const forced=T.mustChange;const nw=$('#pwNew').value,nw2=$('#pwNew2').value;const msg=$('#pwMsg');
   const sid=(T.me||T.who||{}).sid||'';
   const bad=pwProblem(nw,sid)||(nw!==nw2?'새 비밀번호 두 칸이 서로 다릅니다.':'');
   if(bad){T.pwMsg=bad;msg.textContent=bad;return}
-  msg.textContent='저장하는 중…';
+  msg.textContent='저장하는 중…';const btn=e.target.querySelector('button[type="submit"]');pwSending=true;if(btn)btn.disabled=true;
   try{
     const d=await rpc('student_change_password',forced?{p_token:T.token,p_new:nw}:{p_token:T.token,p_new:nw,p_old:$('#pwOld').value});
     // 처음 정하기인데 '지금 비밀번호가 다르다'는 답은, 앞서 보낸 것이 이미 저장됐는데 답만 못 받았다는 뜻이다(약한 와이파이). 가두지 않고 들여보낸다.
@@ -213,6 +214,7 @@ document.addEventListener('submit',async e=>{
     T.mustChange=false;T.pwMsg='';T.view='home';toast('새 비밀번호를 저장했습니다');
     await enterHome();
   }catch(err){if(!errHandled(err))msg.textContent=forced?'서버에 연결하지 못했습니다. 잠시 뒤 다시 눌러 주세요.':'서버의 답을 받지 못했습니다. 이미 바뀌었을 수도 있으니, 다시 눌러서 안 되면 새 비밀번호로 로그인해 보세요.'}
+  finally{pwSending=false;if(btn)btn.disabled=false}
 });
 document.addEventListener('change',e=>{if(e.target.dataset?.pwshow==null)return;e.target.closest('form').querySelectorAll('input[autocomplete$="password"]').forEach(x=>x.type=e.target.checked?'text':'password')});
 /* 로그인 직후·다시 열었을 때: 시험 목록을 읽어 들어간다. 인터넷 문제면 로그인은 그대로 두고 '다시 시도' 화면을 보인다. */
