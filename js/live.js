@@ -92,12 +92,14 @@ async function lvRefresh(){
   const L=LV();
   if(S.demo){L.at=Date.now();schedule();return}
   const tid=L.tid;if(!tid||L.busy||!S.session)return;
-  L.busy=true;
+  L.busy=true;const X=S.live;let again=false;// 읽는 사이 다른 시험을 고르거나 전체를 새로 읽었으면(X가 바뀜) 이 답은 옛것이라 다시 읽는다
   try{
     const rows=[];for(let from=0;;from+=1000){const r=await sb.from('submissions').select('test_id,student_id,answers,src,submitted_at').eq('test_id',tid).order('id').range(from,from+999);if(r.error)throw r.error;rows.push(...r.data);if(r.data.length<1000)break}
-    lvPatch(tid,rows);L.at=Date.now();L.err='';
-  }catch(e){console.error(e);L.err='확인하지 못했습니다. 인터넷 연결을 확인해 주세요.'}
+    if(S.live===X)lvPatch(tid,rows);
+    again=S.live!==X||L.tid!==tid;if(!again){L.at=Date.now();L.err=''}
+  }catch(e){console.error(e);if(L.tid!==tid)again=true;else L.err='확인하지 못했습니다. 인터넷 연결을 확인해 주세요.'}
   finally{L.busy=false}
+  if(again&&lvActive())return lvRefresh();
   if(S.tab==='live')schedule();
 }
 /* load()가 만드는 모양(S.live.manual)과 똑같이 그 시험 답안만 바꿔 끼운다 → 다른 탭도 같은 자료를 본다. */
@@ -119,9 +121,9 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const L=LV();const v=b.dataset.v;
   switch(b.dataset.act){
     case 'tab':if(v==='live')setTimeout(()=>{if(S.tab==='live'&&!S.demo)lvRefresh()},0);else if(L.proj)L.proj=false;break;
-    case 'lv-test':L.tid=v;L.at=0;render();lvRefresh();break;
+    case 'lv-test':if(L.tid!==v)L.err='';L.tid=v;L.at=0;render();lvRefresh();break;
     case 'lv-refresh':lvRefresh();if(!S.demo)render();break;
-    case 'lv-proj':{const t=lvTest();if(t&&lvClasses().some(c=>!isHiddenCls(c)&&isOpen(t,c))){toast('응시를 닫은 뒤에 해설 화면을 열 수 있습니다');break}L.proj=true;render();break}
+    case 'lv-proj':{const t=lvTest();if(t&&lvClasses().some(c=>!isHiddenCls(c)&&isOpen(t,c))){toast('응시를 닫은 뒤에 해설 화면을 열 수 있습니다');break}L.proj=true;L.showKey=false;render();break}// 열 때마다 정답은 가린 채로(앞 시험·앞 반에서 보이게 둔 것이 이어지지 않게)
     case 'lv-proj-off':L.proj=false;if(document.fullscreenElement)document.exitFullscreen?.();render();break;
     case 'lv-sort':L.sort=v;render();break;
     case 'lv-key':L.showKey=!L.showKey;renderKeep();break;
