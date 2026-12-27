@@ -76,11 +76,13 @@ async function regSave(){
     }catch(err){console.error(err);badN.push(e.n);bad.push(`${e.n}차시(${errKo(err)})`)}
   }
   R.busy=false;
-  try{await load();for(const id of Object.keys(was))await relIfRescored(id,was[id])}catch(err){console.error(err)}
-  if(!bad.length){S.reg=null;render();toast(`${ok.length}개 시험을 저장했습니다`)}
+  const notes=[];// 공개한 반의 평균·다시 푼 학생 안내: 아래 저장 안내에 덮이지 않게 모아서 함께 띄운다
+  try{await load();for(const id of Object.keys(was)){const m=await relIfRescored(id,was[id],true);if(m)notes.push(`${sessionLabel(D().tests[id].title,20)}: ${m}`)}}catch(err){console.error(err)}
+  const more=notes.map(x=>'. '+x).join('');
+  if(!bad.length){S.reg=null;render();toast(`${ok.length}개 시험을 저장했습니다`+more)}
   else{// 저장된 차시는 건너뛰고, 못 한 차시만 남긴다(시험은 생겼는데 정답만 못 넣었으면 덮어쓰기)
     for(const n of ok)R.choice[n]='skip';regRebuild();for(const n of badN)R.choice[n]=R.entries.find(e=>e.n===n)?.existing?'over':'new';
-    render();toast(`${ok.length}개 저장, 저장하지 못함: ${bad.join(', ')}. 다시 저장을 누르면 못 한 차시만 저장합니다`)}
+    render();toast(`${ok.length}개 저장, 저장하지 못함: ${bad.join(', ')}. 다시 저장을 누르면 못 한 차시만 저장합니다`+more)}
 }
 
 /* ---------- 동작 ---------- */

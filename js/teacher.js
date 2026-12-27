@@ -717,14 +717,18 @@ async function saveEdit(){
 /* 채점에 쓰이는 것(정답·배점)만 모은 글. 결과를 공개한 뒤 정답을 고치면 학생 점수는 바로 바뀌지만 반 평균·문항 정답률은
    공개할 때 저장한 값이라, 고친 정답으로 다시 계산해 둔다(relIfRescored). */
 const scoreSig=id=>{const t=id&&D().tests[id];return t?keyOf(id).join('')+'|'+t.items.map(x=>x.pts||2).join(''):null};
-async function relIfRescored(id,was){
-  const t=D().tests[id];if(was==null||!t||S.demo||scoreSig(id)===was)return;
-  const cs=allClasses().filter(c=>isRel(t,c));if(!cs.length)return;
+/* quiet: 안내를 띄우지 않고 글로 돌려준다(파일 등록은 여러 시험의 안내를 한 번에 모아 띄운다) */
+async function relIfRescored(id,was,quiet){
+  const t=D().tests[id];if(was==null||!t||S.demo||scoreSig(id)===was)return '';
+  const cs=allClasses().filter(c=>isRel(t,c));if(!cs.length)return '';
   // 이미 다시 푼 학생은 새로 틀린 문항을 다시 풀 수 없다(다시 풀기는 한 번): 선생님이 설명할 수 있게 몇 명·몇 번인지 알린다
   let nw=0;const nos=new Set();if(was.split('|')[0]!==keyOf(id).join(''))for(const c of cs)if(!frKeyRel(id,c))for(const r of recordsFor(id,c)){const x=frNewWrong(id,keyOf(id),r);if(x.length){nw++;x.forEach(i=>nos.add(i))}}
   const late=nw?`. 이미 다시 푼 ${nw}명은 새로 틀린 문항(${noRange([...nos].sort((a,b)=>a-b).map(i=>t.items[i].no))})을 다시 풀 수 없으니 수업에서 설명해 주세요`:'';
-  const ok=await api(()=>saveRelStats(id,cs),`저장했습니다. 정답·배점이 바뀌어 이미 공개한 반(${cs.join(', ')})의 반 평균도 다시 계산했습니다${late}`);
-  if(!ok&&S.session){render();toast("시험은 저장했습니다. 반 평균은 다시 계산하지 못했으니, 인터넷 연결을 확인하고 반 분석에서 '반 평균 다시 계산'을 눌러 주세요")}
+  const msg=`정답·배점이 바뀌어 이미 공개한 반(${cs.join(', ')})의 반 평균도 다시 계산했습니다${late}`;
+  const ok=await api(()=>saveRelStats(id,cs),quiet?undefined:'저장했습니다. '+msg);if(ok)return msg;
+  const no="반 평균은 다시 계산하지 못했으니, 인터넷 연결을 확인하고 반 분석에서 '반 평균 다시 계산'을 눌러 주세요";
+  if(!quiet&&S.session){render();toast('시험은 저장했습니다. '+no)}
+  return no;
 }
 /* 저장하지 않은 글(시험 편집, 종이 답안, 선생님 한마디)이 있을 때 창을 닫거나 새로고침하면 브라우저가 먼저 묻는다 */
 window.addEventListener('beforeunload',e=>{if(S.demo)return;if(editDirty()||S.importText.trim()||Object.keys(FR.draft).some(fbDirty)){e.preventDefault();e.returnValue=''}});
@@ -779,10 +783,11 @@ async function saveRelStats(tid,cs){
 async function impReleasedAsk(rows){
   const hit={};const cName={};for(const [n,id] of Object.entries(S.idx.classByName))cName[id]=n;
   for(const r of rows){const t=D().tests[r.test_id];const c=cName[S.idx.studentById[r.student_id]?.class_id];if(!t||!c||!isRel(t,c))continue;
-    const k=r.test_id+'|'+c;(hit[k]=hit[k]||{tid:r.test_id,c,n:0,kr:typeof frKeyRel==='function'&&frKeyRel(r.test_id,c)}).n++}
+    const k=r.test_id+'|'+c;const h=hit[k]=hit[k]||{tid:r.test_id,c,n:0,re:0,kr:frKeyRel(r.test_id,c)};h.n++;if(!h.kr&&FR.rt[r.test_id+'|'+S.idx.studentById[r.student_id].sid])h.re++}
   const L=Object.values(hit);if(!L.length)return [];
   const who=L.map(x=>`${x.c} ${x.n}명`).join(', ');const kr=L.some(x=>x.kr);
-  const a=await ask({title:'결과를 공개한 반의 답안',msg:`이 반은 이미 결과가 공개되어 있어 저장하면 학생에게 바로 점수가 보입니다. ${L.every(x=>x.kr)?'정답·해설까지 공개한 반이라 정답·해설도 바로 보이고, 다시 풀기는 할 수 없습니다.':'틀린 문항 다시 풀기도 열립니다.'+(kr?' 정답·해설까지 공개한 반은 다시 풀기 대신 정답·해설이 바로 보입니다.':'')} 저장 후 공개 자료도 갱신할까요? (${who})`,ok:'저장하고 공개 자료 갱신',alt:'저장만'});
+  const re=L.reduce((a,x)=>a+x.re,0),can=L.reduce((a,x)=>a+(x.kr?0:x.n-x.re),0);// re=이미 다시 푼 학생(다시 풀기는 한 번이라 또 열리지 않는다)
+  const a=await ask({title:'결과를 공개한 반의 답안',msg:`이 반은 이미 결과가 공개되어 있어 저장하면 학생에게 바로 점수가 보입니다. ${L.every(x=>x.kr)?'정답·해설까지 공개한 반이라 정답·해설도 바로 보이고, 다시 풀기는 할 수 없습니다.':(can?'틀린 문항 다시 풀기도 열립니다.'+(re?` 이미 다시 푼 ${re}명은 또 풀 수 없습니다.`:''):'이미 다시 푼 학생이라 다시 풀기는 또 열리지 않습니다.')+(kr?' 정답·해설까지 공개한 반은 다시 풀기 대신 정답·해설이 바로 보입니다.':'')} 저장 후 공개 자료도 갱신할까요? (${who})`,ok:'저장하고 공개 자료 갱신',alt:'저장만'});
   if(!a)return null;if(a==='alt')return [];
   const by={};for(const x of L)(by[x.tid]=by[x.tid]||[]).push(x.c);return Object.entries(by);
 }
