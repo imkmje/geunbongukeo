@@ -5,7 +5,8 @@ const T={token:null,me:null,who:null,mustChange:false,view:'home',cur:null,draft
 /* 앞서 보낸 답안의 답을 못 받은 채(약한 와이파이) 응시가 닫힘: 서버에는 들어갔을 수 있으므로 '저장되지 않았다'고 단정하지 않는다 */
 const CLOSED_UNSURE='응시가 닫혔습니다. 앞서 보낸 답안이 저장되었는지 이 화면에서는 알 수 없습니다. 냈는지 선생님께 확인해 주세요.';
 const lostSend={};// 답을 못 받은 제출이 있던 시험
-const CLOSED_NOTICE='응시가 닫혀 마지막 답안은 저장되지 않았습니다. 선생님께 말씀드리세요.';
+const CLOSED_NOTICE='응시가 닫혀 답안이 제출되지 않았습니다. 고른 답은 이 기기에 남아 있으니 선생님께 말씀드리세요.';
+const CLOSED_EDIT='응시가 닫혀 고친 답안은 저장되지 않았습니다. 먼저 낸 답안은 그대로 있습니다. 꼭 고쳐야 하면 선생님께 말씀드리세요.';
 const TOKEN_KEY='gb-student-token';
 
 function saveToken(tok,who){
@@ -296,7 +297,7 @@ async function submit(){
   if(T.busy)return;
   // 답을 기다리는 사이에 다른 시험을 열거나 로그아웃할 수 있으므로, 어느 학생의 어느 시험을 내는지 먼저 적어 둔다
   const tid=T.cur,k=dkey(tid),sid=T.me.sid,dr=T.draft[k];const here=()=>T.view==='take'&&T.cur===tid,same=()=>T.me?.sid===sid;
-  const name=sessionLabel((T.me.tests||[]).find(x=>x.id===tid)?.title||'',20);
+  const mine=(T.me.tests||[]).find(x=>x.id===tid),name=sessionLabel(mine?.title||'',20),had=!!mine?.submitted_at;// had: 이미 한 번 낸 답안을 고치는 중
   T.busy=true;T.sending=tid;T.confirm=false;T.sendErr='';render();
   try{const d=await rpc('student_submit',{p_token:T.token,p_test:tid,p_answers:dr.a});
     if(d.ok){delete lostSend[k];delete T.draft[k];saveDraft(k);if(!same())return;
@@ -305,7 +306,7 @@ async function submit(){
     else if(!same())return;
     else if(d.error==='closed'){
       // 쓰는 사이에 응시가 닫힘: 목록으로 돌아가 닫을 때까지 남는 안내를 띄운다. 임시 답안은 지우지 않는다(선생님이 다시 열면 이어서 낼 수 있게).
-      T.noticeOf=tid;T.notice=(here()?'':name+': ')+(lostSend[k]?CLOSED_UNSURE:CLOSED_NOTICE);if(here()){T.view='home';T.confirm=false}
+      T.noticeOf=tid;T.notice=(here()?'':name+': ')+(lostSend[k]?CLOSED_UNSURE:had?CLOSED_EDIT:CLOSED_NOTICE);if(here()){T.view='home';T.confirm=false}
       try{await refreshHome()}catch(err){if(!errHandled(err))console.error(err)}
       if(T.view==='home')window.scrollTo(0,0);
     }
