@@ -37,7 +37,7 @@ test('시험 × 반 CSV: 정답 줄, 미제출 학생, 문항별 답·정답 여
   assert.equal(rows[0][7],'1번 답');assert.equal(rows[0][11],'1번 정답 여부');assert.equal(rows[0].length,7+8);
   assert.deepEqual(rows[1].slice(7,11),[3,1,5,2],'정답 줄');
   assert.deepEqual(rows[2].slice(0,4),['10101','김예시','가반','학생 직접'],'학번 순서');
-  assert.deepEqual(rows[2].slice(5),[5,9,3,1,1,'','O','O','X','X'],'점수·만점·답(무응답은 빈 칸)·정답 여부');
+  assert.deepEqual(rows[2].slice(5),[5,9,3,1,1,'비움','O','O','X','X'],'점수·만점·답(무응답은 비움)·정답 여부');
   assert.deepEqual(rows[3].slice(0,7),['10102','이예시','가반','미제출','','',9]);
   const csv=T.toCsv(rows);assert.ok(!/code_hash|token/.test(csv));
 });
@@ -55,7 +55,7 @@ test('반 누적 CSV: 학생 × 회차 점수, 응시 횟수, 100점 환산 평�
 test('반 전체 답안 표(익명화 전 기록)',()=>{
   const tA={id:'a',title:'1차시',items,key},tB={id:'b',title:'2차시',items:items.slice(0,2),key:['3','1']};
   const rows=T.classAnswerRows([tA,tB],[{sid:'10101',name:'김예시'}],{a:{'10101':{a:'3110',src:'teacher'}},b:{'10101':{a:'31'}}});
-  assert.equal(rows.length,3);assert.equal(rows[0].length,8+4);
+  assert.equal(rows.length,3);assert.equal(rows[0].length,8+4);assert.equal(rows[0][8],'1번째 문항 답');
   assert.deepEqual(rows[1].slice(0,8),['10101','김예시','1차시','교사 입력','',5,9,'3 4']);
   assert.deepEqual(rows[2].slice(8),[3,1,'',''],'짧은 시험은 남는 칸을 비운다');
 });

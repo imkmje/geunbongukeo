@@ -60,7 +60,7 @@ function viewData(){
   if(X.tcls&&!cl.includes(X.tcls))X.tcls='';if(!X.ccls||!cl.includes(X.ccls))X.ccls=cl[0]||'';
   const clsOpt=(sel,all)=>(all?`<option value="" ${sel?'':'selected'}>모든 반</option>`:'')+cl.map(c=>`<option value="${esc(c)}" ${c===sel?'selected':''}>${esc(c)}${isHiddenCls(c)?' (숨김)':''}</option>`).join('');
   let h=`<div class="stack"><div class="card"><h2>자료 내보내기</h2><p class="sub">엑셀에서 바로 열리는 CSV 파일로 내려받습니다. 학생 비밀번호와 로그인 정보는 어떤 파일에도 들어가지 않습니다. 숨긴 반도 고를 수 있습니다.</p></div>
-  <div class="grid2"><div class="card"><h3>시험별 성적</h3><p class="sub" style="margin-bottom:10px">한 시험의 학생별 점수와 문항별 답·정답 여부(O/X)입니다. 아직 안 낸 학생도 '미제출'로 들어갑니다.</p>
+  <div class="grid2"><div class="card"><h3>시험별 성적</h3><p class="sub" style="margin-bottom:10px">한 시험의 학생별 점수와 문항별 답·정답 여부(O/X)입니다. 답하지 않은 문항은 '비움', 아직 안 낸 학생은 '미제출'로 들어갑니다.</p>
     ${ts.length?`<div class="row" style="align-items:flex-end"><label class="f" style="flex:2;min-width:180px">시험<select id="dxTest">${ts.map(t=>`<option value="${t.id}" ${t.id===X.tid?'selected':''}>${esc(t.title)}</option>`).join('')}</select></label><label class="f" style="flex:1;min-width:120px">반<select id="dxTCls">${clsOpt(X.tcls,true)}</select></label><button class="btn primary" data-act="dx-test">CSV 내려받기</button></div>`:'<p class="muted">아직 시험이 없습니다.</p>'}</div>
    <div class="card"><h3>반 누적 점수</h3><p class="sub" style="margin-bottom:10px">한 반 학생 × 회차 점수표입니다. 맨 끝에 응시 횟수와 평균(100점 환산), 맨 아래에 회차별 반 평균이 붙습니다.</p>
     ${cl.length?`<div class="row" style="align-items:flex-end"><label class="f" style="flex:1;min-width:140px">반<select id="dxCCls">${clsOpt(X.ccls,false)}</select></label><button class="btn primary" data-act="dx-cum">CSV 내려받기</button></div>`:'<p class="muted">아직 반이 없습니다.</p>'}</div></div>

@@ -25,6 +25,7 @@ const CSV_BOM='﻿';// 엑셀이 한글을 UTF-8로 읽게 하는 표시
 function safeFileName(s){return String(s||'').replace(/[\\/:*?"<>|\u0000-\u001f]+/g,' ').replace(/\s+/g,' ').trim().slice(0,80)||'자료'}
 
 const ansCell=d=>d&&d!=='0'?+d:'';
+const pickCell=d=>ansCell(d)||'비움';// 학생 답: 비운 문항은 빈칸이 아니라 '비움'(화면과 같은 말)
 const fmtAt=ms=>{if(!ms)return '';const d=new Date(ms);const p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`};
 const SRC_LABEL={student:'학생 직접',teacher:'교사 입력'};
 
@@ -40,7 +41,7 @@ function testCsvRows(test,key,students,subs){
     if(!r){rows.push([s.sid,s.name,s.cls||'','미제출','','',tlGrade(items,key,'','').max,...items.map(()=>''),...items.map(()=>'')]);continue}
     const g=tlGrade(items,key,r.a,r.el);
     rows.push([s.sid,s.name,s.cls||'',SRC_LABEL[r.src]||'제출',fmtAt(r.at),g.score,g.max,
-      ...items.map((_,i)=>i in g.res?ansCell(r.a[i]):''),
+      ...items.map((_,i)=>i in g.res?pickCell(r.a[i]):''),
       ...items.map((_,i)=>i in g.res?(g.res[i]?'O':'X'):'')]);
   }
   rows.splice(1,0,keyRow);
@@ -65,11 +66,11 @@ function classCumRows(tests,students,subsByTest){
 /* (다) 한 반의 모든 답안을 한 표로(익명화 전에 받아 두는 기록): 학생 × 회차마다 한 줄, 문항 칸은 가장 긴 시험에 맞춘다. */
 function classAnswerRows(tests,students,subsByTest){
   const width=Math.max(0,...tests.map(t=>t.items.length));
-  const rows=[['학번','이름','시험','제출','제출 시각','점수','만점','틀린 문항',...Array.from({length:width},(_,i)=>`${i+1}째 문항 답`)]];
+  const rows=[['학번','이름','시험','제출','제출 시각','점수','만점','틀린 문항',...Array.from({length:width},(_,i)=>`${i+1}번째 문항 답`)]];
   for(const s of [...students].sort((a,b)=>a.sid.localeCompare(b.sid)))for(const t of tests){
     const r=subsByTest[t.id]?.[s.sid];if(!r)continue;const g=tlGrade(t.items,t.key,r.a,r.el);
     const wrong=Object.keys(g.res).filter(i=>!g.res[i]).map(i=>t.items[i].no).join(' ');
-    rows.push([s.sid,s.name,t.title,SRC_LABEL[r.src]||'제출',fmtAt(r.at),g.score,g.max,wrong,...Array.from({length:width},(_,i)=>i<t.items.length&&i in g.res?ansCell(r.a[i]):'')]);
+    rows.push([s.sid,s.name,t.title,SRC_LABEL[r.src]||'제출',fmtAt(r.at),g.score,g.max,wrong,...Array.from({length:width},(_,i)=>i<t.items.length&&i in g.res?pickCell(r.a[i]):'')]);
   }
   return rows;
 }
