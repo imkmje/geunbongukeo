@@ -13,7 +13,7 @@ function mgStudents(){
 const BADGE={must:['warn','아직 학번 그대로'],own:['good','직접 정함'],locked:['bad','잠김']};
 const badge=k=>`<span class="badge ${BADGE[k][0]}">${BADGE[k][1]}</span>`;
 const hhmm=ms=>new Date(ms).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false});
-const pwBadges=s=>(s.must?badge('must'):badge('own'))+(s.locked?' '+badge('locked')+(s.until?` <span class="sub">잠금 해제 예정 ${esc(hhmm(s.until))}</span>`:''):'');
+const pwBadges=s=>isAnon(s)?'<span class="badge">지워짐</span>':(s.must?badge('must'):badge('own'))+(s.locked?' '+badge('locked')+(s.until?` <span class="sub">잠금 해제 예정 ${esc(hhmm(s.until))}</span>`:''):'');
 /* 잠긴 학생: 비밀번호는 그대로 두고 잠금만 푼다(서버 teacher_unlock_student). 함수가 아직 없으면(SQL 실행 전) 안내만 한다. */
 async function unlockStu(uid){
   if(S.demo){toast('예시 데이터에서는 바꾸지 않습니다');return}
@@ -84,7 +84,7 @@ function viewClasses(){
 
 function viewOneClass(c,list){
   const M=MG();const hid=isHiddenCls(c);if(hid&&['paste','add'].includes(M.panel))M.panel=null;
-  const n={all:list.length,must:list.filter(s=>s.must).length,own:list.filter(s=>!s.must).length,locked:list.filter(s=>s.locked).length};
+  const n={all:list.length,must:list.filter(s=>s.must&&!isAnon(s)).length,own:list.filter(s=>!s.must).length,anon:list.filter(isAnon).length,locked:list.filter(s=>s.locked).length};
   if(n[M.f]===undefined)M.f='all';
   const tile=(k,label,tone)=>`<button class="mg-tile ${tone}" aria-pressed="${M.f===k}" data-act="mg-f" data-v="${k}"><span class="k">${label}</span><span class="v">${n[k]}<small>명</small></span></button>`;
   let h=`<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">${esc(c)}</h2>
@@ -95,19 +95,19 @@ function viewOneClass(c,list){
     ${n.locked&&!hid||M.unlockBusy||M.unlockMsg?`<div class="mg-unlock" role="status">${M.unlockBusy?`<span id="mgUnlockProg" class="sub"><b>잠금 푸는 중 ${M.unlockBusy.done}/${M.unlockBusy.total}명…</b></span>`
       :M.unlockAsk?`<span class="confirm" role="alert">잠긴 학생 ${n.locked}명의 잠금을 풉니다. 비밀번호는 그대로입니다. <span class="row" style="gap:6px"><button class="btn small primary" data-act="mg-unlock-all-yes">모두 풀기</button><button class="btn small" data-act="mg-unlock-all-no">취소</button></span></span>`
       :`${n.locked&&!hid?`<button class="btn small primary" data-act="mg-unlock-all">이 반 잠금 모두 풀기 (${n.locked}명)</button>`:''}${M.unlockMsg?` <span class="sub">${esc(M.unlockMsg)}</span>`:''}`}</div>`:''}
-    <p class="sub" style="margin-top:8px">학생은 학번과 비밀번호로 로그인합니다. 처음 비밀번호는 <b>학번</b>이고, 처음 로그인하면 새 비밀번호를 정해야 시험을 볼 수 있습니다. 칸을 누르면 그 상태의 학생만 보입니다.</p>
+    ${n.anon?`<p class="note" style="margin-top:10px"><span class="badge good">정리됨</span> 개인정보를 정리한 학생 ${n.anon}명은 이름·학번이 번호로 바뀌고 비밀번호가 지워져 로그인할 수 없습니다. 답안 기록만 남아 있습니다.</p>`:''}${n.all&&n.anon===n.all?'':`<p class="sub" style="margin-top:8px">학생은 학번과 비밀번호로 로그인합니다. 처음 비밀번호는 <b>학번</b>이고, 처음 로그인하면 새 비밀번호를 정해야 시험을 볼 수 있습니다. 칸을 누르면 그 상태의 학생만 보입니다.</p>`}
     ${hid?'':`<div class="row" style="margin-top:12px"><button class="btn primary" data-act="mg-panel" data-v="paste" aria-expanded="${M.panel==='paste'}">명단 붙여넣기</button><button class="btn" data-act="mg-panel" data-v="add" aria-expanded="${M.panel==='add'}">학생 한 명 추가</button></div>`}
     ${M.panel==='paste'?pastePanel(c):''}${M.panel==='add'?addPanel():''}
   </div>`;
   if(!list.length)return h+(hid?`<div class="card empty"><h3>${esc(c)}에 학생이 없습니다</h3></div>`:`<div class="card empty"><h3>${esc(c)}에 아직 학생이 없습니다</h3><p><b>명단 붙여넣기</b>로 수강생 표를 통째로 붙여넣거나, <b>학생 한 명 추가</b>를 누르세요.</p></div>`);
-  const shown=list.filter(s=>M.f==='all'||(M.f==='must'&&s.must)||(M.f==='own'&&!s.must)||(M.f==='locked'&&s.locked));
+  const shown=list.filter(s=>M.f==='all'||(M.f==='must'&&s.must&&!isAnon(s))||(M.f==='own'&&!s.must)||(M.f==='locked'&&s.locked));
   const others=liveClasses().filter(x=>x!==c);
-  return h+studentTable(shown,list.length,s=>`${s.locked&&!hid?`<button class="btn small primary" data-act="mg-unlock" data-v="${esc(s.uid)}">잠금만 풀기</button>`:''}${hid?'':`<button class="btn small" data-act="mg-reset" data-v="${esc(s.uid)}">비밀번호 초기화</button>`}${others.length?`<select class="mg-move" data-uid="${esc(s.uid)}" aria-label="${esc(who(s))} 다른 반으로 옮기기"><option value="">다른 반으로…</option>${others.map(o=>`<option>${esc(o)}</option>`).join('')}</select>`:''}${hid?'':`<button class="btn small ghost danger" data-act="mg-out" data-v="${esc(s.uid)}">반에서 빼기</button>`}`);
+  return h+studentTable(shown,list.length,s=>`${s.locked&&!hid?`<button class="btn small primary" data-act="mg-unlock" data-v="${esc(s.uid)}">잠금만 풀기</button>`:''}${hid||isAnon(s)?'':`<button class="btn small" data-act="mg-reset" data-v="${esc(s.uid)}">비밀번호 초기화</button>`}${others.length?`<select class="mg-move" data-uid="${esc(s.uid)}" aria-label="${esc(who(s))} 다른 반으로 옮기기"><option value="">다른 반으로…</option>${others.map(o=>`<option>${esc(o)}</option>`).join('')}</select>`:''}${hid?'':`<button class="btn small ghost danger" data-act="mg-out" data-v="${esc(s.uid)}">반에서 빼기</button>`}`);
 }
 
 function viewNone(list){
   return `<div class="card"><h2 style="margin:0 0 4px">반 없음</h2><p class="sub">반이 지워졌거나 반에서 뺀 학생입니다. 답안 기록은 남아 있지만, 반에 넣기 전에는 시험을 볼 수 없습니다.</p></div>`+
-    studentTable(list,list.length,s=>`${liveClasses().length?`<select class="mg-move" data-uid="${esc(s.uid)}" aria-label="${esc(who(s))} 반에 넣기"><option value="">반에 넣기…</option>${liveClasses().map(o=>`<option>${esc(o)}</option>`).join('')}</select>`:''}<button class="btn small" data-act="mg-reset" data-v="${esc(s.uid)}">비밀번호 초기화</button>`);
+    studentTable(list,list.length,s=>`${liveClasses().length?`<select class="mg-move" data-uid="${esc(s.uid)}" aria-label="${esc(who(s))} 반에 넣기"><option value="">반에 넣기…</option>${liveClasses().map(o=>`<option>${esc(o)}</option>`).join('')}</select>`:''}${isAnon(s)?'':`<button class="btn small" data-act="mg-reset" data-v="${esc(s.uid)}">비밀번호 초기화</button>`}`);
 }
 
 function studentTable(rows,total,actions){
@@ -197,7 +197,9 @@ document.addEventListener('click',async e=>{
      const n=mgStudents().filter(s=>s.cls===c).length;
       if(await ask({title:'반 숨기기',msg:`숨기면 '${c}' 학생 ${n}명은 더 이상 로그인할 수 없습니다.${on.length?` 지금 응시 중인 ${on.join('·')} 답안도 더 낼 수 없습니다.`:''} 답안과 결과 기록은 그대로 남고, 언제든 다시 보이게 할 수 있습니다.`,ok:'반 숨기기',danger:true}))
         await setHidden(c,true);break}
-    case 'mg-unhide':{const c=M.cls;if(await ask({title:'다시 보이기',msg:`'${c}' 반을 다시 보이게 합니다. 이 반 학생은 다시 로그인할 수 있습니다.`,ok:'다시 보이기'}))await setHidden(c,false);break}
+    case 'mg-unhide':{const c=M.cls,l=mgStudents().filter(s=>s.cls===c),an=l.filter(isAnon).length;const on=testList().filter(t=>isOpen(t,c)).map(t=>sessionLabel(t.title));// 숨길 때 열려 있던 응시는 다시 열린다
+      const can=l.length&&an===l.length?'개인정보를 정리한 반이라 학생은 여전히 로그인할 수 없습니다.':'이 반 학생은 다시 로그인할 수 있습니다.'+(an?` 개인정보를 정리한 ${an}명은 로그인할 수 없습니다.`:'')+(on.length?` 숨기기 전에 열어 둔 ${on.join(', ')} 응시도 다시 열립니다. 볼 필요가 없으면 응시를 닫으세요.`:'');
+      if(await ask({title:'다시 보이기',msg:`'${c}' 반을 다시 보이게 합니다. ${can}`,ok:'다시 보이기'}))await setHidden(c,false);break}
     case 'mg-del-cls':{const c=M.cls;const n=mgStudents().filter(s=>s.cls===c).length;
       if(await ask({title:'반 삭제',msg:`'${c}' 반을 지웁니다. ${n?`학생 ${n}명은 '반 없음'으로 옮겨지고 `:''}답안 기록은 남지만, 이 반의 시험 응시·결과 공개 설정은 사라집니다.`,ok:'반 삭제',danger:true})){
         const ok=await api(async()=>chk(await sb.from('classes').delete().eq('id',clsId(c))),`'${c}' 반을 지웠습니다`,()=>!allClasses().includes(c));if(ok){if(M.cls===c)M.cls='';render()}}break}
