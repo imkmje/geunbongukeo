@@ -17,7 +17,7 @@ function saveToken(tok,who){
 window.addEventListener('storage',e=>{
   if(e.key!==TOKEN_KEY||!T.token)return;const v=lsGet(TOKEN_KEY,null);
   if(v&&v.tok&&v.who?.sid===(T.me||T.who||{}).sid)return;
-  signOut('다른 창에서 로그아웃했습니다. 다시 로그인해 주세요.');render();
+  signOut(v&&v.tok?'다른 창에서 다른 학생이 로그인해 이 창은 로그아웃했습니다.':'다른 창에서 로그아웃했습니다. 다시 로그인해 주세요.');render();
 });
 function loadToken(){const v=lsGet(TOKEN_KEY,null);if(!(v&&v.exp>Date.now()))return null;T.who=v.who||null;return v.tok}
 // 임시 답안은 학번별로 따로 둔다(같은 기기를 여러 학생이 쓰는 경우 남의 마킹이 보이지 않게).
