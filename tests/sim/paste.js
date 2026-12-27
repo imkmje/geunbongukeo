@@ -78,5 +78,13 @@ const sql=q=>execFileSync('psql',['-h','127.0.0.1','-p','54329','-U','postgres',
   ok(g0===0&&sql(`select count(*) from submissions x join students s on s.id=x.student_id where test_id='${T2}' and sid in ('10110','10111')`)==='2','종이 답안: 확인한 뒤 글을 고치면 다시 확인해야 저장');
   await p.evaluate(id=>{startEdit(id);render()},T2);await p.fill('#exText','[1] 정답 ③\n새로 붙인 해설');await p.locator('[data-act=edit-save]').first().click();ok(/'해설' 칸에 적은 글이 아직/.test(await dlg()),'시험 편집: 적용하지 않은 글이 있으면 저장 전에 물음');await no();
   await p.click('[data-act=ex-apply]');await p.waitForTimeout(200);await p.locator('[data-act=edit-save]').first().click();await p.waitForTimeout(900);ok(!await p.locator('#gbDlg[open]').count()&&/새로 붙인 해설/.test(sql(`select ex->>0 from test_keys where test_id='${T2}'`)),'시험 편집: 적용했으면 묻지 않고 저장');
+  // 문항 틀을 새로 만들면 넣어 둔 정답·해설이 비워진다. 공개한 시험의 정답이 비면 저장 전에 묻는다
+  const C1=C('가상1반'),saved=()=>sql(`select answers from test_keys where test_id='${T2}'`),k2=saved();
+  sql(`insert into test_class(test_id,class_id,is_open,closed_once,released) values('${T2}','${C1}',false,true,true) on conflict(test_id,class_id) do update set is_open=false,released=true`);
+  await p.evaluate(async id=>{S.edit=null;await freshLoad();startEdit(id);render()},T2);const tpl=()=>p.click('[data-act=tpl][data-v=n]');await p.fill('#tplN',String(k2.length));
+  await tpl();const q1=await dlg();await no();ok(/정답.*해설.*비워집니다/.test(q1)&&await key()===k2,'문항 틀: 넣어 둔 정답·해설이 있으면 묻고, 취소하면 그대로');
+  await p.fill('#tplN',String(k2.length));await tpl();await dlg();await yes();ok(/^0+$/.test(await key()),'문항 틀: 확인하면 새로 만듦');
+  await p.locator('[data-act=edit-save]').first().click();ok(/정답이 비어 있습니다/.test(await dlg()),'공개한 시험: 정답이 비면 저장 전에 물음');await no();ok(saved()===k2,'공개한 시험: 취소하면 저장된 정답 그대로');
+  await p.evaluate(()=>{S.edit=null;render()});
   ok(!errs.length,'화면 오류 없음 '+errs.slice(0,3).join(' | '));console.log(`\n${pass} ok, ${fail} fail`);await br.close();process.exit(fail?1:0);
 })().catch(e=>{console.error(e);process.exit(2)});

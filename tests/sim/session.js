@@ -13,7 +13,7 @@ const sql=q=>execFileSync('psql',['-h','127.0.0.1','-p','54329','-U','postgres',
   // 문항 수: 답이 있는 시험이면 시험마다 묻고, 취소하면 저장하지 않는다
   const n=k=>+sql(`select jsonb_array_length(items) from tests where title ~ '국어 ${k}차시'`);
   for(const k of [1,2]){
-    await p.locator('.mt-row',{hasText:`국어 ${k}차시`}).locator('[data-act=edit]').click();await p.fill('#tplN','8');await p.click('[data-act=tpl][data-v=n]').catch(()=>{});await p.waitForTimeout(200);
+    await p.locator('.mt-row',{hasText:`국어 ${k}차시`}).locator('[data-act=edit]').click();await p.fill('#tplN','8');await p.click('[data-act=tpl][data-v=n]').catch(()=>{});await p.waitForTimeout(300);if(await p.locator('#gbDlg[open]').count())await p.click('#gbDlgOk');await p.waitForTimeout(200);
     await p.click('[data-act=edit-save]');await p.waitForTimeout(500);const asked=await p.locator('dialog[open]').count();
     ok(asked===1&&n(k)===10,`${k}차시: 문항 수가 바뀌면 저장 전에 물음 (물음 ${asked}, 저장된 문항 ${n(k)})`);
     if(asked)await p.locator('dialog[open] button[value=no]').click();

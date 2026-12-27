@@ -624,7 +624,9 @@ document.addEventListener('click',async e=>{
     case 'new-test':startEdit(null);render();break;
     case 'edit':b.disabled=true;if((await freshLoad())&&D().tests[v])startEdit(v);render();break;
     case 'edit-cancel':if(editDirty()&&!(await ask({title:'저장하지 않고 나가기',msg:'고친 내용이 아직 저장되지 않았습니다. 버리고 나갈까요?',ok:'버리고 나가기',danger:true})))break;S.edit=null;render();break;
-    case 'tpl':{const n=+($('#tplN')?.value||20);S.edit.items=newItems(v,Math.min(80,Math.max(1,n)));S.edit.key=Array(S.edit.items.length).fill('0');S.edit.nat=[];S.edit.ex=[];S.edit.tags=[];render();break}
+    case 'tpl':{const n=+($('#tplN')?.value||20),E=S.edit;const had=[[E.key.some(k=>k&&k!=='0'),'정답'],[E.nat.some(Boolean),'전국 자료'],[E.ex.some(Boolean),'해설'],[E.tags.some(Boolean),'오답 꼬리표']].filter(x=>x[0]).map(x=>x[1]);
+      if(had.length&&!await ask({title:'문항 틀 새로 만들기',msg:`문항을 새로 만들면 이 편집 화면에 넣어 둔 ${had.join('·')}과(와) 영역·유형이 모두 비워집니다. 저장하기 전에 '취소'로 편집을 닫으면 되돌릴 수 있습니다.`,ok:'비우고 새로 만들기',danger:true}))break;
+      if(S.edit!==E)break;S.edit.items=newItems(v,Math.min(80,Math.max(1,n)));S.edit.key=Array(S.edit.items.length).fill('0');S.edit.nat=[];S.edit.ex=[];S.edit.tags=[];render();break}
     case 'key':{const i=+b.dataset.i;S.edit.key[i]=S.edit.key[i]===v?'0':v;b.parentElement.querySelectorAll('.bub').forEach(x=>x.setAttribute('aria-pressed',S.edit.key[i]===x.dataset.v));break}
     case 'pts':{const i=+b.dataset.i;const it=S.edit.items[i];it.pts=it.pts===3?2:3;render();break}
     case 'bulk':{const E=S.edit;let n=0;const off=[];for(const g of ['','화작','언매']){const el=$('#bulk-'+(g||'c'));if(!el||!el.value.trim())continue;const F=fillKey(E.items,E.key,el.value,g);n+=F.n;if(F.got!==F.need)off.push(`${g?g+' ':''}읽은 정답 ${F.got}개, 문항 ${F.need}개`)}render();toast(n+'문항 정답을 채웠습니다'+(off.length?`. 개수가 다릅니다(${off.join(' · ')}). 빠지거나 더 적은 숫자가 없는지 확인해 주세요`:''));break}
@@ -703,6 +705,9 @@ async function saveEdit(){
   const ex=E.ex.some(Boolean)?items.map((_,i)=>E.ex[i]||null):null;
   const tags=E.tags.some(Boolean)?items.map((_,i)=>E.tags[i]||null):null;
   if(E.id&&recordsFor(E.id,'',true).length&&D().tests[E.id]?.items?.length!==items.length&&!await ask({title:'답안이 있는 시험의 문항 수',msg:`이미 ${recordsFor(E.id,'',true).length}명이 답을 낸 시험입니다. 문항을 ${D().tests[E.id].items.length}개에서 ${items.length}개로 바꾸면, 낸 답은 1번부터 차례대로 맞춥니다. 중간 문항을 빼면 그 뒤 답이 한 칸씩 밀려 채점됩니다. 저장할까요?`,ok:'문항 수 바꿔 저장',danger:true}))return;
+  // 공개한 시험의 정답이 비면 그 문항은 채점에서 빠지고, 학생에게는 틀린 문항이 없는 것처럼 보인다
+  const T0=E.id&&D().tests[E.id],relTo=T0?allClasses().filter(c=>isRel(T0,c)):[],k0=relTo.length?keyOf(E.id):[],gone=relTo.length?items.filter((_,i)=>(E.key[i]||'0')==='0'&&k0[i]&&k0[i]!=='0').map(x=>x.no):[];
+  if(gone.length&&!await ask({title:'공개한 시험의 정답이 비었습니다',msg:`이미 결과를 공개한 반(${relTo.join(', ')})이 있는데 ${noRange(gone)}의 정답이 비어 있습니다. 저장하면 이 문항은 맞게 답한 학생도 점수를 받지 못하고, 학생의 맞음·틀림 목록에서도 빠집니다. 그래도 저장할까요?`,ok:'비운 채로 저장',danger:true}))return;
   const was=scoreSig(E.id),sent=editSig(E);
   const mine=E.sent={top:canon([E.title.trim(),E.date||'',items]),key:canon([E.key.join(''),nat,ex,tags]),top0:topSig(id),key0:keySig(id)};
   const ok=await api(async()=>{
