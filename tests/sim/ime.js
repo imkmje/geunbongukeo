@@ -24,5 +24,6 @@ await go("S.tab='manage';S.importTest=A;S.importText=''");await p.locator('#impT
 const held=await p.locator('#subBox').textContent()==='옛것';await fix('모');await p.waitForTimeout(150);ok(held&&await p.locator('#subBox table').count()===1,'미룬 그리기는 글자가 끝나면 바로 함');
 q(`update test_class set is_open=true,released=false,stats=null where test_id='${Ts[0]}'`);await p.setViewportSize({width:390,height:740});await p.evaluate(async t=>{await freshLoad();S.tab='live';S.cf='';render();S.lv.tid=t;render()},Ts[0]);
 ok(await p.evaluate(()=>{const L=[...document.querySelectorAll('.lv-one')];return L.length===3&&L.every(e=>{const r=[...e.children].map(c=>c.getBoundingClientRect());return r[0].bottom>r[1].top&&r[1].bottom>r[0].top})}),'휴대폰 실시간 현황: 반 이름과 그 반의 응시 닫기 단추가 한 줄에 붙어 있음');
+ok(await p.evaluate(()=>tipMs('1차시')===2000&&tipMs('가'.repeat(85))>=8000&&tipMs('가'.repeat(900))===12000),'손가락 기기의 도움말은 글이 길수록 오래 보임');
 ok(!errs.length,'화면 오류 없음 '+errs.join(' / '));
 await b.close();console.log(`\n${n} ok, ${bad} fail`);process.exit(bad?1:0)})().catch(e=>{console.error(e);process.exit(1)});

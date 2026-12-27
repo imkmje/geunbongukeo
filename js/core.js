@@ -189,8 +189,9 @@ function distBar(it){
 }
 const tip=$('#tip');let tipT;
 /* 손가락으로 쓰는 기기에서는 치워 줄 마우스가 없으므로 도움말을 잠깐만 보이고 저절로 감춘다 */
+const tipMs=s=>Math.min(12000,Math.max(2000,1000+s.length*100));// 긴 설명은 다 읽을 때까지
 const tipTouch=()=>matchMedia('(hover:none)').matches;
-function showTip(e){clearTimeout(tipT);const el=e.target.closest?.('[data-tip]');if(!el){tip.hidden=true;return}if(tipTouch())tipT=setTimeout(()=>{tip.hidden=true},2000);tip.textContent=el.getAttribute('data-tip');tip.hidden=false;const r=el.getBoundingClientRect();const tx=Math.min(window.innerWidth-tip.offsetWidth-8,Math.max(8,(e.clientX??r.left+r.width/2)+12));const ty=Math.max(8,(e.clientY??r.top)-tip.offsetHeight-10);tip.style.left=tx+'px';tip.style.top=ty+'px'}
+function showTip(e){clearTimeout(tipT);const el=e.target.closest?.('[data-tip]');if(!el){tip.hidden=true;return}if(tipTouch())tipT=setTimeout(()=>{tip.hidden=true},tipMs(el.getAttribute('data-tip')));tip.textContent=el.getAttribute('data-tip');tip.hidden=false;const r=el.getBoundingClientRect();const tx=Math.min(window.innerWidth-tip.offsetWidth-8,Math.max(8,(e.clientX??r.left+r.width/2)+12));const ty=Math.max(8,(e.clientY??r.top)-tip.offsetHeight-10);tip.style.left=tx+'px';tip.style.top=ty+'px'}
 document.addEventListener('pointermove',showTip);document.addEventListener('focusin',showTip);document.addEventListener('pointerleave',()=>tip.hidden=true);
 
 
