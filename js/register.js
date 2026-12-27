@@ -17,7 +17,7 @@ function regRebuild(){
   R.other=P.other;R.dup=P.dup;
   R.entries=P.pairs.map(p=>{const e=sessionEntry(p.n,p.stat?R.files[p.stat]:null,p.ex?R.files[p.ex]:null);e.statName=p.stat;e.exName=p.ex;
     const ex=regExisting(e);e.existing=ex?{id:ex.id,title:ex.title,subs:recordsFor(ex.id,'',true).length,len:ex.items.length}:null;
-    if(e.existing&&e.existing.subs&&e.existing.len!==e.items.length)e.warn.push(`이미 낸 답안 ${e.existing.subs}개가 있는데 문항 수가 ${e.existing.len}→${e.items.length}로 바뀜`);
+    if(e.existing&&e.statName){const k=D().keys[ex.id]||{};overwriteEntry(e,{key:k.a||'',ex:k.ex,len:e.existing.len,subs:e.existing.subs})}
     if(!(p.n in R.choice))R.choice[p.n]=e.existing?'skip':'new';
     if(!e.existing&&R.choice[p.n]==='over')R.choice[p.n]='new';
     if(e.existing&&R.choice[p.n]==='new')R.choice[p.n]='skip';// 그사이 생긴 시험을 똑같이 하나 더 만들지 않게
@@ -43,9 +43,9 @@ function viewRegister(){
    ${R.other.length?`<p class="note" style="margin-top:8px">차시 파일 이름이 아니라 건너뛴 파일: ${esc(R.other.join(', '))}</p>`:''}
    ${R.dup.length?`<p class="note" style="margin-top:8px">같은 차시의 같은 종류 파일이 또 있어 건너뛴 파일: ${esc(R.dup.join(', '))}</p>`:''}</div>`;
   if(E.length){
-    h+=`<div class="card"><h3>미리 보기 · ${E.length}개 차시</h3><p class="sub" style="margin-bottom:8px">저장하기 전에 확인하세요. 같은 시험이 이미 있으면 <b>덮어쓰기</b> 또는 <b>건너뛰기</b>를 고릅니다(덮어써도 학생 답안과 응시 설정은 그대로이고, 오답 선지 꼬리표도 남습니다).</p>
+    h+=`<div class="card"><h3>미리 보기 · ${E.length}개 차시</h3><p class="sub" style="margin-bottom:8px">저장하기 전에 확인하세요. 같은 시험이 이미 있으면 <b>덮어쓰기</b> 또는 <b>건너뛰기</b>를 고릅니다(덮어써도 학생 답안과 응시 설정은 그대로이고, 오답 선지 꼬리표도 남습니다. 해설 파일 없이 덮어쓰면 있던 해설도 남습니다).</p>
      <div class="tbl-wrap"><table class="rg-table"><thead><tr><th class="n">차시</th><th>시험 이름</th><th class="n">문항 수</th><th>정답</th><th>3점 문항</th><th class="n">유형</th><th class="n">전국 자료</th><th class="n">해설</th><th>경고</th><th>처리</th></tr></thead><tbody>
-     ${E.map(e=>`<tr class="${act(e)==='skip'?'rg-skip':''}"><td class="n"><b>${e.n}</b></td><td>${esc(e.title)}${e.existing&&e.existing.title!==e.title?`<br><span class="muted">있는 시험: ${esc(e.existing.title)}</span>`:''}</td><td class="n">${e.items.length}</td><td class="mono rg-key" tabindex="0" title="${esc(keyTip(e.key,e.items))}" data-tip="${esc(keyTip(e.key,e.items))}">${esc(groupKey(e.key,5))}</td><td class="mono">${esc(e.pts3.join(', ')||'–')}</td><td class="n">${e.typeN}/${e.items.length}</td><td class="n">${e.natN?e.natN+'문항':'<span class="muted">없음</span>'}</td><td class="n">${e.exN}/${e.items.length}</td>
+     ${E.map(e=>`<tr class="${act(e)==='skip'?'rg-skip':''}"><td class="n"><b>${e.n}</b></td><td>${esc(e.title)}${e.existing&&e.existing.title!==e.title?`<br><span class="muted">있는 시험: ${esc(e.existing.title)}</span>`:''}</td><td class="n">${e.items.length}</td><td class="mono rg-key" tabindex="0" title="${esc(keyTip(e.key,e.items))}" data-tip="${esc(keyTip(e.key,e.items))}">${esc(groupKey(e.key,5))}</td><td class="mono">${esc(e.pts3.join(', ')||'–')}</td><td class="n">${e.typeN}/${e.items.length}</td><td class="n">${e.natN?e.natN+'문항':'<span class="muted">없음</span>'}</td><td class="n">${e.exKept?`있던 ${e.exKept}개`:`${e.exN}/${e.items.length}`}</td>
        <td>${e.warn.length?e.warn.map(w=>`<div class="rg-warn">${esc(w)}</div>`).join(''):'<span class="badge good">없음</span>'}</td>
        <td>${!e.statName?'<span class="badge bad">통계 파일 필요</span>':e.existing?`<select class="rg-choice" data-n="${e.n}" aria-label="${e.n}차시 처리"><option value="over" ${act(e)==='over'?'selected':''}>덮어쓰기</option><option value="skip" ${act(e)==='skip'?'selected':''}>건너뛰기</option></select>`:`<label class="rg-new"><input type="checkbox" class="rg-pick" data-n="${e.n}" ${act(e)==='new'?'checked':''}> 새로 만들기</label>`}</td></tr>`).join('')}
      </tbody></table></div>

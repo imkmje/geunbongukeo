@@ -180,3 +180,14 @@ test('그래프 가로축: 제목에서 N차시만',()=>{
   assert.equal(sessionLabel('6월 학력평가 (예시)'),'6월 학력평가 (…');
   assert.equal(sessionLabel('짧은 제목'),'짧은 제목');assert.equal(sessionLabel(null),'');
 });
+
+test('파일로 덮어쓰기: 해설 파일이 없으면 있던 해설을 두고, 바뀌는 정답을 알린다',()=>{
+  const TL=require('../js/tools-logic.js');const stat='# 근본국어 1차시 · 출처: 가상\n# 정답: 12345\n1 58';
+  const old={key:'12344',ex:['정답 ① 가','정답 ② 나',null,'정답 ④ 라','정답 ④ 마'],len:5,subs:3};
+  const e=TL.overwriteEntry(TL.sessionEntry(1,stat,null),old);
+  assert.deepEqual(e.ex,old.ex);assert.equal(e.exKept,4);
+  assert.ok(e.warn.includes('해설 파일 없음: 있던 해설 4개를 그대로 둠'));assert.ok(e.warn.includes('있던 해설의 정답이 다른 문항: 5번'));
+  assert.ok(e.warn.includes('정답이 바뀌는 문항: 5번 (이미 낸 답안 3개의 점수도 바뀜)'));
+  const f=TL.overwriteEntry(TL.sessionEntry(1,stat,'[1] 정답 ① 새 해설'),{...old,key:'12345'});
+  assert.equal(f.ex[0],'정답 ① 새 해설');assert.equal(f.ex[1],null);assert.ok(!f.warn.some(w=>/바뀌는/.test(w)));
+});

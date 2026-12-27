@@ -38,5 +38,10 @@ const sql=q=>execFileSync('psql',['-h','127.0.0.1','-p','54329','-U','postgres',
   await rm();await dlg();await yes();ok(cnt()==='29'&&sql(`select count(*) from submissions s join students u on u.id=s.student_id where sid='10105'`)==='0','답안 지우기: 그 학생 것만 지움');ok(await notes()==='10','답안을 지운 뒤: 인원 안내 하나');
   // 마: 공개를 취소하고 응시를 다시 열 때
   await act('fr-unrelease',T+'|가상1반');ok(/답을 고쳐 낼 수 있습니다/.test(await dlg()),'공개 취소: 다시 열면 답을 고칠 수 있음을 알림');await no();
+  // 바: 파일로 덮어쓰기(통계 파일만)
+  const exN=()=>sql(`select count(*) from test_keys k, jsonb_array_elements(k.ex) x where k.test_id='${T}' and x<>'null'`),before=exN();
+  await p.evaluate(()=>{S.tab='manage';regStart();render()});await p.setInputFiles('#rgFile',[{name:'01차시_사이트등록_통계.txt',mimeType:'text/plain',buffer:Buffer.from(f(1,'3152413521','1 58 8 20 58 8 6'))}]);await p.waitForSelector('.rg-choice');await p.selectOption('.rg-choice','over');
+  const w=await p.locator('.rg-table').innerText();ok(/있던 해설 10개를 그대로 둠/.test(w)&&/정답이 바뀌는 문항: 10번 \(이미 낸 답안 29개의 점수도 바뀜\)/.test(w),'파일로 덮어쓰기: 바뀌는 정답과 해설 처리를 알림');
+  await p.click('[data-act=reg-save]');await p.waitForTimeout(1200);ok(before==='10'&&exN()==='10'&&sql(`select answers from test_keys where test_id='${T}'`)==='3152413521','파일로 덮어쓰기: 해설 파일이 없으면 있던 해설이 남음');
   ok(!errs.length,'화면 오류 없음 '+errs.slice(0,3).join(' | '));console.log(`\n${pass} ok, ${fail} fail`);await br.close();process.exit(fail?1:0);
 })().catch(e=>{console.error(e);process.exit(2)});

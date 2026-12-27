@@ -1,7 +1,7 @@
 "use strict";
 /* 근본국어 교사 도구(실시간 현황·내보내기·익명화·파일로 시험 만들기)의 순수 함수. 화면(DOM) 없이 돌아가며 tests/tools.test.js가 확인한다.
    브라우저에서는 logic.js 다음에 불러온다(parseNat·parseEx를 그대로 쓴다). */
-const TL_LOGIC=(typeof parseNat==='function')?{parseNat,parseEx,sessionLabel,oddText}:require('./logic.js');
+const TL_LOGIC=(typeof parseNat==='function')?{parseNat,parseEx,sessionLabel,oddText,noRange,exMismatch}:require('./logic.js');
 
 /* ---------- 채점 (core.js의 grade와 같은 규칙: 정답이 비어 있거나 '0'이면 오답, 선택과목이 다르면 제외) ---------- */
 function tlApplicable(items,el){return items.map((it,i)=>(!it.el||it.el===el)?i:-1).filter(i=>i>=0)}
@@ -169,6 +169,19 @@ function sessionEntry(n,statText,exText){
     pts3:items2.filter(it=>it.pts===3).map(it=>it.no),warn};
 }
 
+/* 이미 있는 시험을 파일로 덮어쓸 때 e(sessionEntry)를 고친다: 해설 파일이 없으면 있던 해설을 지우지 않고 그대로 두고, 바뀌는 정답을 경고에 적는다.
+   old {key:'3152…', ex:[…]|null, len 문항 수, subs 낸 답안 수} */
+function overwriteEntry(e,old){
+  const n=e.items.length,had=(old.ex||[]).filter(Boolean).length;
+  if(!e.ex&&had){e.ex=e.items.map((_,i)=>old.ex[i]||null);e.exKept=e.ex.filter(Boolean).length;
+    e.warn=e.warn.filter(w=>w!=='해설 파일 없음');e.warn.push(`해설 파일 없음: 있던 해설 ${e.exKept}개를 그대로 둠`);
+    const mis=TL_LOGIC.exMismatch({items:e.items,key:e.key.split(''),ex:e.ex});if(mis.length)e.warn.push(`있던 해설의 정답이 다른 문항: ${mis.join(', ')}번`)}
+  if(old.subs&&old.len!==n)e.warn.push(`이미 낸 답안 ${old.subs}개가 있는데 문항 수가 ${old.len}→${n}로 바뀜`);
+  const chg=e.items.filter((_,i)=>/[1-5]/.test(old.key?.[i]||'')&&old.key[i]!==e.key[i]).map(it=>it.no);
+  if(chg.length)e.warn.push(`정답이 바뀌는 문항: ${TL_LOGIC.noRange(chg)}`+(old.subs?` (이미 낸 답안 ${old.subs}개의 점수도 바뀜)`:''));
+  return e;
+}
+
 /* ---------- 반마다 시험 상태 (교사 화면 전체가 같은 규칙을 쓴다) ----------
    t {openFor,closedFor,releasedFor}: 반 이름 목록(teacher.js load()가 test_class 줄에서 반마다 만든다).
    서버(student_submit·student_home)와 같은 규칙: 결과를 공개한 반은 is_open이 남아 있어도 응시 중이 아니다(학생이 더 낼 수 없음). */
@@ -322,4 +335,4 @@ function bulkPlan(act,t,classes,o){
 }
 const BULK_LABEL={open:'응시 열기',close:'응시 닫기',release:'결과 공개',key:'정답·해설 공개'};
 
-if(typeof module!=='undefined'&&module.exports)module.exports={decodeText,bulkPlan,BULK_LABEL,chipLabel,revealScroll,importPlan,importResultMsg,clsOpen,clsRel,clsClosed,testStatus,submitTargets,submitStatus,splitTestChips,pickDefaultTest,groupKey,keyTip,tlGrade,csvCell,toCsv,CSV_BOM,safeFileName,testCsvRows,classCumRows,classAnswerRows,anonPlan,isAnon,liveBoard,sortBoard,pairSessionFiles,sessionTitle,sessionEntry};
+if(typeof module!=='undefined'&&module.exports)module.exports={decodeText,bulkPlan,BULK_LABEL,chipLabel,revealScroll,importPlan,importResultMsg,clsOpen,clsRel,clsClosed,testStatus,submitTargets,submitStatus,splitTestChips,pickDefaultTest,groupKey,keyTip,tlGrade,csvCell,toCsv,CSV_BOM,safeFileName,testCsvRows,classCumRows,classAnswerRows,anonPlan,isAnon,liveBoard,sortBoard,pairSessionFiles,sessionTitle,sessionEntry,overwriteEntry};
