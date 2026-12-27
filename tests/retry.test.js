@@ -201,3 +201,9 @@ test('newUuid: randomUUID가 없는 브라우저에서도 같은 모양의 번�
   finally{Object.defineProperty(globalThis,'crypto',old)}
   assert.match(newUuid(),re);
 });
+test("exShown: 해설 끝에 내용 없이 남은 '오답 풀이:'만 빼고 나머지는 그대로",()=>{
+  const {exShown}=require('../js/logic.js');
+  assert.equal(exShown('정답 ②\n정답 해설: 까닭\n오답 풀이: '),'정답 ②\n정답 해설: 까닭');
+  assert.equal(exShown('정답 ②\n오답 풀이:\n'),'정답 ②');
+  for(const t of ['정답 ②\n오답 풀이: ① 아님','정답 ②\n오답 풀이:\n① 아님','오답 풀이가 없는 문항','①은 오답 풀이'])assert.equal(exShown(t),t);
+});

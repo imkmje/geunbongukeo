@@ -183,7 +183,7 @@ function barRows(rows,{a='반',b=null}={}){
   const lg=b?`<div class="legend" style="margin-bottom:8px"><span><i style="background:var(--s2)"></i>${esc(a)}</span><span><i style="background:var(--s1)"></i>${esc(b)}</span></div>`:'';
   return lg+'<div class="bars">'+rows.map(r=>`<div class="bar" data-tip="${esc(r.label+'\n'+a+' '+pct(r.v)+(b?'\n'+b+' '+pct(r.w):''))}"><span class="lab" title="${esc(r.label)}">${esc(r.label)}</span><span class="trk"><i class="${b?'':'one'}${me}" style="width:${Math.max(1,(r.v||0)*100)}%"></i>${b&&r.w!=null?`<i class="b" style="width:${Math.max(1,r.w*100)}%"></i>`:''}</span><span class="val">${pct(r.v)}</span></div>`).join('')+'</div>';
 }
-const exBlock=t=>t?`<details class="ex"><summary>해설 보기</summary><div>${esc(t)}</div></details>`:'';
+const exBlock=t=>t?`<details class="ex"><summary>해설 보기</summary><div>${esc(exShown(t))}</div></details>`:'';
 function distBar(it){
   const segs=[1,2,3,4,5,0].map(o=>{const v=it.dist[o]||0;if(o===0&&!v)return '';const cls=o===0?'blank':String(o)===it.ans?'ans':(o===it.lure.opt&&it.lure.share>=.2?'lure':'');return `<span class="${cls}" style="flex:${Math.max(v,0.0001)} 1 0" data-tip="${esc((o?CIR[o]:'비움')+' '+pct(v)+(String(o)===it.ans?' (정답)':''))}"></span>`}).join('');
   const lab=[1,2,3,4,5].map(o=>`${CIR[o]}${rnd((it.dist[o]||0)*100)}`).join(' ')+(it.dist[0]?` 비움${rnd(it.dist[0]*100)}`:'');

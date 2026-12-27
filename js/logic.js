@@ -131,6 +131,8 @@ function exHeads(cands){
   });
   return out;
 }
+/* 해설 끝에 내용 없이 '오답 풀이:'만 남은 문항이 있다(원본에 오답 풀이가 없는 문항). 보일 때만 뺀다. 저장된 글은 그대로 */
+function exShown(t){return String(t).replace(/\n[ \t]*오답 ?풀이[ \t]*[:：]?\s*$/,'').trimEnd()}
 function parseEx(E,text){
   const ex=[];let cur=-1;const src=nfc(text).replace(/^﻿/,'');
   const br=/^\s*\[\s*\d{1,2}\s*\]/m.test(src);
@@ -352,4 +354,4 @@ function errKo(e){
   return m||'까닭을 알 수 없습니다. 조금 뒤에 다시 눌러 주세요';
 }
 
-if(typeof module!=='undefined'&&module.exports)module.exports={newUuid,rnd,nfc,tidy,toDigits,pasteSession,wrongSession,exMismatch,oddText,exHeads,typeGap,TYPE_MIN,setState,errKo,serverBusy,fnMissing,retryEarly,retryKind,teacherLoginMsg,lockSig,noRange,localDate,fillKey,rosterName,NAME_MAX,sessionLabel,testOrder,visibleClasses,loginErrorMsg,rosterPlan,parseNat,parseEx,parseRanges,pwProblem,PW_MIN,EX_MAX,explainPriority,DISC_MIN_N,discRank,itemDisc};
+if(typeof module!=='undefined'&&module.exports)module.exports={newUuid,exShown,rnd,nfc,tidy,toDigits,pasteSession,wrongSession,exMismatch,oddText,exHeads,typeGap,TYPE_MIN,setState,errKo,serverBusy,fnMissing,retryEarly,retryKind,teacherLoginMsg,lockSig,noRange,localDate,fillKey,rosterName,NAME_MAX,sessionLabel,testOrder,visibleClasses,loginErrorMsg,rosterPlan,parseNat,parseEx,parseRanges,pwProblem,PW_MIN,EX_MAX,explainPriority,DISC_MIN_N,discRank,itemDisc};
