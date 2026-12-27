@@ -462,11 +462,13 @@ function bulkRows(t,act){
 }
 /* 한꺼번에 확인 상자의 반별 설명. 정답·해설 공개는 다시 풀기를 끝내는 일이라 다시 푼 인원을, 결과 공개는 응시 중인지를 함께 보인다 */
 function bulkInfo(t,act,r){
-  if(act==='key'){const pg=frProgress(t.id,keyOf(t.id),recordsFor(t.id,r.cls));return `다시 풀기 ${pg.done}/${pg.due}명`}
+  if(act==='key'){const pg=frProgress(t.id,keyOf(t.id),recordsFor(t.id,r.cls));return pg.due&&!pg.done?'<b style="color:var(--warn)">아직 아무도 다시 풀지 않음</b>':`다시 풀기 ${pg.done}/${pg.due}명`}
   return `${act==='release'&&isOpen(t,r.cls)?'<b style="color:var(--warn)">응시 중</b> · ':''}미제출 ${r.miss}명`;
 }
-/* 결과를 한꺼번에 공개할 때, 아직 풀고 있는 반(응시 중이고 안 낸 학생이 있음)은 처음에 체크를 빼 둔다: 공개하면 응시가 닫혀 못 낸다 */
-function bulkStart(t,act){const sel={};if(act==='release')for(const r of bulkRows(t,act))if(r.ok&&r.miss&&isOpen(t,r.cls))sel[r.cls]=false;return sel}
+/* 결과를 한꺼번에 공개할 때, 아직 풀고 있는 반(응시 중이고 안 낸 학생이 있음)은 처음에 체크를 빼 둔다: 공개하면 응시가 닫혀 못 낸다.
+   정답·해설을 한꺼번에 공개할 때는 아직 아무도 다시 풀지 않은 반의 체크를 빼 둔다: 공개하면 다시 풀 수 없다 */
+function bulkStart(t,act){const sel={};if(act==='release')for(const r of bulkRows(t,act))if(r.ok&&r.miss&&isOpen(t,r.cls))sel[r.cls]=false;
+  if(act==='key')for(const r of bulkRows(t,act))if(r.ok){const pg=frProgress(t.id,keyOf(t.id),recordsFor(t.id,r.cls));if(pg.due&&!pg.done)sel[r.cls]=false}return sel}
 function bulkBar(t){
   if(liveClasses().length<2)return '';
   const B=S.bulk&&S.bulk.tid===t.id?S.bulk:null;
