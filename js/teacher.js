@@ -329,7 +329,7 @@ function viewClass(){
 /* 학생 리포트 학생 고르기: 반(전체일 때만) + 학번·이름 찾기 + 고르기 칸. 고르기 칸 글 앞 ✓ = 이 시험 한마디 있음, • = 저장 안 됨.
    찾기 칸에 적으면 다시 그리지 않고 고르기 칸의 목록만 줄인다(적는 중에 칸이 사라지지 않게). */
 function stuOptLabel(r){const s=ident(r.name);const k=S.selTest+'|'+s;const has=typeof FR!=='undefined'&&FR.fb[k];const dirty=typeof fbDirty==='function'&&fbDirty(k);return (has?'✓ ':'')+r.name+(S.cf||!r.cls?'':' · '+r.cls)+(dirty?' •':'')}
-function stuOpts(recs,cur){const F=S.stuF||{};const q=(F.q||'').trim();
+function stuOpts(recs,cur){const F=S.stuF||{};const q=tidy(F.q).trim();
   const L=recs.filter(r=>r.name===cur||((!F.cls||S.cf||r.cls===F.cls)&&(!q||r.name.includes(q))));
   return (recs.some(r=>r.name===cur)?'':'<option value="" selected disabled>학생을 고르세요</option>')+L.map(x=>`<option value="${esc(x.name)}" ${x.name===cur?'selected':''}>${esc(stuOptLabel(x))}</option>`).join('')}
 function stuPicker(recs,rec){
@@ -549,7 +549,7 @@ function viewManage(){
 const SUB_PAGE=30;
 function subTable(){
   const rs=recordsFor(S.importTest,'');if(!rs.length)return '<p class="muted">아직 제출된 답안이 없습니다.</p>';
-  const q=S.subQ.trim();const L=q?rs.filter(r=>r.name.includes(q)):rs;const show=L.slice(0,S.subN),rest=L.length-show.length;
+  const q=tidy(S.subQ).trim();const L=q?rs.filter(r=>r.name.includes(q)):rs;const show=L.slice(0,S.subN),rest=L.length-show.length;
   const find=rs.length>SUB_PAGE?`<div class="row" style="margin-bottom:8px"><label class="f" style="flex:1;max-width:280px">학번·이름 찾기<input type="search" id="subQ" value="${esc(S.subQ)}" autocomplete="off"></label><span class="sub" style="align-self:flex-end">${L.length}명 중 ${show.length}명 보임</span></div>`:'';
   return `${find}<div class="tbl-wrap"><table class="subs"><thead><tr><th>이름</th><th>경로</th><th>제출 시각</th><th><span class="sr">할 일</span></th></tr></thead><tbody>${show.map(r=>{return `<tr><td>${esc(r.name)}${r.cls?` <span class="muted">${esc(r.cls)}</span>`:''}</td><td>${r.src==='student'?'학생 직접':'교사 입력'}</td><td class="num muted">${r.at?new Date(r.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):''}</td><td><button class="btn small ghost" data-act="rm" data-v="${esc(r.path)}">지우기</button></td></tr>`}).join('')}</tbody></table></div>${rest?`<div class="row" style="margin-top:8px"><button class="btn" data-act="sub-more">더 보기 (남은 ${rest}명)</button></div>`:''}`;
 }

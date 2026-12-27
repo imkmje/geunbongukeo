@@ -167,7 +167,7 @@ window.addEventListener('beforeprint',()=>{if(S.tab==='class'&&document.querySel
 window.addEventListener('afterprint',()=>{if(FR.printAll){FR.printAll=false;renderKeep()}});
 /* 학생별 표 거르기: 반(전체일 때만) + 학번·이름 찾기 + FR_PAGE명씩 '더 보기'. 입력 칸을 연 학생은 늘 보이게 한다. */
 function frTblRows(recs){
-  const F=FR.tf;const q=F.q.trim();
+  const F=FR.tf;const q=tidy(F.q).trim();
   const L=recs.filter(r=>(!F.cls||S.cf||r.cls===F.cls)&&(!q||r.name.includes(q)));
   let n=Math.max(FR_PAGE,F.n);const oi=FR.open?L.findIndex(r=>frSid(r)===FR.open):-1;if(oi>=n)n=oi+1;
   if(FR.printAll)n=L.length;

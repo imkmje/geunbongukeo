@@ -4,6 +4,11 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const {rosterPlan}=require('../js/logic.js');
 
+test('맥에서 풀린 한글과 전각 숫자도 읽는다',()=>{
+  const P=rosterPlan('２０４０１\u3000'+'가나다'.normalize('NFD')+'\n20101\t'+'가나다'.normalize('NFD'),'화목반',[{uid:'a',sid:'20101',name:'가나다',cls:'화목반'}]);
+  assert.deepEqual([P.errors.length,P.skipped.length,P.add.map(x=>[x.sid,x.name]),P.same.length,P.rename.length],[0,0,[['20401','가나다']],1,0]);
+});
+
 const NOW=[
   {uid:'a',sid:'20101',name:'가나다',cls:'화목반'},
   {uid:'b',sid:'20102',name:'라마바',cls:'화목반'},

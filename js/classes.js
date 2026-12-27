@@ -107,7 +107,7 @@ function viewNone(list){
 }
 
 function studentTable(rows,total,actions){
-  const M=MG();const q=M.q.trim();
+  const M=MG();const q=tidy(M.q).trim();
   const hit=s=>!q||s.sid.includes(q)||s.name.includes(q);
   const vis=rows.filter(hit).length;
   return `<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:10px"><label class="f" style="flex:1;max-width:280px">학번·이름 찾기<input type="search" id="stuQ" value="${esc(M.q)}" placeholder="예: 20315 또는 김하늘" autocomplete="off"></label><span class="sub" id="stuQn" role="status">${rows.length<total?`${total}명 중 `:''}${vis}명</span></div>
@@ -206,7 +206,7 @@ document.addEventListener('change',async e=>{
 document.addEventListener('input',e=>{
   const el=e.target;if(!S.mg)return;
   if(el.id==='rosterText'&&S.tab==='classes'){S.mg.text=el.value;if(S.mg.plan){S.mg.plan=null;$('#mgPlan')?.remove()}}
-  if(el.id==='stuQ'){S.mg.q=el.value;const q=el.value.trim();let vis=0,all=0;
+  if(el.id==='stuQ'){S.mg.q=el.value;const q=tidy(el.value).trim();let vis=0,all=0;
     document.querySelectorAll('.mg-table tbody tr').forEach(tr=>{all++;const ok=!q||tr.dataset.q.includes(q);tr.hidden=!ok;if(ok)vis++});
     const n=$('#stuQn');if(n)n.textContent=vis+'명';const em=$('#stuQe');if(em)em.hidden=!!vis}
 });

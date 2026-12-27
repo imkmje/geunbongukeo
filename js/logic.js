@@ -14,6 +14,9 @@ function pwProblem(pw,sid){
   return '';
 }
 
+/* 다른 기기에서 온 글을 고르게 한다: 맥에서 자음·모음이 풀린 한글(NFD)은 합치고, 전각 숫자(１２３)·전각 빈칸은 보통 것으로 */
+const nfc=s=>String(s??'').normalize('NFC');
+const tidy=s=>nfc(s).replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/\u3000/g,' ');
 const CIRC_DIGIT={'①':'1','②':'2','③':'3','④':'4','⑤':'5'};
 const toDigits=s=>String(s).replace(/[①②③④⑤]/g,c=>CIRC_DIGIT[c]);
 /* "1~6 독서 / 7~10 문학" → [{a:1,z:6,name:'독서'},…]. '1 언어'처럼 한 문항만 적어도 읽는다. */
@@ -30,7 +33,7 @@ function localDate(d=new Date()){const p=n=>String(n).padStart(2,'0');return `${
 /* '정답 한 번에 넣기': 숫자나 ①~⑤를 이어 붙인 글로 그 과목(el) 문항의 정답을 차례로 채운다(key를 고친다).
    돌려주는 값 {n 채운 수, got 읽은 정답 수, need 문항 수}: got과 need가 다르면 빠지거나 더 적은 것이다. */
 function fillKey(items,key,text,el=''){
-  const ds=toDigits(text).replace(/[^0-5]/g,'').split('').filter(Boolean);
+  const ds=toDigits(tidy(text)).replace(/[^0-5]/g,'').split('').filter(Boolean);
   const idx=items.map((it,i)=>(it.el||'')===el?i:-1).filter(i=>i>=0);let n=0;
   idx.forEach((i,k)=>{if(ds[k]!=null){key[i]=ds[k];n++}});
   return {n,got:ds.length,need:idx.length};
@@ -57,7 +60,7 @@ function exMismatch(E){return E.items.filter((it,i)=>{const a=E.ex?.[i]&&toDigit
 /* E: 편집 중인 시험 {items,key,nat,ex,tags}. 붙여넣은 글을 읽어 E를 고친다. */
 function parseNat(E,text){
   let ok=0;const bad=[];const meta=[];
-  const lines=String(text||'').replace(/^﻿/,'').split(/\r?\n/);
+  const lines=nfc(text).replace(/^﻿/,'').split(/\r?\n/);
   const H={};
   for(const raw of lines){const h=raw.trim().match(/^[#＃]\s*(정답|배점\s*3\s*점(?:\s*문항)?|3\s*점\s*문항|영역|세트|유형)\s*[:：]\s*(.*)$/);if(!h)continue;
     const k=h[1].startsWith('정답')?'정답':h[1].startsWith('영역')?'영역':h[1].startsWith('세트')?'세트':h[1].startsWith('유형')?'유형':'3점';if(!(k in H))H[k]=h[2]}
@@ -129,7 +132,7 @@ function exHeads(cands){
   return out;
 }
 function parseEx(E,text){
-  const ex=[];let cur=-1;const src=String(text||'').replace(/^﻿/,'');
+  const ex=[];let cur=-1;const src=nfc(text).replace(/^﻿/,'');
   const br=/^\s*\[\s*\d{1,2}\s*\]/m.test(src);
   const re=br?/^\s*\[\s*(\d{1,2})\s*(\])\s*(.*)$/:/^\s*(\d{1,2})\s*(번|\.|\))\s*(.*)$/;
   const lines=src.split(/\r?\n/);const cands=[];
@@ -180,7 +183,7 @@ function rosterPlan(text,cls,students){
   const P={add:[],move:[],rename:[],same:[],errors:[],skipped:[],missing:[]};
   const bySid={};for(const s of students||[])bySid[s.sid]=s;
   const seen={};
-  String(text||'').replace(/^﻿/,'').split(/\r?\n/).forEach((raw,k)=>{
+  tidy(text).replace(/^﻿/,'').split(/\r?\n/).forEach((raw,k)=>{
     const line=raw.trim();const no=k+1;if(!line)return;
     const short=line.length>40?line.slice(0,40)+'…':line;
     const m=line.match(/(?:^|\D)(\d{5})(?!\d)/);
@@ -327,4 +330,4 @@ function errKo(e){
   return m||'까닭을 알 수 없습니다';
 }
 
-if(typeof module!=='undefined'&&module.exports)module.exports={pasteSession,wrongSession,exMismatch,oddText,exHeads,typeGap,TYPE_MIN,setState,errKo,retryEarly,retryKind,teacherLoginMsg,lockSig,noRange,localDate,fillKey,rosterName,NAME_MAX,sessionLabel,testOrder,visibleClasses,loginErrorMsg,rosterPlan,parseNat,parseEx,parseRanges,pwProblem,PW_MIN,EX_MAX,explainPriority,DISC_MIN_N,discRank,itemDisc};
+if(typeof module!=='undefined'&&module.exports)module.exports={nfc,tidy,toDigits,pasteSession,wrongSession,exMismatch,oddText,exHeads,typeGap,TYPE_MIN,setState,errKo,retryEarly,retryKind,teacherLoginMsg,lockSig,noRange,localDate,fillKey,rosterName,NAME_MAX,sessionLabel,testOrder,visibleClasses,loginErrorMsg,rosterPlan,parseNat,parseEx,parseRanges,pwProblem,PW_MIN,EX_MAX,explainPriority,DISC_MIN_N,discRank,itemDisc};

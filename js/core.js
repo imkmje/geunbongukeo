@@ -23,7 +23,7 @@ const $=(s,el=document)=>el.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pct=v=>v==null||isNaN(v)?'–':Math.round(v*100)+'%';
 const pp=v=>{if(v==null||isNaN(v))return '–';const n=Math.round(v*100)||0;return (n>0?'+':'')+n};// 반올림해서 0이면 '+0'이 아니라 '0'
-const normName=s=>String(s||'').trim().replace(/\s+/g,' ');
+const normName=s=>String(s||'').normalize('NFC').trim().replace(/\s+/g,' ');
 /* 서버 요청이 끝내 오지 않으면(약한 와이파이) 25초 뒤에 끊어 '못 했다'고 알린다. 단추가 잠긴 채로 멈춰 있지 않게. */
 const FETCH_MS=25000;
 function fetchLimited(url,o={}){

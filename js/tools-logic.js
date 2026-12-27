@@ -1,7 +1,7 @@
 "use strict";
 /* 근본국어 교사 도구(실시간 현황·내보내기·익명화·파일로 시험 만들기)의 순수 함수. 화면(DOM) 없이 돌아가며 tests/tools.test.js가 확인한다.
    브라우저에서는 logic.js 다음에 불러온다(parseNat·parseEx를 그대로 쓴다). */
-const TL_LOGIC=(typeof parseNat==='function')?{parseNat,parseEx,sessionLabel,oddText,noRange,exMismatch}:require('./logic.js');
+const TL_LOGIC=(typeof parseNat==='function')?{nfc,tidy,toDigits,parseNat,parseEx,sessionLabel,oddText,noRange,exMismatch}:require('./logic.js');
 
 /* ---------- 채점 (core.js의 grade와 같은 규칙: 정답이 비어 있거나 '0'이면 오답, 선택과목이 다르면 제외) ---------- */
 function tlApplicable(items,el){return items.map((it,i)=>(!it.el||it.el===el)?i:-1).filter(i=>i>=0)}
@@ -120,7 +120,7 @@ function decodeText(buf){
 function pairSessionFiles(names){
   const by={};const other=[],dup=[];
   for(const nm of names){
-    const m=String(nm).match(/(\d{1,3})\s*차시[^\\/]*?(통계|해설)[^\\/]*\.txt$/i);
+    const m=TL_LOGIC.nfc(nm).match(/(\d{1,3})\s*차시[^\\/]*?(통계|해설)[^\\/]*\.txt$/i);
     if(!m){other.push(nm);continue}
     const n=parseInt(m[1],10);const k=m[2]==='통계'?'stat':'ex';
     const p=by[n]=by[n]||{n,stat:null,ex:null};
@@ -270,7 +270,7 @@ function revealScroll(cur,viewH,top,h){
 function importPlan(text,o){
   const tests=o.tests||{},roster=o.roster||{},now=o.now||Date.now();
   const rows=[];
-  String(text||'').replace(/^﻿/,'').split(/\r?\n/).forEach((raw,k)=>{
+  TL_LOGIC.toDigits(TL_LOGIC.tidy(text)).replace(/^﻿/,'').split(/\r?\n/).forEach((raw,k)=>{
     const line=raw.trim();if(!line)return;const no=k+1;const short=line.length>24?line.slice(0,24)+'…':line;
     const bad=(msg,x)=>rows.push({line:no,ok:false,text:short,msg,...(x||{})});
     let tid=o.tid,typed='',a='',el='',at=now,cnt=0;

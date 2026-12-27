@@ -191,3 +191,11 @@ test('파일로 덮어쓰기: 해설 파일이 없으면 있던 해설을 두고
   const f=TL.overwriteEntry(TL.sessionEntry(1,stat,'[1] 정답 ① 새 해설'),{...old,key:'12345'});
   assert.equal(f.ex[0],'정답 ① 새 해설');assert.equal(f.ex[1],null);assert.ok(!f.warn.some(w=>/바뀌는/.test(w)));
 });
+
+test('맥에서 풀린 파일 이름, 전각 숫자·동그라미 숫자로 적은 종이 답안도 읽는다',()=>{
+  const nm='07차시_사이트등록_통계.txt'.normalize('NFD');const r=T.pairSessionFiles([nm]);
+  assert.deepEqual([r.other.length,r.pairs[0].n,r.pairs[0].stat],[0,7,nm]);
+  const o={tid:'t',tests:{t:{title:'1차시',items:[1,2,3].map(no=>({no:String(no),area:'독서'}))}},roster:{10101:{name:'가나다',cls:'가반'}}};
+  const w=T.importPlan('10101 312',o);assert.equal(w.rows?.length??w.ok.length,1);
+  for(const s of ['１０１０１ ３１２','10101 ③①②']){const p=T.importPlan(s,o);assert.deepEqual(p.ok.map(x=>x.a),w.ok.map(x=>x.a));assert.equal(p.ok.length,1)}
+});
