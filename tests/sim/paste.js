@@ -38,6 +38,7 @@ const sql=q=>execFileSync('psql',['-h','127.0.0.1','-p','54329','-U','postgres',
   await rm();await dlg();await yes();ok(cnt()==='29'&&sql(`select count(*) from submissions s join students u on u.id=s.student_id where sid='10105'`)==='0','답안 지우기: 그 학생 것만 지움');ok(await notes()==='10','답안을 지운 뒤: 인원 안내 하나');
   // 마: 공개를 취소하고 응시를 다시 열 때
   await act('fr-unrelease',T+'|가상1반');ok(/답을 고쳐 낼 수 있습니다/.test(await dlg()),'공개 취소: 다시 열면 답을 고칠 수 있음을 알림');await no();
+  sql(`insert into retries(test_id,student_id,answers) select '${T}',s.student_id,repeat('1',10) from submissions s join students u on u.id=s.student_id join classes c on c.id=u.class_id where s.test_id='${T}' and c.name='가상1반' and s.answers<>(select answers from test_keys where test_id=s.test_id) order by u.sid limit 1`);await act('fr-unrelease',T+'|가상1반');ok(/이미 다시 푼 1명/.test(await dlg()),'공개 취소: 이미 다시 푼 학생은 또 풀 수 없음을 알림');await no();sql(`delete from retries where test_id='${T}'`);
   // 바: 파일로 덮어쓰기(통계 파일만)
   const exN=()=>sql(`select count(*) from test_keys k, jsonb_array_elements(k.ex) x where k.test_id='${T}' and x<>'null'`),before=exN();
   await p.evaluate(()=>{S.tab='manage';regStart();render()});await p.setInputFiles('#rgFile',[{name:'01차시_사이트등록_통계.txt',mimeType:'text/plain',buffer:Buffer.from(f(1,'3152413521','1 58 8 20 58 8 6'))}]);await p.waitForSelector('.rg-choice');await p.selectOption('.rg-choice','over');
