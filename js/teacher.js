@@ -408,6 +408,13 @@ const pasteLeft=()=>{const E=S.edit;if(!E)return [];const L=PASTE.filter(([k,f])
   if([...document.querySelectorAll('[id^="bulk-"]')].some(x=>x.tagName==='INPUT'&&x.value.trim()))L.unshift(['정답 한 번에 넣기','정답 채우기']);return L};
 const pasteUsed=(k,f)=>{(S.edit.used=S.edit.used||{})[k]=S[f]};
 const editDirty=()=>!!S.edit&&(editSig(S.edit)!==S.edit.sig0||pasteLeft().length>0);
+/* 서버에 있는 시험의 내용(시험 줄 / 정답 줄). 서버는 칸의 차례를 바꿔 돌려주므로 이름순으로 맞춰 견준다.
+   시험과 정답은 따로 저장되어 인터넷이 끊기면 절반만 될 수 있다: savedMine은 그것이 이 화면이 보낸 것인지 본다(다른 화면에서 고친 것으로 잘못 묻지 않게). */
+const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.entries(x).sort(([a],[b])=>a<b?-1:1)):x);
+const topSig=id=>{const t=D().tests[id];return t?canon([t.title,t.date||'',t.items]):''};
+const keySig=id=>{const k=D().keys[id]||{};return canon([keyOf(id).join(''),natOf(id)||null,k.ex||null,k.tags||null])};
+const savedAll=(id,m)=>topSig(id)===m.top&&keySig(id)===m.key;
+const savedMine=(id,m)=>!!m&&(topSig(id)===m.top||topSig(id)===m.top0)&&(keySig(id)===m.key||keySig(id)===m.key0);
 /* 저장된 시험을 편집 칸 모양으로 */
 function editFrom(id){const t=D().tests[id];return {id,title:t.title,date:t.date||'',items:JSON.parse(JSON.stringify(t.items)),key:keyOf(id).concat(Array(t.items.length).fill('0')).slice(0,t.items.length),nat:JSON.parse(JSON.stringify(natOf(id)||[])),ex:JSON.parse(JSON.stringify(D().keys[id]?.ex||[])),tags:JSON.parse(JSON.stringify(D().keys[id]?.tags||[]))}}
 function startEdit(id){
@@ -596,7 +603,7 @@ document.addEventListener('click',async e=>{
     case 'cancel-confirm':S.confirm=null;render();break;
     case 'rm':{const tid=S.importTest;b.disabled=true;if(!(await freshLoad())){render();break}const r=recordsFor(tid,'',true).find(x=>x.path===v);if(!r){render();toast('이미 지운 답안입니다');break}// 지금 공개·응시 상태로 안내한다
       if(!await ask({title:`${sessionLabel(D().tests[tid].title,20)} 답안 지우기`,msg:`${r.name} 학생의 답안을 지웁니다. ${rmWarn(tid,r.cls)}`,ok:'답안 지우기',danger:true})){render();break}
-      await api(async()=>chk(await sb.from('submissions').delete().eq('test_id',tid).eq('student_id',v.split('/')[1])),'답안을 지웠습니다');break}
+      if(!await api(async()=>chk(await sb.from('submissions').delete().eq('test_id',tid).eq('student_id',v.split('/')[1])),'답안을 지웠습니다',()=>!recordsFor(tid,'',true).some(x=>x.path===v)))render();break}// 못 지웠으면 단추를 다시 누를 수 있게
     case 'new-test':startEdit(null);render();break;
     case 'edit':b.disabled=true;if((await freshLoad())&&D().tests[v])startEdit(v);render();break;
     case 'edit-cancel':if(editDirty()&&!(await ask({title:'저장하지 않고 나가기',msg:'고친 내용이 아직 저장되지 않았습니다. 버리고 나갈까요?',ok:'버리고 나가기',danger:true})))break;S.edit=null;render();break;
@@ -669,7 +676,7 @@ async function saveEdit(){
     if(!(await freshLoad()))return;
     // 같은 시험을 다른 화면(휴대폰·다른 컴퓨터)에서 먼저 고쳤으면 말없이 덮어쓰지 않는다
     const now=E.id&&!S.demo?(D().tests[E.id]?editSig(editFrom(E.id)):'지움'):E.base;
-    if(now!==E.base){
+    if(now!==E.base&&!(now!=='지움'&&savedMine(E.id,E.sent))){
       if(!await ask({title:now==='지움'?'다른 화면에서 지운 시험':'다른 화면에서 먼저 고친 시험',msg:now==='지움'?'편집하는 동안 다른 화면에서 이 시험을 지웠습니다. 저장하면 시험이 다시 만들어지지만, 지워진 답안은 돌아오지 않습니다.':'편집을 연 뒤에 다른 화면(휴대폰이나 다른 컴퓨터)에서 이 시험을 고쳤습니다. 저장하면 그 내용이 지금 화면의 내용으로 바뀝니다. 다른 화면의 내용을 보려면 취소를 누르고 편집을 닫았다가 다시 여세요.',ok:'그래도 저장',danger:true}))return;
       E.base=now}
   }finally{S.editSaving=false}
@@ -680,10 +687,11 @@ async function saveEdit(){
   const tags=E.tags.some(Boolean)?items.map((_,i)=>E.tags[i]||null):null;
   if(E.id&&recordsFor(E.id,'',true).length&&D().tests[E.id]?.items?.length!==items.length&&!await ask({title:'답안이 있는 시험의 문항 수',msg:`이미 ${recordsFor(E.id,'',true).length}명이 답을 낸 시험입니다. 문항을 ${D().tests[E.id].items.length}개에서 ${items.length}개로 바꾸면, 낸 답은 1번부터 차례대로 맞춥니다. 중간 문항을 빼면 그 뒤 답이 한 칸씩 밀려 채점됩니다. 저장할까요?`,ok:'문항 수 바꿔 저장',danger:true}))return;
   const was=scoreSig(E.id),sent=editSig(E);
+  const mine=E.sent={top:canon([E.title.trim(),E.date||'',items]),key:canon([E.key.join(''),nat,ex,tags]),top0:topSig(id),key0:keySig(id)};
   const ok=await api(async()=>{
     chk(await sb.from('tests').upsert({id,title:E.title.trim(),test_date:E.date||null,items,updated_at:nowIso()}));
     chk(await sb.from('test_keys').upsert({test_id:id,answers:E.key.join(''),nat,ex,tags,updated_at:nowIso()}));
-  },'저장했습니다');
+  },'저장했습니다',()=>savedAll(id,mine));
   if(ok){
     // 저장을 기다리는 사이 더 고쳤으면 편집을 닫지 않는다. 다른 시험 편집을 열었으면 그 편집을 건드리지 않는다.
     if(S.edit===E&&editSig(E)!==sent){E.id=id;E.sig0=sent;if(D().tests[id])E.base=editSig(editFrom(id));toast('저장했습니다. 그 뒤에 고친 내용은 아직 저장되지 않았으니 저장을 한 번 더 눌러 주세요')}

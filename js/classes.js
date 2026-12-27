@@ -154,7 +154,7 @@ async function setHidden(c,on){
 const stu=uid=>mgStudents().find(s=>s.uid===uid);
 async function moveTo(uid,c){const s=stu(uid);if(!s)return;
   if(!await ask({title:'다른 반으로 옮기기',msg:`${who(s)} 학생을 ${c}(으)로 옮깁니다. 답안 기록은 그대로이고, 앞으로 ${c} 시험을 보게 됩니다. 학생 화면에서 지난 결과는 ${c}에 공개한 시험만 보입니다.`,ok:'옮기기'})){render();return}
-  await api(async()=>chk(await sb.from('students').update({class_id:clsId(c)}).eq('id',uid)),`${s.name} 학생을 ${c}(으)로 옮겼습니다`,()=>S.idx.studentById[uid]?.class_id===clsId(c))}
+  if(!await api(async()=>chk(await sb.from('students').update({class_id:clsId(c)}).eq('id',uid)),`${s.name} 학생을 ${c}(으)로 옮겼습니다`,()=>S.idx.studentById[uid]?.class_id===clsId(c)))render()}// 못 옮겼으면 고르는 칸을 처음으로 되돌린다
 /* 저장을 기다리는 사이 다른 반을 눌러도, 확인할 때 보던 반(c)에 저장하고 지금 보는 반 화면은 건드리지 않는다 */
 async function savePlan(P=MG().plan,c=MG().cls){
   const M=MG();if(!P)return;const cid=clsId(c);
