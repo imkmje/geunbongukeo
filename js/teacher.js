@@ -162,6 +162,8 @@ async function resetPw(uid){
   await afterSave((st?st.sid+' '+st.name:'학생')+'의 비밀번호를 학번으로 되돌렸습니다');
   }finally{done()}
 }
+/* 무료 요금제는 일주일쯤 쓰임이 적으면 서버(Supabase 프로젝트)가 쉬는 상태가 된다. 다시 켜는 일은 교사만 할 수 있어 교사 화면에만 알린다. */
+const SLEEP_MSG='다른 사이트는 잘 열리는데 여기만 계속 안 되면, 한동안 쓰지 않아 서버가 쉬고 있을 수 있습니다. supabase.com에 로그인해 이 프로젝트를 열고 Resume project를 눌러 주세요. 자료는 그대로 있습니다.';
 function viewLogin(){return `<div class="card" style="max-width:420px;margin:32px auto"><h2>교사 로그인</h2><form id="loginForm" class="stack" style="margin-top:14px"><label class="f">아이디 또는 이메일<input type="text" id="lgEmail" autocomplete="username" autocapitalize="off" spellcheck="false" required></label><label class="f">비밀번호<input type="password" id="lgPw" autocomplete="current-password" required></label><button class="btn primary" type="submit">로그인</button><p class="sub" id="lgMsg" role="status">${esc(S.lgMsg||'')}</p></form><div class="row" style="margin-top:6px"><a class="btn ghost small" href="./">학생 화면으로</a></div></div>`}
 /* ---------- 렌더 스케줄 (입력 중에는 다시 그리지 않음) ---------- */
 let dirty=false;
@@ -238,7 +240,7 @@ function renderView(){
   if(S.demo)html+=`<div class="demo-band" role="note"><span>예시 데이터를 보는 중입니다. 가상의 학생 26명이며 실제 기록이 아니고, 여기서 바꾼 내용은 저장되지 않습니다.</span><button class="btn small" data-act="demo-off">예시 끄기</button></div>`;
   if(!S.session&&!S.demo){app.innerHTML=viewLogin();return}
   if(!S.teacher&&!S.demo&&!S.loadErr){app.innerHTML=`<div class="card empty"><h2>교사로 등록되지 않은 계정입니다</h2><p>Supabase SQL Editor에서 교사 등록 줄(insert into public.teachers …)을 이 계정의 이메일로 실행했는지 확인해 주세요.</p><button class="btn" data-act="logout">로그아웃</button></div>`;return}
-  if(S.loadErr&&!S.demo){app.innerHTML=`<div class="card empty" role="alert"><h2>자료를 불러오지 못했습니다</h2><p>시험과 답안이 사라진 것이 아니라 서버에 연결하지 못한 상태입니다. 인터넷 연결을 확인하고 다시 눌러 주세요.</p><div class="row" style="justify-content:center"><button class="btn primary" data-act="reload">다시 불러오기</button></div></div>`;return}
+  if(S.loadErr&&!S.demo){app.innerHTML=`<div class="card empty" role="alert"><h2>자료를 불러오지 못했습니다</h2><p>시험과 답안이 사라진 것이 아니라 서버에 연결하지 못한 상태입니다. 인터넷 연결을 확인하고 다시 눌러 주세요.</p><p class="sub">${SLEEP_MSG}</p><div class="row" style="justify-content:center"><button class="btn primary" data-act="reload">다시 불러오기</button></div></div>`;return}
   {if(S.cf&&!classes().includes(S.cf))S.cf='';html+=((!['manage','classes','data'].includes(S.tab)&&allClasses().length)||(S.tab==='manage'&&!S.edit&&!S.reg&&classes().length>1)?clsBar():'')+({class:viewClass,live:viewLive,student:viewStudentReport,trend:viewTrend,manage:viewManage,classes:viewClasses,data:viewData}[S.tab]||viewClass)()}
   app.innerHTML=html;
   afterRender();
@@ -747,7 +749,7 @@ document.addEventListener('submit',async e=>{
   msg.textContent='로그인하는 중…';if(btn){btn.disabled=true;btn.textContent='확인하는 중…'}
   let em=$('#lgEmail').value.trim();if(!em.includes('@'))em=em.toLowerCase()+'@'+(window.GB_CONFIG.loginDomain||'geunbongukeo.local');
   let r;try{r=await sb.auth.signInWithPassword({email:em,password:$('#lgPw').value})}catch(err){r={error:err}}
-  if(r.error){if(btn){btn.disabled=false;btn.textContent='로그인'}msg.textContent=teacherLoginMsg(r.error);return}
+  if(r.error){if(btn){btn.disabled=false;btn.textContent='로그인'}const m=teacherLoginMsg(r.error);msg.textContent=m+(/연결하지 못했습니다/.test(m)?' '+SLEEP_MSG:'');return}
   await afterLogin(r.data.session);
 });
 async function afterLogin(session){
