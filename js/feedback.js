@@ -96,7 +96,8 @@ function frNowLine(t){
   if(retryCs.length){const recs=retryCs.flatMap(c=>recordsFor(t.id,c));const pg=frProgress(t.id,key,recs);
     const rts=recs.map(r=>retryStill(key,FR.rt[t.id+'|'+frSid(r)]?.answers,r.a)).filter(Boolean);
     const top=explainPriority(t.items,key,recs.map(r=>r.a),rts,retryEarly(pg)).slice(0,3);
-    return line(`다시 풀기 ${pg.done}/${pg.due}명`,(top.length?` · <button class="link-btn" data-act="fr-jump" data-v="frExplain">설명은 ${top.map(x=>esc(x.no)+'번').join(' → ')} 순서로 ↓</button>`:'')+pendNote)+frAutoNote()}
+    const all=recs.length&&pg.done>=pg.due;// 모두 다시 풀었으면 다음 할 일(정답·해설 공개)도 알려 준다
+    return line(`다시 풀기 ${pg.done}/${pg.due}명${all&&pg.due?' · 모두 냈습니다':''}`,(top.length?` · <button class="link-btn" data-act="fr-jump" data-v="frExplain">설명은 ${top.map(x=>esc(x.no)+'번').join(' → ')} 순서로 ↓</button>`:'')+(all?' · 설명을 마치면 정답·해설 공개를 누르세요':'')+pendNote)+frAutoNote()}
   if(wait.length){const paper=wait.every(c=>!clsClosed(t,c));const n=wait.reduce((a,c)=>a+recordsFor(t.id,c).length,0);
     return line(paper?`${who}응시를 열지 않고 답안 ${n}개를 입력했습니다 · 다 넣었으면 결과 공개를 누르세요. 학생이 점수와 O/X를 보고 틀린 문항을 다시 풉니다`
       :`${who}응시를 닫았습니다 · 결과 공개를 누르면 학생이 점수와 O/X를 보고 틀린 문항을 다시 풉니다`)}

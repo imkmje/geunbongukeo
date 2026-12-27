@@ -50,7 +50,7 @@ const T=async(p,s)=>(await p.locator(s).first().innerText().catch(()=>''))||'';
   await sim({fail:'student_retry_submit'});await s.click('[data-act=rt-submit]');await s.click('[data-act=rt-yes]');
   ok(await has(s,/제출되지 않았을 수 있습니다/),'학생: 다시 풀기 제출 실패도 화면에 남음');
   await sim();await s.click('[data-act=rt-submit]');await s.click('[data-act=rt-yes]');ok(await has(s,'다시 푼 답을 냈습니다'),'학생: 다시 풀기 제출');
-  await t.click('[data-act=reload]');await t.click('[data-act=fr-key]');await t.locator('dialog[open] button.primary, dialog[open] button.red').first().click();ok(await has(t,'정답·해설 공개됨'),'교사: 정답·해설 공개');
+  await t.click('[data-act=reload]');ok(await has(t,/설명을 마치면 정답·해설 공개를/),'교사: 모두 다시 풀면 다음 할 일을 알려 줌');await t.click('[data-act=fr-key]');await t.locator('dialog[open] button.primary, dialog[open] button.red').first().click();ok(await has(t,'정답·해설 공개됨'),'교사: 정답·해설 공개');
   await s.click('[data-act=home]');await s.click('[data-act=result]');ok(await has(s,'다시 풀기 결과'),'학생: 정답·해설과 다시 풀기 결과');
   await s.click('[data-act=history]').catch(()=>{});await sim({fail:'student_home'});await s.goBack();ok(await has(s,'결과 보기'),'학생: 끊긴 채 뒤로 가도 목록이 보임');await sim();
   // 끊긴 채로 다시 열기 · 로그인 직후 끊김
