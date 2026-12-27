@@ -89,3 +89,9 @@ test('임시 답안 상태: 쓰는 중 / 고치고 안 냄 / 없음',()=>{
   assert.deepEqual(draftStatus({items,is_open:true,answers:'1234',submitted_at:'t'},{a:'1233',b:'t'}),{kind:'unsent'});
   assert.equal(draftStatus({items,is_open:true,answers:'1234',submitted_at:'t'},{a:'1234',b:'t'}),null);
 });
+
+test('rnd: 원점수로 바로 낸 점수와 비율로 낸 점수가 늘 같다',()=>{
+  const {rnd}=require('../js/logic.js');assert.equal(Math.round(23/40*100),57,'그냥 반올림하면 틀린다');
+  for(let m=1;m<=200;m++)for(let s=0;s<=m;s++){const right=Math.floor((200*s+m)/(2*m));assert.equal(rnd(s/m*100),right,s+'/'+m);assert.equal(S.score100(s,m),right);assert.equal(S.pct100(s/m),right)}
+  assert.equal(rnd(-2.5),-2);assert.equal(rnd(0),0);
+});

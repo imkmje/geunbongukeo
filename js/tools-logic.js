@@ -1,7 +1,7 @@
 "use strict";
 /* 근본국어 교사 도구(실시간 현황·내보내기·익명화·파일로 시험 만들기)의 순수 함수. 화면(DOM) 없이 돌아가며 tests/tools.test.js가 확인한다.
    브라우저에서는 logic.js 다음에 불러온다(parseNat·parseEx를 그대로 쓴다). */
-const TL_LOGIC=(typeof parseNat==='function')?{nfc,tidy,toDigits,parseNat,parseEx,sessionLabel,oddText,noRange,exMismatch}:require('./logic.js');
+const TL_LOGIC=(typeof parseNat==='function')?{rnd,nfc,tidy,toDigits,parseNat,parseEx,sessionLabel,oddText,noRange,exMismatch}:require('./logic.js');
 
 /* ---------- 채점 (core.js의 grade와 같은 규칙: 정답이 비어 있거나 '0'이면 오답, 선택과목이 다르면 제외) ---------- */
 function tlApplicable(items,el){return items.map((it,i)=>(!it.el||it.el===el)?i:-1).filter(i=>i>=0)}
@@ -57,9 +57,9 @@ function classCumRows(tests,students,subsByTest){
   for(const s of [...students].sort((a,b)=>a.sid.localeCompare(b.sid))){
     let pSum=0,n=0;
     const cells=used.map((t,k)=>{const r=subsByTest[t.id]?.[s.sid];if(!r)return '';const g=tlGrade(t.items,t.key,r.a,r.el);if(g.max){pSum+=g.score/g.max;n++}colSum[k].s+=g.score;colSum[k].n++;return g.score});
-    rows.push([s.sid,s.name,...cells,n,n?Math.round(pSum/n*1000)/10:'']);
+    rows.push([s.sid,s.name,...cells,n,n?TL_LOGIC.rnd(pSum/n*1000)/10:'']);
   }
-  rows.push(['','반 평균',...colSum.map(c=>c.n?Math.round(c.s/c.n*10)/10:''),'','']);
+  rows.push(['','반 평균',...colSum.map(c=>c.n?TL_LOGIC.rnd(c.s/c.n*10)/10:''),'','']);
   return rows;
 }
 

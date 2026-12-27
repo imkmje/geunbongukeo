@@ -14,7 +14,7 @@ function score100(score,max){
   return Math.round(s*100/m);
 }
 /* 비율(0~1) → 100점 환산 점수(정수). 없으면 null */
-function pct100(p){return p==null||!isFinite(p)?null:Math.round(p*100)}
+function pct100(p){return p==null||!isFinite(p)?null:(typeof rnd==='function'?rnd:require('./logic.js').rnd)(p*100)}
 /* 원점수 한 자리 소수(반 평균 원점수용): 16 → '16', 16.25 → '16.3' */
 function oneDec(v){if(v==null||!isFinite(v))return '–';const r=Math.round(v*10)/10;return String(r)}
 

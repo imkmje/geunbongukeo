@@ -322,6 +322,10 @@ function retryKind(x){
   return x.again?['warn','섞임']:['good','실수형'];
 }
 
+/* 반올림은 모두 이것으로: 컴퓨터는 23/40×100을 57.499…로 셈해 그냥 반올림하면 57이 된다(맞는 값은 57.5 → 58).
+   학생 화면과 교사 화면의 점수가 1점 어긋나지 않게 미세한 오차를 먼저 지운다. */
+function rnd(v){return Math.round(+Number(v).toFixed(6))}
+
 /* 서버가 바쁘거나 잠깐 멈춘 오류인지(5xx, 시간 초과, 요청이 너무 많음, 중간 서버가 준 HTML 쪽지). 이때는 저장이 됐을 수도 있다. */
 function serverBusy(e){
   const m=String((e&&e.message)||(typeof e==='string'?e:'')),c=String((e&&e.code)||'');
@@ -341,4 +345,4 @@ function errKo(e){
   return m||'까닭을 알 수 없습니다. 조금 뒤에 다시 눌러 주세요';
 }
 
-if(typeof module!=='undefined'&&module.exports)module.exports={nfc,tidy,toDigits,pasteSession,wrongSession,exMismatch,oddText,exHeads,typeGap,TYPE_MIN,setState,errKo,serverBusy,fnMissing,retryEarly,retryKind,teacherLoginMsg,lockSig,noRange,localDate,fillKey,rosterName,NAME_MAX,sessionLabel,testOrder,visibleClasses,loginErrorMsg,rosterPlan,parseNat,parseEx,parseRanges,pwProblem,PW_MIN,EX_MAX,explainPriority,DISC_MIN_N,discRank,itemDisc};
+if(typeof module!=='undefined'&&module.exports)module.exports={rnd,nfc,tidy,toDigits,pasteSession,wrongSession,exMismatch,oddText,exHeads,typeGap,TYPE_MIN,setState,errKo,serverBusy,fnMissing,retryEarly,retryKind,teacherLoginMsg,lockSig,noRange,localDate,fillKey,rosterName,NAME_MAX,sessionLabel,testOrder,visibleClasses,loginErrorMsg,rosterPlan,parseNat,parseEx,parseRanges,pwProblem,PW_MIN,EX_MAX,explainPriority,DISC_MIN_N,discRank,itemDisc};

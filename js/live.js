@@ -38,7 +38,7 @@ function viewLive(){
   let h=`<div class="stack"><div class="card"><h3>${open.length?'지금 응시가 열린 시험':'지금 응시가 열린 시험이 없습니다'}</h3>
     ${open.length?tpGrid(open,t.id,'lv-test','응시 중인 시험'):'<p class="sub">아래에서 시험을 고르고, 오른쪽 위 <b>응시 열기</b>를 누르면 학생 화면에 답안지가 나타납니다.</p>'}
     ${others.length?`<details class="lv-more tp-more" ${open.length&&!others.some(x=>x.id===t.id)?'':'open'}><summary>다른 시험 ${others.length}개</summary>${tpGrid(others,t.id,'lv-test','다른 시험')}</details>`:''}</div>`;
-  const pctDone=M?Math.round(R.done/M*100):0;
+  const pctDone=M?rnd(R.done/M*100):0;
   const ocs=lvClasses().filter(c=>!isHiddenCls(c));
   h+=`<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-start">
       <div><h2>${esc(t.title)}</h2><p class="sub">${S.cf?esc(S.cf):(classes().length?'보이는 모든 반':'')}${S.cf||classes().length?' · ':''}문항 ${t.items.length}개</p></div>
@@ -66,10 +66,10 @@ function viewLive(){
 function viewProjector(t,key,R){
   const L=LV();const B=liveBoard(t,key,R.recs);const rows=sortBoard(B.items,L.sort);
   const keyOk=t.items.every((_,i)=>key[i]&&key[i]!=='0');
-  const rate=v=>v==null?'–':Math.round(v*100)+'%';
+  const rate=v=>v==null?'–':rnd(v*100)+'%';
   const tone=v=>v==null?'':v>=.5?'hi':v>=.3?'mid':'lo';
   const item=x=>{
-    const dist=[1,2,3,4,5].map(o=>{const v=x.n?x.cnt[o]/x.n:0;const isAns=L.showKey&&String(o)===x.ans;const isTop=x.top&&x.top.opts.includes(o);return `<span class="pj-opt${isAns?' ans':''}${isTop?' top':''}"><em>${Math.round(v*100)}%</em><span class="pj-col"><i style="height:${Math.max(2,Math.round(v*64))}px"></i></span><b>${CIR[o]}</b></span>`}).join('');
+    const dist=[1,2,3,4,5].map(o=>{const v=x.n?x.cnt[o]/x.n:0;const isAns=L.showKey&&String(o)===x.ans;const isTop=x.top&&x.top.opts.includes(o);return `<span class="pj-opt${isAns?' ans':''}${isTop?' top':''}"><em>${rnd(v*100)}%</em><span class="pj-col"><i style="height:${Math.max(2,Math.round(v*64))}px"></i></span><b>${CIR[o]}</b></span>`}).join('');
     return `<div class="pj-item"><div class="pj-no">${esc(x.no)}</div>
       <div class="pj-main"><div class="pj-rate ${tone(x.wrongRate)}"><span class="pj-pct">${rate(x.wrongRate)}</span><span class="pj-lbl">오답률</span></div>
         <div class="pj-bar"><i class="${tone(x.wrongRate)}" style="width:${x.wrongRate==null?0:Math.max(1,Math.round(x.wrongRate*100))}%"></i></div>

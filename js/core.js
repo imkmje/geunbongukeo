@@ -21,8 +21,8 @@ const ELEC={'화작':'화법과 작문','언매':'언어와 매체'};
 /* ---------- 유틸 ---------- */
 const $=(s,el=document)=>el.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const pct=v=>v==null||isNaN(v)?'–':Math.round(v*100)+'%';
-const pp=v=>{if(v==null||isNaN(v))return '–';const n=Math.round(v*100)||0;return (n>0?'+':'')+n};// 반올림해서 0이면 '+0'이 아니라 '0'
+const pct=v=>v==null||isNaN(v)?'–':rnd(v*100)+'%';
+const pp=v=>{if(v==null||isNaN(v))return '–';const n=rnd(v*100)||0;return (n>0?'+':'')+n};// 반올림해서 0이면 '+0'이 아니라 '0'
 const normName=s=>String(s||'').normalize('NFC').trim().replace(/\s+/g,' ');
 /* 서버 요청이 끝내 오지 않으면(약한 와이파이) 25초 뒤에 끊어 '못 했다'고 알린다. 단추가 잠긴 채로 멈춰 있지 않게. */
 const FETCH_MS=25000;
@@ -145,7 +145,7 @@ function lineChart(labels,series,{h=230,max=1,legend=true}={}){
   const tw=s=>[...String(s)].reduce((a,c)=>a+(c.charCodeAt(0)>255?12.5:7.2),0);
   const R=Math.min(W*.38,Math.max(56,...series.map(s=>tw(s.name+' 100')+16))),pw=W-L-R,ph=H-T-B;
   const x=i=>L+(labels.length===1?pw/2:pw*i/(labels.length-1)),y=v=>T+ph*(1-v/max);
-  let g='';for(const t of [0,.25,.5,.75,1]){g+=`<line x1="${L}" x2="${L+pw}" y1="${y(t*max)}" y2="${y(t*max)}" stroke="var(--line)" stroke-width="1"/><text x="${L-8}" y="${y(t*max)+4}" text-anchor="end" font-size="12">${Math.round(t*max*100)}</text>`}
+  let g='';for(const t of [0,.25,.5,.75,1]){g+=`<line x1="${L}" x2="${L+pw}" y1="${y(t*max)}" y2="${y(t*max)}" stroke="var(--line)" stroke-width="1"/><text x="${L-8}" y="${y(t*max)+4}" text-anchor="end" font-size="12">${rnd(t*max*100)}</text>`}
   // 가로축: 'N차시'만(js/logic.js sessionLabel), 전체 제목은 마우스를 올리거나 누르면(<title>·data-tip)
   const shortLb=lb=>typeof sessionLabel==='function'?sessionLabel(lb):(lb.length>9?lb.slice(0,9)+'…':lb);
   // 회차가 많아 글이 겹치면 몇 개씩 건너뛰어 적는다(마지막 회차는 늘 적음)
@@ -157,11 +157,11 @@ function lineChart(labels,series,{h=230,max=1,legend=true}={}){
   for(const s of [...series].reverse()){
     const pts=s.values.map((v,i)=>v==null?null:[x(i),y(v),v,i]).filter(Boolean);if(!pts.length)continue;
     g+=`<polyline fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${pts.map(p=>p[0]+','+p[1]).join(' ')}"/>`;
-    for(const p of pts){const under=near(s,p[3],7).some(o=>series.indexOf(o)<series.indexOf(s));g+=`<circle cx="${p[0]}" cy="${p[1]}" r="${under?8:4.5}" fill="${s.color}" stroke="var(--paper)" stroke-width="2"/><circle cx="${p[0]}" cy="${p[1]}" r="14" fill="transparent" tabindex="0" data-tip="${esc(labels[p[3]]+[s,...near(s,p[3],14)].map(o=>'\n'+o.name+': '+Math.round(o.values[p[3]]*100)+'%').join(''))}"/>`}
+    for(const p of pts){const under=near(s,p[3],7).some(o=>series.indexOf(o)<series.indexOf(s));g+=`<circle cx="${p[0]}" cy="${p[1]}" r="${under?8:4.5}" fill="${s.color}" stroke="var(--paper)" stroke-width="2"/><circle cx="${p[0]}" cy="${p[1]}" r="14" fill="transparent" tabindex="0" data-tip="${esc(labels[p[3]]+[s,...near(s,p[3],14)].map(o=>'\n'+o.name+': '+rnd(o.values[p[3]]*100)+'%').join(''))}"/>`}
     const last=pts[pts.length-1];ends.push({y:last[1],name:s.name,color:s.color,v:last[2]});
   }
   ends.reverse().sort((a,b)=>a.y-b.y);for(let i=1;i<ends.length;i++)if(ends[i].y-ends[i-1].y<15)ends[i].y=ends[i-1].y+15;
-  for(const e of ends)g+=`<text x="${L+pw+10}" y="${e.y+4}" font-size="12.5" style="fill:var(--ink)">${esc(e.name)} ${Math.round(e.v*100)}</text>`;
+  for(const e of ends)g+=`<text x="${L+pw+10}" y="${e.y+4}" font-size="12.5" style="fill:var(--ink)">${esc(e.name)} ${rnd(e.v*100)}</text>`;
   const lg=legend&&series.length>1?`<div class="legend">${series.map(s=>`<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join('')}</div>`:'';
   return `${lg}<svg viewBox="0 0 ${W} ${H}" width="100%" style="${small?'max-width:520px':''}" role="img" aria-label="회차별 추이 그래프">${g}</svg>`;
 }
@@ -171,7 +171,7 @@ function natTrendChart(labels,series,opt){
   const nat=series.find(s=>s.name==='전국');const idx=nat?nat.values.map((v,i)=>v!=null?i:-1).filter(i=>i>=0):[];
   if(idx.length>=2||!nat)return lineChart(labels,series,opt);
   if(!idx.length)return '<p class="muted">전국 자료가 있는 회차가 쌓이면 선이 그려집니다.</p>';
-  const i=idx[0];const vals=series.filter(s=>s.values[i]!=null).map(s=>`${s.name} ${Math.round(s.values[i]*100)}%`).join(' · ');
+  const i=idx[0];const vals=series.filter(s=>s.values[i]!=null).map(s=>`${s.name} ${rnd(s.values[i]*100)}%`).join(' · ');
   return `<p class="note">전국 자료가 있는 회차가 쌓이면 선이 그려집니다. (지금 1회차: ${esc(vals)})</p>`;
 }
 /* 색은 선 그래프와 같게: 학생 한 명(나) = 주황, 반·전체 평균 = 파랑 */
@@ -184,7 +184,7 @@ function barRows(rows,{a='반',b=null}={}){
 const exBlock=t=>t?`<details class="ex"><summary>해설 보기</summary><div>${esc(t)}</div></details>`:'';
 function distBar(it){
   const segs=[1,2,3,4,5,0].map(o=>{const v=it.dist[o]||0;if(o===0&&!v)return '';const cls=o===0?'blank':String(o)===it.ans?'ans':(o===it.lure.opt&&it.lure.share>=.2?'lure':'');return `<span class="${cls}" style="flex:${Math.max(v,0.0001)} 1 0" data-tip="${esc((o?CIR[o]:'비움')+' '+pct(v)+(String(o)===it.ans?' (정답)':''))}"></span>`}).join('');
-  const lab=[1,2,3,4,5].map(o=>`${CIR[o]}${Math.round((it.dist[o]||0)*100)}`).join(' ')+(it.dist[0]?` 비움${Math.round(it.dist[0]*100)}`:'');
+  const lab=[1,2,3,4,5].map(o=>`${CIR[o]}${rnd((it.dist[o]||0)*100)}`).join(' ')+(it.dist[0]?` 비움${rnd(it.dist[0]*100)}`:'');
   return `<div class="dist" aria-hidden="true">${segs}</div><div class="distlab">${lab}</div>`;
 }
 const tip=$('#tip');let tipT;
