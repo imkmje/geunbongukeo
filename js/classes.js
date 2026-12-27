@@ -17,6 +17,7 @@ const pwBadges=s=>(s.must?badge('must'):badge('own'))+(s.locked?' '+badge('locke
 /* 잠긴 학생: 비밀번호는 그대로 두고 잠금만 푼다(서버 teacher_unlock_student). 함수가 아직 없으면(SQL 실행 전) 안내만 한다. */
 async function unlockStu(uid){
   if(S.demo){toast('예시 데이터에서는 바꾸지 않습니다');return}
+  if(await loginGone(true))return;
   const s=stu(uid);const done=waitNote();
   try{
   const r=await sb.rpc('teacher_unlock_student',{p_student:uid});
@@ -32,6 +33,7 @@ const UNLOCK_MISSING='잠금만 풀기는 서버 준비가 필요합니다. Supa
 async function unlockAll(c){
   const M=MG();if(S.demo){toast('예시 데이터에서는 바꾸지 않습니다');M.unlockAsk=false;render();return}
   const L=mgStudents().filter(s=>s.cls===c&&s.locked);M.unlockAsk=false;if(!L.length){render();return}
+  if(await loginGone(true))return;
   M.unlockBusy={done:0,total:L.length};render();
   let ok=0,missing=false;const fail=[];
   for(let i=0;i<L.length&&!missing;i+=4){
@@ -141,6 +143,7 @@ function addPanel(){
 /* ---------- 저장 ---------- */
 async function setHidden(c,on){
   if(S.demo){toast('예시 데이터에서는 저장되지 않습니다');return}
+  if(await loginGone(true))return;
   const done=waitNote();
   try{
   const r=await sb.rpc('teacher_set_class_hidden',{p_class:clsId(c),p_hidden:on});

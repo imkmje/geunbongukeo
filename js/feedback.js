@@ -246,6 +246,7 @@ async function fbSave(k){
   if(fbLen(body)>FB_MAX){toast(`${FB_MAX}자까지 적을 수 있습니다. 조금 줄여 주세요`);return false}
   if(S.demo){if(body)FR.fb[k]={body,at:new Date().toISOString()};else delete FR.fb[k];delete FR.draft[k];FR.done[k]={at:Date.now(),del:!body};toast('예시 데이터라 화면에서만 바뀌고 저장되지는 않습니다');return true}
   const uid=S.idx.studentBySid[sid]?.id;if(!uid){toast('명단에 없는 학번이라 저장할 수 없습니다');return false}
+  if(await loginGone(true)){if(FR.draft[k]==null)FR.draft[k]=body;return false}
   FR.saving[k]=true;delete FR.fail[k];delete FR.done[k];fbPaint(k);
   const fail=m=>{FR.fail[k]=m;if(FR.draft[k]==null)FR.draft[k]=body;toast('저장하지 못했습니다: '+m);return false};
   try{

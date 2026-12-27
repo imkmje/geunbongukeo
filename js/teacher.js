@@ -74,15 +74,18 @@ const chk=r=>{if(r.error)throw r.error;return r.data};
 const clsId=n=>S.idx.classByName[n];
 const nowIso=()=>new Date().toISOString();
 /* 로그인이 풀렸으면(오래 켜 둠, 다른 기기에서 전체 로그아웃) 로그인 화면으로 보내고 까닭을 알린다. 읽은 자료와 쓰던 글(시험 편집, 한마디)은 지우지 않는다. */
-function lostLogin(){
+/* act: 단추를 눌러 저장하려던 중이면, 그 일이 처리되지 않았음을 함께 알린다 */
+const NOT_DONE='방금 누른 것은 처리되지 않았으니, 다시 로그인한 뒤 한 번 더 눌러 주세요.';
+function lostLogin(act){
+  if(!S.session&&act===true&&S.lgMsg&&!S.lgMsg.includes(NOT_DONE)){S.lgMsg=S.lgMsg.replace('다시 로그인해 주세요.',NOT_DONE);render();return}
   if(!S.session||S.demo)return;S.session=null;S.teacher=false;
-  S.lgMsg='로그인이 풀렸습니다. 다시 로그인해 주세요.'+(S.edit||Object.keys(FR.draft).some(fbDirty)?' 쓰던 내용은 이 창에 그대로 있습니다.':'');render();
+  S.lgMsg='로그인이 풀렸습니다. '+(act===true?NOT_DONE:'다시 로그인해 주세요.')+(S.edit||Object.keys(FR.draft).some(fbDirty)?' 쓰던 내용은 이 창에 그대로 있습니다.':'');render();
 }
-sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT')setTimeout(lostLogin,0)});
+sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT')setTimeout(()=>lostLogin(),0)});
 /* 오류가 났을 때 로그인이 풀린 탓인지 본다. 인터넷이 끊긴 것뿐이면 false(로그인은 그대로 둔다). */
-async function loginGone(){
-  if(!S.session||S.demo)return !S.session&&!S.demo;
-  try{const {data,error}=await sb.auth.getSession();if(data?.session||error)return false;lostLogin();return true}catch(e){return false}
+async function loginGone(act){
+  if(!S.session||S.demo){if(!S.demo)lostLogin(act);return !S.session&&!S.demo}
+  try{const {data,error}=await sb.auth.getSession();if(data?.session||error)return false;lostLogin(act);return true}catch(e){return false}
 }
 /* 반마다의 응시·공개 상태를 한 줄로(다른 기기에서 바뀌었는지 견주는 데 씀) */
 const stageSig=rows=>rows.map(r=>[r.test_id,r.class_id,+!!r.is_open,+!!r.closed_once,+!!r.released,+!!r.key_released].join()).sort().join('|');
@@ -114,7 +117,7 @@ let working=false;// 저장하거나 최신 자료를 읽는 중: 단추를 또 
 async function freshLoad(){
   if(S.demo)return true;if(working){toast(WAIT_MSG,true);return false}
   working=true;const done=waitNote();
-  try{await load();return true}catch(e){console.error(e);if(!S.session)return false;toast('최신 답안을 읽지 못해 멈췄습니다. 인터넷 연결을 확인하고 다시 눌러 주세요');return false}
+  try{await load();return true}catch(e){console.error(e);if(!S.session){lostLogin(true);return false}toast('최신 답안을 읽지 못해 멈췄습니다. 인터넷 연결을 확인하고 다시 눌러 주세요');return false}
   finally{working=false;done()}
 }
 /* 결과 공개: 응시를 먼저 닫고 → 최신 답안을 읽고 → 그 답안으로 반 평균을 계산해 공개한다(닫는 순간까지 낸 학생이 모두 들어감). */
@@ -150,8 +153,9 @@ async function api(fn,okMsg,done1){
   if(working){toast(WAIT_MSG,true);return false}
   working=true;const done=waitNote();
   try{
+    if(await loginGone(true))return false;// 풀린 채로 고치면 오류 없이 아무것도 안 바뀔 수 있다
     try{await fn()}
-    catch(e){console.error(e);if(await loginGone())return false;if(await lostOk(e,done1)){render();if(okMsg)toast(okMsg);return true}toast('저장하지 못했습니다: '+errKo(e));return false}
+    catch(e){console.error(e);if(await loginGone(true))return false;if(await lostOk(e,done1)){render();if(okMsg)toast(okMsg);return true}toast('저장하지 못했습니다: '+errKo(e));return false}
     await afterSave(okMsg);return true;
   }finally{working=false;done()}
 }
@@ -162,6 +166,7 @@ async function afterSave(okMsg){
 }
 async function resetPw(uid){
   if(S.demo){toast('예시 데이터에서는 바꾸지 않습니다');return}
+  if(await loginGone(true))return;
   const st=S.idx.studentById[uid];const done=waitNote();
   try{
   const r=await sb.rpc('teacher_reset_password',{p_student:uid});

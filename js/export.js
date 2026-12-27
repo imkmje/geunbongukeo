@@ -101,6 +101,7 @@ function viewAnon(){
 async function dxAnonGo(){
   const A=DX().anon;const c=A.cls;if(!c||A.typed.trim()!==c||!(A.exported||A.skip))return;
   if(S.demo){toast('예시 데이터에서는 저장되지 않습니다');return}
+  if(await loginGone(true))return;
   A.busy=true;render();
   const r=await sb.rpc('teacher_anonymize_class',{p_class:clsId(c),p_confirm:A.typed.trim()});
   A.busy=false;
