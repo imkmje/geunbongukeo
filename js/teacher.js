@@ -625,7 +625,7 @@ document.addEventListener('click',async e=>{
     case 'edit':b.disabled=true;if((await freshLoad())&&D().tests[v])startEdit(v);render();break;
     case 'edit-cancel':if(editDirty()&&!(await ask({title:'저장하지 않고 나가기',msg:'고친 내용이 아직 저장되지 않았습니다. 버리고 나갈까요?',ok:'버리고 나가기',danger:true})))break;S.edit=null;render();break;
     case 'tpl':{const n=+($('#tplN')?.value||20),E=S.edit;const had=[[E.key.some(k=>k&&k!=='0'),'정답'],[E.nat.some(Boolean),'전국 자료'],[E.ex.some(Boolean),'해설'],[E.tags.some(Boolean),'오답 꼬리표']].filter(x=>x[0]).map(x=>x[1]);
-      if(had.length&&!await ask({title:'문항 틀 새로 만들기',msg:`문항을 새로 만들면 이 편집 화면에 넣어 둔 ${had.join('·')}과(와) 영역·유형이 모두 비워집니다. 저장하기 전에 '취소'로 편집을 닫으면 되돌릴 수 있습니다.`,ok:'비우고 새로 만들기',danger:true}))break;
+      if(had.length&&!await ask({title:'문항 틀 새로 만들기',msg:`문항을 새로 만들면 이 편집 화면에 넣어 둔 ${had.join('·')}·영역·유형이 모두 비워집니다. 저장하기 전에 '취소'로 편집을 닫으면 되돌릴 수 있습니다.`,ok:'비우고 새로 만들기',danger:true}))break;
       if(S.edit!==E)break;S.edit.items=newItems(v,Math.min(80,Math.max(1,n)));S.edit.key=Array(S.edit.items.length).fill('0');S.edit.nat=[];S.edit.ex=[];S.edit.tags=[];render();break}
     case 'key':{const i=+b.dataset.i;S.edit.key[i]=S.edit.key[i]===v?'0':v;b.parentElement.querySelectorAll('.bub').forEach(x=>x.setAttribute('aria-pressed',S.edit.key[i]===x.dataset.v));break}
     case 'pts':{const i=+b.dataset.i;const it=S.edit.items[i];it.pts=it.pts===3?2:3;render();break}
