@@ -40,5 +40,7 @@ let pass=0,fail=0;const ok=(c,m)=>{c?pass++:fail++;console.log(c?'  ok ':'FAIL '
   await view(Ts[0],'','manage');hold=/POST .*\/test_class/;await press('open',Ts[2]+'|가상1반');const h5=await caught();await view(Ts[1],'가상2반','classes');await free();ok(h5&&/^.*가상1반열$/.test(state())&&/^classes/.test(await spot()),'응시 열기: 누른 시험·반만 열리고 메뉴는 그대로 ['+state()+']');
   hold=/PATCH .*\/test_class/;await press('close',Ts[2]+'|가상1반');await caught();await view(Ts[0],'가상1반');await free();ok(state()===''&&await spot()===`class|${Ts[0]}|가상1반`,'응시 닫기: 누른 시험·반만 닫힘');
   await view(Ts[0],'','manage');await press('bulk-ask',Ts[1]+'|release');await p.waitForSelector('[data-act=bulk-go]');hold=/POST .*\/test_class/;await p.click('[data-act=bulk-go]');const h7=await caught();await view(Ts[0],'가상1반');await free();ok(h7&&state()==='B시험가상1반공,B시험가상2반공'&&await spot()===`class|${Ts[0]}|가상1반`,'여러 반 결과 공개: 그 시험에만 ['+state()+']');
+  await p.click('[data-act=tab][data-v=data]');await p.waitForSelector('#dxTest');await p.evaluate(()=>{window.toCsv0=toCsv;toCsv=()=>{throw new Error('시험용')}});await p.click('[data-act=dx-test]');await p.waitForTimeout(700);
+  ok(/파일을 만들지 못했습니다/.test(await p.evaluate(()=>document.querySelector('.toast')?.textContent))&&await p.locator('[data-act=dx-test]').isEnabled(),'내보내기: 오류가 나면 알리고 단추가 잠기지 않음');
   ok(!errs.length,'화면 오류 없음 '+errs.slice(0,3).join(' | '));console.log(`\n${pass} ok, ${fail} fail`);await b.close();process.exit(fail?1:0);
 })().catch(e=>{console.error(e);process.exit(2)});
