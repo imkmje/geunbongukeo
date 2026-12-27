@@ -24,7 +24,25 @@
   <div class="brand"><img class="brand-mark" src="icons/teacher-favicon.svg" alt="" width="40" height="40"><div class="brand-txt"><span class="eyebrow">교사 · 문항 분석</span><h1>근본국어</h1></div></div>
   <nav class="tabs" id="tabs" aria-label="화면"></nav>
 </div></header>
-<main class="wrap" id="app"><div class="card empty loading"><h2>불러오는 중</h2></div></main>
+<main class="wrap" id="app"><div class="card empty loading" id="boot"><h2>불러오는 중</h2></div></main>
+<script>
+/* 프로그램 파일을 못 받거나(와이파이 끊김) 읽지 못하는 오래된 브라우저에서 '불러오는 중'에 멈추지 않고 까닭을 알린다.
+   오래된 브라우저에서도 돌아야 하므로 옛 문법(var, function)만 쓴다. */
+(function(){
+  var done=false;
+  function say(h,p,final){
+    var b=document.getElementById('boot');if(!b||done)return;done=!!final;
+    b.className='card empty';b.setAttribute('role','alert');
+    b.innerHTML='<h2>'+h+'</h2><p>'+p+'</p><button class="btn primary" type="button" onclick="location.reload()">다시 불러오기</button>';
+  }
+  window.addEventListener('error',function(e){
+    var t=e.target;
+    if(t&&t.tagName==='SCRIPT')say('화면을 다 받지 못했습니다','인터넷 연결을 확인하고 다시 불러와 주세요.',true);
+    else if(/SyntaxError/.test(e.message||''))say('이 브라우저에서는 열리지 않습니다','휴대폰이나 브라우저를 최신으로 업데이트하거나 다른 기기로 열어 주세요.',true);
+  },true);
+  setTimeout(function(){say('불러오는 데 오래 걸립니다','인터넷이 느린 것 같습니다. 조금 더 기다리거나 다시 불러와 주세요.',false)},12000);
+})();
+</script>
 <div id="tip" hidden></div>
 <script src="js/vendor/supabase-2.118.0.js?v=ee3be8de"></script>
 <script src="js/config.js?v=408ab7a4"></script>

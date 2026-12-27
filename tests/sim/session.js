@@ -48,5 +48,7 @@ const sql=q=>execFileSync('psql',['-h','127.0.0.1','-p','54329','-U','postgres',
   // 인터넷이 나쁠 때 로그아웃: 공용 컴퓨터에 로그인이 남으면 안 된다
   await login();await fetch(U+'__sim',{method:'POST',body:JSON.stringify({fail:'logout'})});await p.click('[data-act=logout]');await p.waitForTimeout(1500);await fetch(U+'__sim',{method:'POST',body:'{}'});await p.reload();await p.waitForTimeout(900);
   ok(await p.locator('#loginForm').count()===1,'인터넷이 끊긴 채 로그아웃해도 다시 열면 로그인 화면');
+  // 프로그램 파일을 못 받으면 '불러오는 중'에 멈추지 않고 까닭과 단추를 보인다
+  for(const pg of ['','teacher.html']){const q=await c.newPage();await q.route(/supabase-2/,r=>r.abort());await q.goto(U+pg);await q.waitForTimeout(400);ok(/다 받지 못했습니다/.test(await q.locator('#app').innerText())&&await q.locator('#boot button').count()===1,(pg||'학생')+' 파일을 못 받으면 까닭과 다시 불러오기');await q.close()}
   ok(!errs.length,'화면 오류 없음 '+errs.slice(0,3).join(' | '));console.log(`\n${pass} ok, ${fail} fail`);await br.close();process.exit(fail?1:0);
 })().catch(e=>{console.error(String(e).slice(0,900));process.exit(2)});
