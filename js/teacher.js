@@ -117,7 +117,11 @@ async function freshLoad(){
 /* 결과 공개: 응시를 먼저 닫고 → 최신 답안을 읽고 → 그 답안으로 반 평균을 계산해 공개한다(닫는 순간까지 낸 학생이 모두 들어감). */
 async function releaseClasses(tid,cs){
   const base=c=>({test_id:tid,class_id:clsId(c),is_open:false,closed_once:true});
-  chk(await sb.from('test_class').upsert(cs.map(base),{onConflict:'test_id,class_id'}));
+  try{chk(await sb.from('test_class').upsert(cs.map(base),{onConflict:'test_id,class_id'}))}
+  catch(e){// 닫기는 됐는데 답만 못 받았을 수 있다: 다시 읽어 화면을 맞춘다
+    console.error(e);const was=cs.some(c=>isOpen(D().tests[tid],c));let shut=false;try{await load();shut=was&&cs.every(c=>!isOpen(D().tests[tid],c));render()}catch(x){console.error(x)}
+    if(shut)throw new Error('응시는 닫혔지만 결과는 아직 공개되지 않았습니다. 결과 공개를 다시 눌러 주세요');throw e;
+  }
   let sent=false;
   try{
   await load();const t=D().tests[tid],key=keyOf(tid),now=nowIso();sent=true;
@@ -450,6 +454,13 @@ function bulkBar(t){
       <div class="row" style="gap:6px;margin-top:8px"><button class="btn small ${B.act==='release'?'red':'primary'}" data-act="bulk-go" ${sel.length?'':'disabled'}>${sel.length}개 반 ${esc(BULK_LABEL[B.act])}</button><button class="btn small" data-act="bulk-cancel">취소</button></div></div>`}
   return h;
 }
+/* 응시를 연 시험이 '지금 시험'이 되게 다른 탭의 선택도 옮긴다. 기다리는 사이 교사가 다른 곳을 보러 갔거나(at) 종이 답안을 적던 중이면 그대로 둔다. */
+const spotSig=()=>[S.tab,S.selTest,S.importTest,S.cf,S.lv?.tid||''].join('|');
+function goOpened(tid,at){
+  if(spotSig()!==at)return;
+  S.selTest=tid;if(!S.importText.trim()&&S.importTest!==tid){S.importTest=tid;S.importPreview=null}
+  if(S.dx)S.dx.tid=tid;if(S.lv){S.lv.tid=tid;S.lv.at=0}render();
+}
 async function bulkGo(){
   const B=S.bulk;if(!B)return;const t={id:B.tid,...D().tests[B.tid]};if(!t.items)return;
   const cs=bulkRows(t,B.act).filter(r=>r.ok&&B.sel[r.cls]!==false).map(r=>r.cls);S.bulk=null;if(!cs.length){render();return}
@@ -462,7 +473,9 @@ async function bulkGo(){
     key:async()=>chk(await sb.from('test_class').update({key_released:true,key_released_at:now}).eq('test_id',t.id).in('class_id',ids))}[B.act];
   const msg={open:'응시를 열었습니다',close:'응시를 닫았습니다',release:'결과를 공개했습니다',key:'정답·해설을 공개했습니다'}[B.act];
   const is={open:isOpen,close:(x,c)=>!isOpen(x,c),release:isRel,key:(x,c)=>frKeyRel(t.id,c)}[B.act];
-  if(await api(run,`${cs.length}개 반(${names})에 ${msg}`,()=>cs.every(c=>is(D().tests[t.id],c)))&&B.act==='open'){S.selTest=t.id;S.importTest=t.id;if(S.lv){S.lv.tid=t.id;S.lv.at=0}render()}
+  const at=spotSig(),tab=S.tab;
+  if(await api(run,`${cs.length}개 반(${names})에 ${msg}`,()=>cs.every(c=>is(D().tests[t.id],c)))){if(B.act==='open')goOpened(t.id,at)}
+  else if(S.tab===tab&&!S.bulk&&!S.edit){S.bulk=B;render()}// 못 했으면 고른 반 그대로 다시 누를 수 있게
 }
 /* 시험 관리 한 줄(700px 이하에서는 카드 한 장). 반이 여럿일 때: 위 반 칩에서 반을 고르면 그 반 상태와 버튼 하나,
    '전체'면 전체 상태(응시 중 2/8 같은)와 '반별 열기·닫기' 펼치기(펼치면 반마다 한 줄: 반 이름 · 상태 · 버튼). */
@@ -574,9 +587,9 @@ document.addEventListener('click',async e=>{
     case 'bulk-cancel':S.bulk=null;render();break;
     case 'bulk-go':await bulkGo();break;
     case 'mt-exp':S.mtExp=S.mtExp===v?null:v;S.confirm=null;render();break;
-    case 'open':{const [id,c]=v.split('|');S.confirm=null;if(!c){toast('반을 먼저 만들어 주세요');break}b.disabled=true;if(!(await freshLoad())){render();break}// 다른 기기에서 이미 공개했을 수 있으니 지금 상태로 판단한다
+    case 'open':{const [id,c]=v.split('|');S.confirm=null;if(!c){toast('반을 먼저 만들어 주세요');break}const at=spotSig();b.disabled=true;if(!(await freshLoad())){render();break}// 다른 기기에서 이미 공개했을 수 있으니 지금 상태로 판단한다
       if(D().tests[id]&&isRel(D().tests[id],c)){toast(c+'에는 이미 결과를 공개했습니다. 다시 열려면 반 분석에서 결과 공개를 먼저 취소하세요');render();break}if(isHiddenCls(c)){toast('숨긴 반에는 응시를 열 수 없습니다. 반 관리에서 다시 보이게 해 주세요');break}// 응시를 연 시험이 '지금 시험'이 되게 반 분석·학생 리포트·종이 답안·내보내기·실시간 현황의 선택을 옮긴다(새로고침하지 않아도).
-      if(await api(async()=>chk(await sb.from('test_class').upsert({test_id:id,class_id:clsId(c),is_open:true},{onConflict:'test_id,class_id'})),c+' 응시를 열었습니다',()=>isOpen(D().tests[id],c))){S.selTest=id;S.importTest=id;S.importPreview=null;if(S.dx)S.dx.tid=id;if(S.lv){S.lv.tid=id;S.lv.at=0}render()}break}
+      if(await api(async()=>chk(await sb.from('test_class').upsert({test_id:id,class_id:clsId(c),is_open:true},{onConflict:'test_id,class_id'})),c+' 응시를 열었습니다',()=>isOpen(D().tests[id],c)))goOpened(id,at);else if(!S.confirm&&!S.edit){if(spotSig()===at)S.confirm='open:'+v;render()}break}// 못 했으면 '열기'를 다시 누를 수 있게
     case 'close':{const [id,c]=v.split('|');await api(async()=>chk(await sb.from('test_class').update({is_open:false,closed_once:true}).eq('test_id',id).eq('class_id',clsId(c))),c+' 응시를 닫았습니다',()=>!isOpen(D().tests[id],c));break}
     case 'del':b.disabled=true;if(await freshLoad())S.confirm='del:'+v;render();break;// 지금 답안 수를 보고 정하게
     case 'del-yes':S.confirm=null;await api(async()=>chk(await sb.from('tests').delete().eq('id',v)),'시험과 그 답안을 지웠습니다',()=>!D().tests[v]);break;
