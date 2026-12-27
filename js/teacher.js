@@ -130,13 +130,19 @@ async function releaseClasses(tid,cs){
     throw new Error('응시는 닫혔지만 결과는 아직 공개되지 않았습니다. 인터넷 연결을 확인하고 결과 공개를 다시 눌러 주세요');
   }
 }
-async function api(fn,okMsg){
+/* 서버는 처리했는데 응답만 끊겼는지: 인터넷 오류일 때만 다시 읽어, done()이 실제로 그렇게 됐다고 하면 true */
+async function lostOk(e,done){
+  if(!done||errKo(e)!==errKo('failed to fetch'))return false;
+  try{await load();return !!done()}catch(x){console.error(x);return false}
+}
+/* done: 바라던 상태가 됐는지 보는 함수(있으면 응답이 끊겼을 때 확인한다) */
+async function api(fn,okMsg,done1){
   if(S.demo){toast('예시 데이터에서는 저장되지 않습니다');return false}
   if(working){toast(WAIT_MSG,true);return false}
   working=true;const done=waitNote();
   try{
     try{await fn()}
-    catch(e){console.error(e);if(await loginGone())return false;toast('저장하지 못했습니다: '+errKo(e));return false}
+    catch(e){console.error(e);if(await loginGone())return false;if(await lostOk(e,done1)){render();if(okMsg)toast(okMsg);return true}toast('저장하지 못했습니다: '+errKo(e));return false}
     await afterSave(okMsg);return true;
   }finally{working=false;done()}
 }
@@ -391,7 +397,8 @@ async function bulkGo(){
     release:()=>releaseClasses(t.id,cs),
     key:async()=>chk(await sb.from('test_class').update({key_released:true,key_released_at:now}).eq('test_id',t.id).in('class_id',ids))}[B.act];
   const msg={open:'응시를 열었습니다',close:'응시를 닫았습니다',release:'결과를 공개했습니다',key:'정답·해설을 공개했습니다'}[B.act];
-  if(await api(run,`${cs.length}개 반(${names})에 ${msg}`)&&B.act==='open'){S.selTest=t.id;S.importTest=t.id;if(S.lv){S.lv.tid=t.id;S.lv.at=0}render()}
+  const is={open:isOpen,close:(x,c)=>!isOpen(x,c),release:isRel,key:(x,c)=>frKeyRel(t.id,c)}[B.act];
+  if(await api(run,`${cs.length}개 반(${names})에 ${msg}`,()=>cs.every(c=>is(D().tests[t.id],c)))&&B.act==='open'){S.selTest=t.id;S.importTest=t.id;if(S.lv){S.lv.tid=t.id;S.lv.at=0}render()}
 }
 /* 시험 관리 한 줄(700px 이하에서는 카드 한 장). 반이 여럿일 때: 위 반 칩에서 반을 고르면 그 반 상태와 버튼 하나,
    '전체'면 전체 상태(응시 중 2/8 같은)와 '반별 열기·닫기' 펼치기(펼치면 반마다 한 줄: 반 이름 · 상태 · 버튼). */
@@ -499,10 +506,10 @@ document.addEventListener('click',async e=>{
     case 'bulk-go':await bulkGo();break;
     case 'mt-exp':S.mtExp=S.mtExp===v?null:v;S.confirm=null;render();break;
     case 'open':{const [id,c]=v.split('|');S.confirm=null;if(!c){toast('반을 먼저 만들어 주세요');break}if(D().tests[id]&&isRel(D().tests[id],c)){toast(c+'에는 이미 결과를 공개했습니다. 다시 열려면 반 분석에서 결과 공개를 먼저 취소하세요');render();break}if(isHiddenCls(c)){toast('숨긴 반에는 응시를 열 수 없습니다. 반 관리에서 다시 보이게 해 주세요');break}// 응시를 연 시험이 '지금 시험'이 되게 반 분석·학생 리포트·종이 답안·내보내기·실시간 현황의 선택을 옮긴다(새로고침하지 않아도).
-      if(await api(async()=>chk(await sb.from('test_class').upsert({test_id:id,class_id:clsId(c),is_open:true},{onConflict:'test_id,class_id'})),c+' 응시를 열었습니다')){S.selTest=id;S.importTest=id;S.importPreview=null;if(S.dx)S.dx.tid=id;if(S.lv){S.lv.tid=id;S.lv.at=0}render()}break}
-    case 'close':{const [id,c]=v.split('|');await api(async()=>chk(await sb.from('test_class').update({is_open:false,closed_once:true}).eq('test_id',id).eq('class_id',clsId(c))),c+' 응시를 닫았습니다');break}
+      if(await api(async()=>chk(await sb.from('test_class').upsert({test_id:id,class_id:clsId(c),is_open:true},{onConflict:'test_id,class_id'})),c+' 응시를 열었습니다',()=>isOpen(D().tests[id],c))){S.selTest=id;S.importTest=id;S.importPreview=null;if(S.dx)S.dx.tid=id;if(S.lv){S.lv.tid=id;S.lv.at=0}render()}break}
+    case 'close':{const [id,c]=v.split('|');await api(async()=>chk(await sb.from('test_class').update({is_open:false,closed_once:true}).eq('test_id',id).eq('class_id',clsId(c))),c+' 응시를 닫았습니다',()=>!isOpen(D().tests[id],c));break}
     case 'del':b.disabled=true;if(await freshLoad())S.confirm='del:'+v;render();break;// 지금 답안 수를 보고 정하게
-    case 'del-yes':S.confirm=null;await api(async()=>chk(await sb.from('tests').delete().eq('id',v)),'시험과 그 답안을 지웠습니다');break;
+    case 'del-yes':S.confirm=null;await api(async()=>chk(await sb.from('tests').delete().eq('id',v)),'시험과 그 답안을 지웠습니다',()=>!D().tests[v]);break;
     case 'cancel-confirm':S.confirm=null;render();break;
     case 'rm':S.confirm='rm:'+v+':'+S.importTest;render();break;
     case 'rm-yes':{S.confirm=null;const sid=v.split('/')[1];await api(async()=>chk(await sb.from('submissions').delete().eq('test_id',S.importTest).eq('student_id',sid)),'답안을 지웠습니다');break}

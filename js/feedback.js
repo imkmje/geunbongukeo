@@ -289,9 +289,9 @@ async function frStage(act,v){
   if(act==='fr-release'){const rs=recordsFor(tid,c);if(!rs.length){toast('이 반에 낸 답안이 없어 공개할 결과가 없습니다');render();return}
     // 공개하면 응시도 닫는다(학생은 이미 더 낼 수 없으므로 교사 화면과 서버 상태를 맞춘다)
     await api(()=>releaseClasses(tid,[c]),c+'에 결과를 공개했습니다')}
-  else if(act==='fr-key')await api(async()=>chk(await sb.from('test_class').update({key_released:true,key_released_at:nowIso()}).eq('test_id',tid).eq('class_id',cid)),c+'에 정답·해설을 공개했습니다');
-  else if(act==='fr-key-undo')await api(async()=>chk(await sb.from('test_class').update({key_released:false,key_released_at:null}).eq('test_id',tid).eq('class_id',cid)),'정답·해설 공개를 취소했습니다');
-  else await api(async()=>chk(await sb.from('test_class').update({released:false,released_at:null,stats:null,key_released:false,key_released_at:null}).eq('test_id',tid).eq('class_id',cid)),'결과 공개를 취소했습니다');
+  else if(act==='fr-key')await api(async()=>chk(await sb.from('test_class').update({key_released:true,key_released_at:nowIso()}).eq('test_id',tid).eq('class_id',cid)),c+'에 정답·해설을 공개했습니다',()=>frKeyRel(tid,c));
+  else if(act==='fr-key-undo')await api(async()=>chk(await sb.from('test_class').update({key_released:false,key_released_at:null}).eq('test_id',tid).eq('class_id',cid)),'정답·해설 공개를 취소했습니다',()=>!frKeyRel(tid,c));
+  else await api(async()=>chk(await sb.from('test_class').update({released:false,released_at:null,stats:null,key_released:false,key_released_at:null}).eq('test_id',tid).eq('class_id',cid)),'결과 공개를 취소했습니다',()=>!isRel(D().tests[tid],c));
 }
 
 /* ----- 이벤트 ----- */

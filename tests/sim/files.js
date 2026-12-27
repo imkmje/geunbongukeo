@@ -25,6 +25,13 @@ const f=(n,t=stat)=>({name:`${n}차시_사이트등록_통계.txt`,mimeType:'tex
   // 새 시험 만들기: 정답 저장만 실패한 뒤 다시 저장
   await p.click('[data-act=reg-close]');await p.click('[data-act=new-test]');await p.fill('#edTitle','가상 새 시험');k=1;await p.click('[data-act=edit-save]');await p.getByText(/저장하지 못했습니다/).first().waitFor({timeout:5000});
   await p.click('[data-act=edit-save]');await p.waitForTimeout(900);const m=sql(`select count(*) from tests where title='가상 새 시험'`);ok(m==='1',`새 시험도 두 개가 되지 않음 (${m}개)`);
+  // 응시 열기: 서버는 열었는데 응답만 끊긴 경우, 열렸다고 알리고 화면도 열린 상태로
+  {const id=sql("select id from tests where title like '%3차시%' limit 1");await p.route(/rest\/v1\/test_class/,async r=>{if(r.request().method()==='GET')return r.continue();await r.fetch();await r.abort()});
+    const r=await p.evaluate(async i=>{const f=async()=>chk(await sb.from('test_class').upsert({test_id:i,class_id:clsId('가상1반'),is_open:true},{onConflict:'test_id,class_id'}));const a=await api(f,'응시를 열었습니다',()=>isOpen(D().tests[i],'가상1반'));return [a,isOpen(D().tests[i],'가상1반'),document.querySelector('.toast').textContent]},id);
+    await p.unroute(/rest\/v1\/test_class/);ok(r[0]&&r[1]&&r[2]==='응시를 열었습니다','응답이 끊겨도 실제로 열렸으면 열렸다고 알림 '+r);
+    await p.route(/rest\/v1\/test_class/,r=>r.request().method()==='GET'?r.continue():r.abort());
+    const q=await p.evaluate(async i=>[await api(async()=>chk(await sb.from('test_class').update({is_open:false}).eq('test_id',i)),'닫음',()=>!isOpen(D().tests[i],'가상1반')),document.querySelector('.toast').textContent],id);await p.unroute(/rest\/v1\/test_class/);
+    ok(!q[0]&&/저장하지 못했습니다/.test(q[1]),'정말 저장되지 않았으면 못 했다고 알림')}
   // 개인정보 정리: 서버는 끝냈는데 응답만 끊긴 경우
   await p.evaluate(async()=>{await sb.rpc('teacher_set_class_hidden',{p_class:clsId('소수반'),p_hidden:true});await load();S.edit=null;S.tab='data';render()});
   await p.click('[data-act=dx-anon-cls]');ok(await p.locator('#dxTyped').isDisabled(),'기록을 받거나 건너뛰기를 고르기 전에는 정리할 수 없음');

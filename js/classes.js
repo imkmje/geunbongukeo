@@ -143,15 +143,17 @@ async function setHidden(c,on){
   const done=waitNote();
   try{
   const r=await sb.rpc('teacher_set_class_hidden',{p_class:clsId(c),p_hidden:on});
+  const did=on?`'${c}' 반을 숨겼습니다. 다시 보려면 '숨긴 반 보기'를 누르세요`:`'${c}' 반을 다시 보이게 했습니다`;
+  if(r.error&&await lostOk(r.error,()=>isHiddenCls(c)===on)){if(on&&!S.showHidden)MG().cls='';render();toast(did);return}
   if(r.error||!r.data?.ok){toast('바꾸지 못했습니다: '+(r.error?errKo(r.error):'반을 찾지 못했습니다. 최신 schema.sql을 실행했는지 확인해 주세요'));return}
   if(on&&!S.showHidden)MG().cls='';
-  await afterSave(on?`'${c}' 반을 숨겼습니다. 다시 보려면 '숨긴 반 보기'를 누르세요`:`'${c}' 반을 다시 보이게 했습니다`);
+  await afterSave(did);
   }finally{done()}
 }
 const stu=uid=>mgStudents().find(s=>s.uid===uid);
 async function moveTo(uid,c){const s=stu(uid);if(!s)return;
   if(!await ask({title:'다른 반으로 옮기기',msg:`${who(s)} 학생을 ${c}(으)로 옮깁니다. 답안 기록은 그대로이고, 앞으로 ${c} 시험을 보게 됩니다. 학생 화면에서 지난 결과는 ${c}에 공개한 시험만 보입니다.`,ok:'옮기기'})){render();return}
-  await api(async()=>chk(await sb.from('students').update({class_id:clsId(c)}).eq('id',uid)),`${s.name} 학생을 ${c}(으)로 옮겼습니다`)}
+  await api(async()=>chk(await sb.from('students').update({class_id:clsId(c)}).eq('id',uid)),`${s.name} 학생을 ${c}(으)로 옮겼습니다`,()=>S.idx.studentById[uid]?.class_id===clsId(c))}
 async function savePlan(){
   const M=MG();const P=M.plan;const c=M.cls;if(!P)return;const cid=clsId(c);
   const up=[...P.add,...P.move,...P.rename].map(x=>({sid:x.sid,name:x.name,class_id:cid}));
@@ -159,7 +161,8 @@ async function savePlan(){
   const ok=await api(async()=>{
     if(up.length)chk(await sb.from('students').upsert(up,{onConflict:'sid'}));
     if(out.length)chk(await sb.from('students').update({class_id:null}).in('id',out));
-  },`${c} 명단을 저장했습니다`+(()=>{const t=[[P.add.length,'추가'],[P.move.length,'옮김'],[P.rename.length,'이름 고침'],[out.length,'뺌']].filter(x=>x[0]).map(([n,l])=>`${l} ${n}명`);return t.length?` (${t.join(', ')})`:''})());
+  },`${c} 명단을 저장했습니다`+(()=>{const t=[[P.add.length,'추가'],[P.move.length,'옮김'],[P.rename.length,'이름 고침'],[out.length,'뺌']].filter(x=>x[0]).map(([n,l])=>`${l} ${n}명`);return t.length?` (${t.join(', ')})`:''})(),
+    ()=>up.every(x=>{const s=S.idx.studentBySid[x.sid];return s&&s.class_id===cid&&s.name===x.name})&&out.every(id=>S.idx.studentById[id]&&!S.idx.studentById[id].class_id));
   if(ok){M.plan=null;M.text='';M.drop=false;M.panel=null;render()}
 }
 
@@ -179,7 +182,7 @@ document.addEventListener('click',async e=>{
     case 'mg-unlock-all-yes':await unlockAll(MG().cls);break;
     case 'mg-unlock':{const s=stu(v);if(!s)break;if(await ask({title:'잠금만 풀기',msg:`${who(s)} 학생의 잠금을 풉니다. 비밀번호는 바뀌지 않으니 학생은 원래 비밀번호로 바로 로그인할 수 있습니다. (다른 학생이 일부러 틀려서 잠근 경우에 쓰세요)`,ok:'잠금 풀기'}))await unlockStu(v);break}
     case 'mg-reset':{const s=stu(v);if(!s)break;if(await ask({title:'비밀번호 초기화',msg:`${who(s)} 학생의 비밀번호를 학번으로 되돌립니다. 잠금도 풀리고, 지금 로그인해 있으면 로그아웃됩니다.`,ok:'초기화',danger:true}))await resetPw(v);break}
-    case 'mg-out':{const s=stu(v);if(!s)break;if(await ask({title:'반에서 빼기',msg:`${who(s)} 학생을 ${s.cls}에서 뺍니다. 답안 기록은 남지만, 다시 반에 넣기 전에는 시험을 볼 수 없습니다.`,ok:'반에서 빼기',danger:true}))await api(async()=>chk(await sb.from('students').update({class_id:null}).eq('id',v)),`${s.name} 학생을 반에서 뺐습니다`);break}
+    case 'mg-out':{const s=stu(v);if(!s)break;if(await ask({title:'반에서 빼기',msg:`${who(s)} 학생을 ${s.cls}에서 뺍니다. 답안 기록은 남지만, 다시 반에 넣기 전에는 시험을 볼 수 없습니다.`,ok:'반에서 빼기',danger:true}))await api(async()=>chk(await sb.from('students').update({class_id:null}).eq('id',v)),`${s.name} 학생을 반에서 뺐습니다`,()=>S.idx.studentById[v]&&!S.idx.studentById[v].class_id);break}
     case 'mg-hide':{const c=M.cls;const on=testList().filter(t=>isOpen(t,c)).map(t=>sessionLabel(t.title));// 숨기는 순간 풀고 있던 학생도 제출이 막힌다
      const n=mgStudents().filter(s=>s.cls===c).length;
       if(await ask({title:'반 숨기기',msg:`숨기면 '${c}' 학생 ${n}명은 더 이상 로그인할 수 없습니다.${on.length?` 지금 응시 중인 ${on.join('·')} 답안도 더 낼 수 없습니다.`:''} 답안과 결과 기록은 그대로 남고, 언제든 다시 보이게 할 수 있습니다.`,ok:'반 숨기기',danger:true}))
@@ -187,7 +190,7 @@ document.addEventListener('click',async e=>{
     case 'mg-unhide':{const c=M.cls;if(await ask({title:'다시 보이기',msg:`'${c}' 반을 다시 보이게 합니다. 이 반 학생은 다시 로그인할 수 있습니다.`,ok:'다시 보이기'}))await setHidden(c,false);break}
     case 'mg-del-cls':{const c=M.cls;const n=mgStudents().filter(s=>s.cls===c).length;
       if(await ask({title:'반 삭제',msg:`'${c}' 반을 지웁니다. ${n?`학생 ${n}명은 '반 없음'으로 옮겨지고 `:''}답안 기록은 남지만, 이 반의 시험 응시·결과 공개 설정은 사라집니다.`,ok:'반 삭제',danger:true})){
-        const ok=await api(async()=>chk(await sb.from('classes').delete().eq('id',clsId(c))),`'${c}' 반을 지웠습니다`);if(ok){M.cls='';render()}}break}
+        const ok=await api(async()=>chk(await sb.from('classes').delete().eq('id',clsId(c))),`'${c}' 반을 지웠습니다`,()=>!allClasses().includes(c));if(ok){M.cls='';render()}}break}
   }
 });
 document.addEventListener('change',async e=>{
@@ -206,12 +209,12 @@ document.addEventListener('submit',async e=>{
   const f=e.target;const M=S.mg;
   if(f.id==='mgNewForm'){e.preventDefault();const n=normName($('#mgNewName').value);if(!n)return;
     if(allClasses().includes(n)){toast(isHiddenCls(n)?'숨긴 반 가운데 같은 이름이 있습니다. 다른 이름을 적어 주세요':'이미 있는 반 이름입니다');return}
-    const ok=await api(async()=>chk(await sb.from('classes').insert({name:n})),`'${n}' 반을 만들었습니다. 이제 명단을 붙여넣으세요`);
+    const ok=await api(async()=>chk(await sb.from('classes').insert({name:n})),`'${n}' 반을 만들었습니다. 이제 명단을 붙여넣으세요`,()=>allClasses().includes(n));
     if(ok&&!allClasses().includes(n)){MG().panel=null;render()}// 저장 뒤 화면을 못 읽음: 새 반이 아직 없으니 다른 반에 명단 칸을 열지 않는다
     else if(ok){MG().cls=n;MG().panel='paste';lsSet('gb-mg-cls',n);render();$('#rosterText')?.focus()}}
   if(f.id==='mgRenameForm'){e.preventDefault();const old=M.cls;const n=normName($('#mgRename').value);if(!n||n===old){M.panel=null;render();return}
     if(allClasses().includes(n)){toast(isHiddenCls(n)?'숨긴 반 가운데 같은 이름이 있습니다. 다른 이름을 적어 주세요':'이미 있는 반 이름입니다');return}
-    const ok=await api(async()=>chk(await sb.from('classes').update({name:n}).eq('id',clsId(old))),`반 이름을 '${n}'(으)로 바꿨습니다`);
+    const ok=await api(async()=>chk(await sb.from('classes').update({name:n}).eq('id',clsId(old))),`반 이름을 '${n}'(으)로 바꿨습니다`,()=>allClasses().includes(n));
     if(ok&&!allClasses().includes(n)){M.panel=null;render()}
     else if(ok){M.cls=n;M.panel=null;if(S.cf===old){S.cf=n;lsSet('omr-cf',n)}lsSet('gb-mg-cls',n);render()}}
   if(f.id==='mgAddForm'){e.preventDefault();const sid=$('#mgAddSid').value.trim(),name=normName($('#mgAddName').value);
