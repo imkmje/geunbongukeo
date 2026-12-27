@@ -159,7 +159,8 @@ async function setHidden(c,on){
 const stu=uid=>mgStudents().find(s=>s.uid===uid);
 /* 반이 바뀌면 지금 열린 시험을 못 내게 되는 차시들. to: 옮겨 갈 반(없으면 반에서 빼기) */
 const cutTests=(from,to,uid)=>from&&!isHiddenCls(from)?testList().filter(t=>isOpen(t,from)&&!(to&&isOpen(t,to))&&!(uid&&recordsFor(t.id,from,true).some(r=>ident(r.name)===stu(uid)?.sid))).map(t=>sessionLabel(t.title)):[];
-async function moveTo(uid,c){const s=stu(uid);if(!s)return;const cut=cutTests(s.cls,c,uid);
+// 묻기 전에 최신 상태를 읽는다: 화면을 열어 둔 사이 낸 학생에게 '아직 안 냈다'고 하지 않게(빼기·삭제·숨기기도 같다)
+async function moveTo(uid,c){if(!(await freshLoad())){render();return}const s=stu(uid);if(!s){render();return}const cut=cutTests(s.cls,c,uid);
   if(!await ask({title:s.cls?'다른 반으로 옮기기':'반에 넣기',msg:`${who(s)} 학생을 ${c}(으)로 옮깁니다.${cut.length?` 지금 응시 중인 ${cut.join('·')} 답안을 아직 내지 않았고, ${c}에서 응시를 열기 전에는 낼 수 없습니다.`:''} 답안 기록은 그대로이고, 앞으로 ${c} 시험을 보게 됩니다. 학생 화면에서 지난 결과는 ${c}에 공개한 시험만 보입니다.`,ok:s.cls?'옮기기':'반에 넣기'})){render();return}
   if(!await api(async()=>chk(await sb.from('students').update({class_id:clsId(c)}).eq('id',uid)),`${s.name} 학생을 ${c}(으)로 옮겼습니다`,()=>S.idx.studentById[uid]?.class_id===clsId(c)))render()}// 못 옮겼으면 고르는 칸을 처음으로 되돌린다
 /* 저장을 기다리는 사이 다른 반을 눌러도, 확인할 때 보던 반(c)에 저장하고 지금 보는 반 화면은 건드리지 않는다 */
@@ -194,15 +195,15 @@ document.addEventListener('click',async e=>{
     case 'mg-unlock-all-yes':await unlockAll(MG().cls);break;
     case 'mg-unlock':{const s=stu(v);if(!s)break;if(await ask({title:'잠금만 풀기',msg:`${who(s)} 학생의 잠금을 풉니다. 비밀번호는 바뀌지 않으니 학생은 원래 비밀번호로 바로 로그인할 수 있습니다. (다른 학생이 일부러 틀려서 잠근 경우에 쓰세요)`,ok:'잠금 풀기'}))await unlockStu(v);break}
     case 'mg-reset':{const s=stu(v);if(!s)break;if(await ask({title:'비밀번호 초기화',msg:`${who(s)} 학생의 비밀번호를 학번으로 되돌립니다. 잠금도 풀리고, 지금 로그인해 있으면 로그아웃됩니다.`,ok:'초기화',danger:true}))await resetPw(v);break}
-    case 'mg-out':{const s=stu(v);if(!s)break;const cut=cutTests(s.cls,'',v);if(await ask({title:'반에서 빼기',msg:`${who(s)} 학생을 ${s.cls}에서 뺍니다.${cut.length?` 지금 응시 중인 ${cut.join('·')} 답안을 아직 내지 않았고, 빼면 낼 수 없습니다.`:''} 답안 기록은 남지만, 다시 반에 넣기 전에는 시험도 지난 결과도 볼 수 없습니다.`,ok:'반에서 빼기',danger:true}))await api(async()=>chk(await sb.from('students').update({class_id:null}).eq('id',v)),`${s.name} 학생을 반에서 뺐습니다`,()=>S.idx.studentById[v]&&!S.idx.studentById[v].class_id);break}
-    case 'mg-hide':{const c=M.cls;const on=testList().filter(t=>isOpen(t,c)).map(t=>sessionLabel(t.title));// 숨기는 순간 풀고 있던 학생도 제출이 막힌다
+    case 'mg-out':{if(!(await freshLoad()))break;const s=stu(v);if(!s||!s.cls){render();break}const cut=cutTests(s.cls,'',v);if(await ask({title:'반에서 빼기',msg:`${who(s)} 학생을 ${s.cls}에서 뺍니다.${cut.length?` 지금 응시 중인 ${cut.join('·')} 답안을 아직 내지 않았고, 빼면 낼 수 없습니다.`:''} 답안 기록은 남지만, 다시 반에 넣기 전에는 시험도 지난 결과도 볼 수 없습니다.`,ok:'반에서 빼기',danger:true}))await api(async()=>chk(await sb.from('students').update({class_id:null}).eq('id',v)),`${s.name} 학생을 반에서 뺐습니다`,()=>S.idx.studentById[v]&&!S.idx.studentById[v].class_id);break}
+    case 'mg-hide':{const c=M.cls;if(!(await freshLoad()))break;const on=testList().filter(t=>isOpen(t,c)).map(t=>sessionLabel(t.title));// 숨기는 순간 풀고 있던 학생도 제출이 막힌다
      const n=mgStudents().filter(s=>s.cls===c).length;
       if(await ask({title:'반 숨기기',msg:`숨기면 '${c}' 학생 ${n}명은 더 이상 로그인할 수 없습니다.${on.length?` 지금 응시 중인 ${on.join('·')} 답안도 더 낼 수 없습니다.`:''} 답안과 결과 기록은 그대로 남고, 언제든 다시 보이게 할 수 있습니다.`,ok:'반 숨기기',danger:true}))
         await setHidden(c,true);break}
-    case 'mg-unhide':{const c=M.cls,l=mgStudents().filter(s=>s.cls===c),an=l.filter(isAnon).length;const on=testList().filter(t=>isOpen(t,c)).map(t=>sessionLabel(t.title));// 숨길 때 열려 있던 응시는 다시 열린다
+    case 'mg-unhide':{if(!(await freshLoad()))break;const c=M.cls,l=mgStudents().filter(s=>s.cls===c),an=l.filter(isAnon).length;const on=testList().filter(t=>isOpen(t,c)).map(t=>sessionLabel(t.title));// 숨길 때 열려 있던 응시는 다시 열린다
       const can=l.length&&an===l.length?'개인정보를 정리한 반이라 학생은 여전히 로그인할 수 없습니다.':'이 반 학생은 다시 로그인할 수 있습니다.'+(an?` 개인정보를 정리한 ${an}명은 로그인할 수 없습니다.`:'')+(on.length?` 숨기기 전에 열어 둔 ${on.join(', ')} 응시도 다시 열립니다. 볼 필요가 없으면 응시를 닫으세요.`:'');
       if(await ask({title:'다시 보이기',msg:`'${c}' 반을 다시 보이게 합니다. ${can}`,ok:'다시 보이기'}))await setHidden(c,false);break}
-    case 'mg-del-cls':{const c=M.cls;const n=mgStudents().filter(s=>s.cls===c).length;const cut=n?cutTests(c,''):[];
+    case 'mg-del-cls':{const c=M.cls;if(!(await freshLoad()))break;const n=mgStudents().filter(s=>s.cls===c).length;const cut=n?cutTests(c,''):[];
       if(await ask({title:'반 삭제',msg:`'${c}' 반을 지웁니다. ${n?`학생 ${n}명은 '반 없음'으로 옮겨지고 `:''}답안 기록은 남지만, 이 반의 시험 응시·결과 공개 설정은 사라집니다.${cut.length?` 지금 응시 중인 ${cut.join('·')} 답안도 더 낼 수 없습니다.`:''} 되돌릴 수 없습니다.${n&&!isHiddenCls(c)?" 수업이 끝난 반이라면 지우지 말고 '반 숨기기'를 쓰세요. 반별 기록이 그대로 남습니다.":''}`,ok:'반 삭제',danger:true})){
         const ok=await api(async()=>chk(await sb.from('classes').delete().eq('id',clsId(c))),`'${c}' 반을 지웠습니다`,()=>!allClasses().includes(c));if(ok){if(M.cls===c)M.cls='';render()}}break}
   }

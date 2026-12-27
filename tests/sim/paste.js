@@ -29,6 +29,7 @@ const sql=q=>execFileSync('psql',['-h','127.0.0.1','-p','54329','-U','postgres',
   await row(0).locator('[data-act=mg-out]').click();const w1=await dlg();await no();await row(1).locator('[data-act=mg-out]').click();const w2=await dlg();await no();
   ok(warn.test(w1)&&!warn.test(w2)&&/반에서 뺍니다/.test(w2),'반에서 빼기: 응시 중인데 안 낸 학생만 답안을 못 낸다고 알림');
   await row(0).locator('.mg-move').selectOption('가상2반');const w3=await dlg();await no();ok(warn.test(w3),'반 옮기기: 응시 중인데 안 낸 학생이면 알림');
+  sql(`insert into submissions(test_id,student_id,answers) select '${T}',id,'1152413521' from students where sid='10101'`);await row(0).locator('[data-act=mg-out]').click();const w5=await dlg();await no();ok(/반에서 뺍니다/.test(w5)&&!warn.test(w5),'반에서 빼기: 화면을 열어 둔 사이 낸 학생에게는 안 냈다고 하지 않음');
   await p.click('[data-act=mg-del-cls]');const w4=await dlg();await no();ok(/되돌릴 수 없습니다/.test(w4)&&/반 숨기기/.test(w4)&&/1차시 답안도 더 낼 수 없/.test(w4)&&n1()==='34','반 삭제: 되돌릴 수 없음과 숨기기를 알리고, 취소하면 그대로');
   sql(`delete from submissions`);sql(`delete from test_class`);
   // 다: 공개 뒤 바뀐 답안
