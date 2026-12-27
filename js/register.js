@@ -17,7 +17,7 @@ function regRebuild(){
   R.other=P.other;R.dup=P.dup;
   R.entries=P.pairs.map(p=>{const e=sessionEntry(p.n,p.stat?R.files[p.stat]:null,p.ex?R.files[p.ex]:null);e.statName=p.stat;e.exName=p.ex;
     const ex=regExisting(e);e.existing=ex?{id:ex.id,title:ex.title,subs:recordsFor(ex.id,'',true).length,len:ex.items.length}:null;
-    if(e.existing&&e.statName){const k=D().keys[ex.id]||{};overwriteEntry(e,{key:k.a||'',ex:k.ex,len:e.existing.len,subs:e.existing.subs})}
+    if(e.existing&&e.statName){const k=D().keys[ex.id]||{};overwriteEntry(e,{key:k.a||'',ex:k.ex,nat:k.nat,len:e.existing.len,subs:e.existing.subs})}
     if(!(p.n in R.choice))R.choice[p.n]=e.existing?'skip':'new';
     if(!e.existing&&R.choice[p.n]==='over')R.choice[p.n]='new';
     if(e.existing&&R.choice[p.n]==='new')R.choice[p.n]='skip';// 그사이 생긴 시험을 똑같이 하나 더 만들지 않게
@@ -64,6 +64,8 @@ async function regSave(){
   regRebuild();const todo=pick();// 다른 화면에서 먼저 만든 시험이 있으면 '건너뛰기'로 바뀐다
   if(todo.length<n0){R.busy=false;render();toast('그사이 다른 화면에서 만든 시험이 있습니다. 표에서 덮어쓸지 확인하고 다시 저장해 주세요');return}
   if(!todo.length){R.busy=false;render();return}
+  const risk=todo.filter(e=>e.existing&&R.choice[e.n]==='over'&&e.risk?.length);
+  if(risk.length&&!await ask({title:'답안이 있는 시험을 덮어쓰기',msg:`${risk.map(e=>`${e.n}차시(낸 답안 ${e.existing.subs}개): ${e.risk.join(', ')}`).join('. ')}. 저장하면 이미 낸 답안의 점수가 달라집니다. 파일이 맞는지 확인해 주세요. 그래도 저장할까요?`,ok:'그래도 덮어쓰기',danger:true})){R.busy=false;render();return}
   const ok=[],bad=[],badN=[],was={};
   for(const e of todo){
     try{

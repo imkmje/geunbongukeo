@@ -190,6 +190,12 @@ test('파일로 덮어쓰기: 해설 파일이 없으면 있던 해설을 두고
   assert.ok(e.warn.includes('정답이 바뀌는 문항: 5번 (이미 낸 답안 3개의 점수도 바뀜)'));
   const f=TL.overwriteEntry(TL.sessionEntry(1,stat,'[1] 정답 ① 새 해설'),{...old,key:'12345'});
   assert.equal(f.ex[0],'정답 ① 새 해설');assert.equal(f.ex[1],null);assert.ok(!f.warn.some(w=>/바뀌는/.test(w)));
+  assert.deepEqual(e.risk,[]);// 정답이 다른 번호로 바뀌는 것은 경고만 한다
+  const bare='# 정답: 1234\n# 영역: 독서 1-4',nat=[{r:5},null,null,null,null];
+  const g=TL.overwriteEntry(TL.sessionEntry(1,bare,null),{...old,nat});
+  assert.deepEqual(g.risk,['문항 수가 5개에서 4개로 바뀜']);assert.ok(g.warn.includes('파일에 전국 자료가 없어 있던 1문항 자료가 지워짐'));
+  const h=TL.overwriteEntry(TL.sessionEntry(1,'# 영역: 독서 1-5',null),old);assert.ok(h.risk.some(x=>/1~5번 정답이 비게 됨/.test(x)));
+  assert.deepEqual(TL.overwriteEntry(TL.sessionEntry(1,bare,null),{...old,subs:0}).risk,[]);// 낸 답안이 없으면 묻지 않는다
 });
 
 test('맥에서 풀린 파일 이름, 전각 숫자·동그라미 숫자로 적은 종이 답안도 읽는다',()=>{

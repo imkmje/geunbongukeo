@@ -22,6 +22,11 @@ const f=(n,t=stat)=>({name:`${n}차시_사이트등록_통계.txt`,mimeType:'tex
   const cp=execFileSync('iconv',['-f','UTF-8','-t','CP949'],{input:stat});
   await p.locator('[data-act=reg-close]').click({timeout:800}).catch(()=>{});await p.click('[data-act=reg-open]');await p.setInputFiles('#rgFile',[f(23,cp)]);await p.waitForSelector('.rg-table');
   const row=await p.locator('.rg-table tbody tr').innerText();ok(/31524/.test(row)&&!/정답: 줄이 없음/.test(row),'옛 한글 방식(ANSI)으로 저장한 파일도 읽음');
+  // 낸 답안이 있는 시험을 정답 줄이 빠진 파일로 덮어쓰기: 먼저 묻고, 취소하면 그대로
+  {const id=sql(`select id from tests where title like '근본국어 21차시%'`),k21=()=>sql(`select answers from test_keys where test_id='${id}'`);sql(`insert into submissions(test_id,student_id,answers) select '${id}',id,'31524' from students where sid='10101'`);
+    await p.click('[data-act=reg-close]');await p.click('[data-act=reg-open]');await p.setInputFiles('#rgFile',[f(21,'# 영역: 독서 1-3, 문학 4-5\n')]);await p.selectOption('.rg-choice','over');await p.click('[data-act=reg-save]');await p.waitForSelector('#gbDlg[open]',{timeout:4000}).catch(()=>{});
+    const d=await p.locator('#gbDlg').innerText().catch(()=>'');ok(/정답이 비게 됨/.test(d),'덮어쓰기: 답안이 있는 시험의 정답이 비게 되면 물음');await p.click('#gbDlg [value=no]').catch(()=>{});await p.waitForTimeout(400);
+    ok(k21()==='31524'&&await p.locator('[data-act=reg-save]').isEnabled(),'덮어쓰기: 취소하면 정답이 그대로이고 다시 고를 수 있음')}
   // 새 시험 만들기: 정답 저장만 실패한 뒤 다시 저장
   await p.click('[data-act=reg-close]');await p.click('[data-act=new-test]');await p.fill('#edTitle','가상 새 시험');k=1;await p.click('[data-act=edit-save]');await p.getByText(/저장하지 못했습니다/).first().waitFor({timeout:5000});
   await p.click('[data-act=edit-save]');await p.waitForTimeout(900);const m=sql(`select count(*) from tests where title='가상 새 시험'`);ok(m==='1',`새 시험도 두 개가 되지 않음 (${m}개)`);
