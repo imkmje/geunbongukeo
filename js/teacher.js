@@ -455,9 +455,9 @@ async function bulkGo(){
 /* 시험 관리 한 줄(700px 이하에서는 카드 한 장). 반이 여럿일 때: 위 반 칩에서 반을 고르면 그 반 상태와 버튼 하나,
    '전체'면 전체 상태(응시 중 2/8 같은)와 '반별 열기·닫기' 펼치기(펼치면 반마다 한 줄: 반 이름 · 상태 · 버튼). */
 /* 답안 한 개 지우기 확인 문구: 지운 뒤 이 학생이 다시 낼 수 있는지는 그 반의 응시 상태에 달려 있다 */
-function rmWarn(r){
-  const t={id:S.importTest,...D().tests[S.importTest]};const c=r.cls;
-  return '이 답안을 지우면 되돌릴 수 없습니다. '+(c&&isRel(t,c)?'이미 결과를 공개한 반이라 이 학생 화면에서 결과가 사라지고, 다시 낼 수 없습니다(종이 답안 입력으로는 넣을 수 있습니다).':c&&isOpen(t,c)?'응시 중이라 학생이 다시 낼 수 있습니다.':'응시를 다시 열어야 학생이 낼 수 있습니다.');
+function rmWarn(tid,c){
+  const t={id:tid,...D().tests[tid]};
+  return '되돌릴 수 없습니다. '+(c&&isRel(t,c)?'이미 결과를 공개한 반이라 이 학생 화면에서 결과가 사라지고, 다시 낼 수 없습니다(종이 답안 입력으로는 넣을 수 있습니다).':c&&isOpen(t,c)?'응시 중이라 학생이 다시 낼 수 있습니다.':'응시를 다시 열어야 학생이 낼 수 있습니다.');
 }
 function delWarn(t){
   const n=recordsFor(t.id,'',true).length,op=effClasses().filter(c=>isOpen(t,c));
@@ -511,7 +511,7 @@ function subTable(){
   const rs=recordsFor(S.importTest,'');if(!rs.length)return '<p class="muted">아직 제출된 답안이 없습니다.</p>';
   const q=S.subQ.trim();const L=q?rs.filter(r=>r.name.includes(q)):rs;const show=L.slice(0,S.subN),rest=L.length-show.length;
   const find=rs.length>SUB_PAGE?`<div class="row" style="margin-bottom:8px"><label class="f" style="flex:1;max-width:280px">학번·이름 찾기<input type="search" id="subQ" value="${esc(S.subQ)}" autocomplete="off"></label><span class="sub" style="align-self:flex-end">${L.length}명 중 ${show.length}명 보임</span></div>`:'';
-  return `${find}<div class="tbl-wrap"><table class="subs"><thead><tr><th>이름</th><th>경로</th><th>제출 시각</th><th><span class="sr">할 일</span></th></tr></thead><tbody>${show.map(r=>{const cf=S.confirm==='rm:'+r.path+':'+S.importTest;return `<tr><td>${esc(r.name)}${r.cls?` <span class="muted">${esc(r.cls)}</span>`:''}</td><td>${r.src==='student'?'학생 직접':'교사 입력'}</td><td class="num muted">${r.at?new Date(r.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):''}</td><td>${cf?`<span class="confirm"><span>${rmWarn(r)}</span> <button class="btn small red" data-act="rm-yes" data-v="${esc(r.path)}">지우기</button><button class="btn small ghost" data-act="cancel-confirm">취소</button></span>`:`<button class="btn small ghost" data-act="rm" data-v="${esc(r.path)}">지우기</button>`}</td></tr>`}).join('')}</tbody></table></div>${rest?`<div class="row" style="margin-top:8px"><button class="btn" data-act="sub-more">더 보기 (남은 ${rest}명)</button></div>`:''}`;
+  return `${find}<div class="tbl-wrap"><table class="subs"><thead><tr><th>이름</th><th>경로</th><th>제출 시각</th><th><span class="sr">할 일</span></th></tr></thead><tbody>${show.map(r=>{return `<tr><td>${esc(r.name)}${r.cls?` <span class="muted">${esc(r.cls)}</span>`:''}</td><td>${r.src==='student'?'학생 직접':'교사 입력'}</td><td class="num muted">${r.at?new Date(r.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):''}</td><td><button class="btn small ghost" data-act="rm" data-v="${esc(r.path)}">지우기</button></td></tr>`}).join('')}</tbody></table></div>${rest?`<div class="row" style="margin-top:8px"><button class="btn" data-act="sub-more">더 보기 (남은 ${rest}명)</button></div>`:''}`;
 }
 document.addEventListener('input',e=>{const el=e.target;if(el.id!=='subQ')return;S.subQ=el.value;S.subN=SUB_PAGE;subPaint()});
 /* 표만 다시 그리고 찾기 칸의 글자와 커서는 그대로 둔다(한글을 조합하는 중에 칸을 바꾸면 글자가 깨진다) */
@@ -569,8 +569,9 @@ document.addEventListener('click',async e=>{
     case 'del':b.disabled=true;if(await freshLoad())S.confirm='del:'+v;render();break;// 지금 답안 수를 보고 정하게
     case 'del-yes':S.confirm=null;await api(async()=>chk(await sb.from('tests').delete().eq('id',v)),'시험과 그 답안을 지웠습니다',()=>!D().tests[v]);break;
     case 'cancel-confirm':S.confirm=null;render();break;
-    case 'rm':S.confirm='rm:'+v+':'+S.importTest;render();break;
-    case 'rm-yes':{S.confirm=null;const sid=v.split('/')[1];await api(async()=>chk(await sb.from('submissions').delete().eq('test_id',S.importTest).eq('student_id',sid)),'답안을 지웠습니다');break}
+    case 'rm':{b.disabled=true;if(!(await freshLoad())){render();break}const tid=S.importTest;const r=recordsFor(tid,'',true).find(x=>x.path===v);if(!r){render();toast('이미 지운 답안입니다');break}// 지금 공개·응시 상태로 안내한다
+      if(!await ask({title:`${sessionLabel(D().tests[tid].title,20)} 답안 지우기`,msg:`${r.name} 학생의 답안을 지웁니다. ${rmWarn(tid,r.cls)}`,ok:'답안 지우기',danger:true})){render();break}
+      await api(async()=>chk(await sb.from('submissions').delete().eq('test_id',tid).eq('student_id',v.split('/')[1])),'답안을 지웠습니다');break}
     case 'new-test':startEdit(null);render();break;
     case 'edit':b.disabled=true;if((await freshLoad())&&D().tests[v])startEdit(v);render();break;
     case 'edit-cancel':if(editDirty()&&!(await ask({title:'저장하지 않고 나가기',msg:'고친 내용이 아직 저장되지 않았습니다. 버리고 나갈까요?',ok:'버리고 나가기',danger:true})))break;S.edit=null;render();break;
