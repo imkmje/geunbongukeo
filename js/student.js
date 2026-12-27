@@ -29,6 +29,8 @@ function signOut(msg){saveToken(null);T.me=null;T.mustChange=false;T.results=nul
 /* 학생 함수 부르기. 로그인 문제(rpcErrorKind: js/student-logic.js)는 여기서 화면까지 처리하고, 오류에 handled 표시를 붙여 다시 던진다. */
 /* 답이 끝내 오지 않는 요청(약한 와이파이)은 RPC_MS 뒤에 끊어, 단추가 잠긴 채로 멈춰 있지 않게 한다 */
 const RPC_MS=20000;
+/* 로그인이 끊겼을 때의 말: 답을 내던 중이면 제출되지 않았고 답은 남아 있음을, 쓰던 중이면 답이 남아 있음을 함께 알린다 */
+const lostMsg=fn=>/_submit$/.test(fn)?'로그인이 끊겨 답안이 제출되지 않았습니다. 고른 답은 이 기기에 남아 있으니, 다시 로그인해 한 번 더 제출해 주세요.':'로그인이 끊겼습니다. 다시 로그인해 주세요.'+(T.view==='take'||T.view==='retry'?' 고른 답은 이 기기에 남아 있습니다.':'');
 async function rpc(fn,args){
   const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),RPC_MS);
   let r;try{r=await sb.rpc(fn,args).abortSignal(ac.signal)}finally{clearTimeout(tm)}
@@ -36,7 +38,7 @@ async function rpc(fn,args){
     const kind=rpcErrorKind(r.error);
     // 로그아웃한 앞 학생의 요청이 늦게 실패한 것이면, 지금 로그인한 학생을 내보내지 않는다
     if(args&&args.p_token&&args.p_token!==T.token){try{r.error.handled=true}catch(_){}throw r.error}
-    if(kind==='session')signOut('로그인이 끊겼습니다. 다시 로그인해 주세요.');
+    if(kind==='session')signOut(lostMsg(fn));
     else if(kind==='class_hidden')signOut(loginErrorMsg('class_hidden'));
     else if(kind==='must_change'){T.mustChange=true;T.pwMsg=''}
     if(kind){try{r.error.handled=true}catch(_){}render()}

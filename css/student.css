@@ -76,3 +76,4 @@ details.more .card{border:0;padding:0;box-shadow:none;background:none}
 }
 
 .home-note{margin:12px 0 0;font-size:13px;text-wrap:pretty}
+#stuLogin ~ #lgMsg,#stuLogin #lgMsg{color:var(--ink);font-weight:600}/* 로그인이 끊겨 제출되지 않았다는 안내를 지나치지 않게 */
