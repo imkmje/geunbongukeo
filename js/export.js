@@ -82,7 +82,7 @@ function viewAnon(){
   if(!list.length)return h+`<li class="cur"><p class="sub">${esc(c)}에 학생이 없습니다. 정리할 것이 없습니다.</p></li></ol></div>`;
   if(!plan.length&&!full)return h+`<li class="done"><p class="sub"><span class="badge good">정리됨</span> ${esc(c)} 학생 ${list.length}명은 이미 모두 번호로 바뀌었고 비밀번호도 지워졌습니다.</p></li></ol></div>`;
   const ready=A.exported||A.skip;
-  h+=`<li class="${ready?'done':'cur'}"><h3>② 기록 먼저 내려받기</h3><p class="sub">정리한 뒤에는 이 반 학생의 이름을 다시 알 수 없습니다. 이름이 들어 있는 기록을 지금 받아 두세요.</p>
+  h+=`<li class="${ready?'done':'cur'}"><h3>② 기록 먼저 내려받기</h3><p class="sub">정리한 뒤에는 이 반 학생의 이름을 다시 알 수 없습니다. 이름이 들어 있는 기록을 지금 받아 두세요. 이 파일에는 <b>선생님 한마디</b>가 들어 있지 않습니다. 한마디도 남기려면 위의 <b>전체 백업</b>을 함께 받으세요.</p>
     <div class="row" style="margin-top:8px"><button class="btn primary" data-act="dx-anon-export">${esc(c)} 전체 답안 기록 받기 (CSV)</button><button class="btn" data-act="dx-anon-cum">누적 점수표도 받기</button>${A.exported?`<span class="badge good">✓ ${new Date(A.exported).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})} 받음</span>`:''}</div>
     <label class="mg-check"><input type="checkbox" id="dxSkip" ${A.skip?'checked':''}> 내려받지 않고 진행합니다 (이미 따로 받아 두었습니다)</label></li>`;
   const show=plan.slice(0,6);
@@ -105,7 +105,12 @@ async function dxAnonGo(){
   const r=await sb.rpc('teacher_anonymize_class',{p_class:clsId(c),p_confirm:A.typed.trim()});
   A.busy=false;
   const err=(r.error&&errKo(r.error))||(!r.data?.ok&&r.data?.error);
-  if(err){render();toast('정리하지 못했습니다: '+({confirm_mismatch:'반 이름이 맞지 않습니다',not_hidden:'숨긴 반만 정리할 수 있습니다',not_found:'반을 찾지 못했습니다',sid_full:'새 번호를 붙일 자리가 없습니다'}[err]||(/teacher_anonymize_class/.test(err)?'최신 schema.sql을 Supabase에서 실행했는지 확인해 주세요':err)));return}
+  if(err){
+    // 서버는 끝냈는데 응답만 끊겼을 수 있다: 다시 읽어 실제로 정리됐는지 확인한다
+    let left=null;if(r.error)try{await load();left=dxStudents(c).filter(s=>!isAnon(s)).length}catch(e){console.error(e)}
+    if(left===0){A.typed='';A.exported=0;A.skip=false;render();toast(`'${c}' 학생의 개인정보를 정리했습니다. 응답이 늦어 다시 읽어 확인했습니다`);return}
+    render();if(r.error&&left===null){toast('인터넷이 끊겨 정리됐는지 확인하지 못했습니다. 연결한 뒤 새로고침을 눌러 확인해 주세요');return}
+    toast('정리하지 못했습니다: '+({confirm_mismatch:'반 이름이 맞지 않습니다',not_hidden:'숨긴 반만 정리할 수 있습니다',not_found:'반을 찾지 못했습니다',sid_full:'새 번호를 붙일 자리가 없습니다'}[err]||(/teacher_anonymize_class/.test(err)?'최신 schema.sql을 Supabase에서 실행했는지 확인해 주세요':err)));return}
   A.typed='';A.exported=0;A.skip=false;
   try{await load()}catch(e){console.error(e)}
   render();toast(`'${c}' 학생 ${r.data.changed}명의 개인정보를 정리했습니다`);

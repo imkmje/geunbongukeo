@@ -25,5 +25,10 @@ const f=(n,t=stat)=>({name:`${n}차시_사이트등록_통계.txt`,mimeType:'tex
   // 새 시험 만들기: 정답 저장만 실패한 뒤 다시 저장
   await p.click('[data-act=reg-close]');await p.click('[data-act=new-test]');await p.fill('#edTitle','가상 새 시험');k=1;await p.click('[data-act=edit-save]');await p.getByText(/저장하지 못했습니다/).first().waitFor({timeout:5000});
   await p.click('[data-act=edit-save]');await p.waitForTimeout(900);const m=sql(`select count(*) from tests where title='가상 새 시험'`);ok(m==='1',`새 시험도 두 개가 되지 않음 (${m}개)`);
+  // 개인정보 정리: 서버는 끝냈는데 응답만 끊긴 경우
+  await p.evaluate(async()=>{await sb.rpc('teacher_set_class_hidden',{p_class:clsId('소수반'),p_hidden:true});await load();S.edit=null;S.tab='data';render()});
+  await p.click('[data-act=dx-anon-cls]');ok(await p.locator('#dxTyped').isDisabled(),'기록을 받거나 건너뛰기를 고르기 전에는 정리할 수 없음');
+  await p.check('#dxSkip');await p.fill('#dxTyped','소수반');await p.route(/teacher_anonymize_class/,async r=>{await r.fetch();await r.abort()});await p.click('#dxGo');await p.waitForTimeout(1200);
+  const at=await p.locator('.toast').innerText(),left=sql("select count(*) from students where sid like '103%'");ok(/정리했습니다/.test(at)&&left==='0','응답이 끊겨도 실제로 정리됐으면 그렇게 알림');
   ok(!errs.length,'화면 오류 없음 '+errs.slice(0,3).join(' | '));console.log(`\n${pass} ok, ${fail} fail`);await br.close();process.exit(fail?1:0);
 })().catch(e=>{console.error(e);process.exit(2)});
