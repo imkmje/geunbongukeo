@@ -158,6 +158,9 @@ async function savePlan(){
   const M=MG();const P=M.plan;const c=M.cls;if(!P)return;const cid=clsId(c);
   const up=[...P.add,...P.move,...P.rename].map(x=>({sid:x.sid,name:x.name,class_id:cid}));
   const out=M.drop?P.missing.map(x=>x.uid):[];
+  // 다른 반 명단을 잘못 붙이면 그 반 학생이 통째로 옮겨 온다: 여러 명이 반을 옮길 때는 한 번 더 묻는다
+  const by={};for(const x of P.move)if(x.from)by[x.from]=(by[x.from]||0)+1;const mv=Object.entries(by);
+  if(mv.reduce((n,x)=>n+x[1],0)>=3&&!await ask({title:'다른 반 학생을 옮기기',msg:`${mv.map(([k,n])=>`'${k}' 학생 ${n}명`).join(', ')}이 '${c}'(으)로 옮겨집니다. 옮긴 학생에게는 새 반에 공개한 시험 결과만 보입니다. 붙여넣은 명단이 '${c}' 명단이 맞나요?`,ok:'옮겨서 저장',danger:true}))return;
   const ok=await api(async()=>{
     if(up.length)chk(await sb.from('students').upsert(up,{onConflict:'sid'}));
     if(out.length)chk(await sb.from('students').update({class_id:null}).in('id',out));
