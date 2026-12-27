@@ -286,7 +286,7 @@ function viewClass(){
     </div>${frStagePanel(t,keyMissing)}
     ${classes().length&&(t.releasedFor||[]).length&&effClasses().some(c=>!isRel(t,c))?`<p class="note" style="margin-top:12px"><b>일부 반에만 공개되어 있습니다.</b> 공개하지 않은 반에는 정답·해설이 보이지 않습니다. 다만 공개한 반 학생이 친구에게 알려 줄 수는 있으니, 같은 시험지를 쓰는 반이 모두 푼 뒤에 공개하는 편이 좋습니다.</p>`:''}
     ${keyMissing?`<p class="note" style="margin-top:12px"><b>정답이 비어 있는 문항이 있습니다.</b> 시험 관리에서 정답을 모두 입력해야 정답률이 맞게 계산됩니다.</p>`:''}
-    ${recs.some(r=>isRel(t,r.cls)&&r.at>(D().stats[t.id]?.byClass?.[r.cls]?.at||0))?`<p class="note" style="margin-top:12px"><b>공개한 뒤에 새 답안이 들어왔습니다.</b> 학생 화면의 반 정답률을 갱신하려면 <button class="btn small" data-act="release" data-v="${t.id}">공개 자료 갱신</button></p>`:''}
+    ${relStale(t,recs)?`<p class="note" style="margin-top:12px"><b>공개한 뒤에 답안이 들어오거나 빠졌습니다.</b> 학생 화면의 반 평균과 정답률을 지금 답안으로 맞추려면 <button class="btn small" data-act="release" data-v="${t.id}">공개 자료 갱신</button></p>`:''}
 </div>`;
   const whoL=L=>L.map(p=>esc(sidName(p))+(S.cf?'':' ('+esc(p.cls)+')')).join(', ');
   if(SS.m||extra.length)h+=`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">제출 현황 ${SS.n}/${SS.m}명</h3>${SS.m&&SS.n===SS.m?'<span class="pill rel">명단 전원 제출</span>':''}</div>${SS.miss.length?`<p class="sub" style="margin-top:6px">아직 답안이 없는 학생: ${whoL(SS.miss)}</p>`:''}${SS.late.length?`<p class="sub" style="margin-top:6px">공개 전에 못 냄(결과를 공개해서 더 낼 수 없음, 종이 답안으로만 넣을 수 있음): ${whoL(SS.late)}</p>`:''}${extra.length?`<p class="sub" style="margin-top:6px;color:var(--warn)">명단에 없는 학번·이름으로 낸 답안: ${extra.map(r=>esc(r.name)).join(', ')} · 학번 오타인지 확인하세요.</p>`:''}</div>`;
@@ -706,6 +706,11 @@ async function saveImport(){
   let extra='';if(rel.length)extra=(await api(async()=>{for(const [tid,cs] of rel)await saveRelStats(tid,cs)}))?'공개 자료도 갱신했습니다':'공개 자료는 갱신하지 못했습니다';
   S.importText='';S.importPreview=null;S.impResult=importResultMsg(rows.length,skipped,extra);render();toast(S.impResult);
 }
+/* 공개할 때 저장한 반 통계가 지금 답안과 다른가: 더 나중에 들어온 답안이 있거나, 답안을 지우거나 학생이 반을 옮겨 인원이 달라진 반이 있으면 참 */
+function relStale(t,recs){
+  const st=D().stats[t.id]?.byClass||{};const n={};for(const r of recs)if(isRel(t,r.cls)){n[r.cls]=(n[r.cls]||0)+1;if(r.at>(st[r.cls]?.at||0))return true}
+  return Object.entries(n).some(([c,k])=>st[c]&&st[c].n!==k);
+}
 /* 이미 결과를 공개한 반의 학생용 반 통계(반 평균·문항 정답률)를 지금 답안으로 다시 계산해 저장한다. 공개 여부·공개 시각은 그대로 둔다. */
 async function saveRelStats(tid,cs){
   const t=D().tests[tid];if(!t)return;const key=keyOf(tid);
@@ -720,7 +725,7 @@ async function impReleasedAsk(rows){
     const k=r.test_id+'|'+c;(hit[k]=hit[k]||{tid:r.test_id,c,n:0,kr:typeof frKeyRel==='function'&&frKeyRel(r.test_id,c)}).n++}
   const L=Object.values(hit);if(!L.length)return [];
   const who=L.map(x=>`${x.c} ${x.n}명`).join(', ');const kr=L.some(x=>x.kr);
-  const a=await ask({title:'결과를 공개한 반의 답안',msg:`이 반은 이미 결과가 공개되어 있어 저장하면 학생에게 바로 점수가 보이고 다시 풀기가 열립니다.${kr?' 정답·해설까지 공개한 반은 정답·해설도 바로 보입니다.':''} 저장 후 공개 자료도 갱신할까요? (${who})`,ok:'저장하고 공개 자료 갱신',alt:'저장만'});
+  const a=await ask({title:'결과를 공개한 반의 답안',msg:`이 반은 이미 결과가 공개되어 있어 저장하면 학생에게 바로 점수가 보입니다. ${L.every(x=>x.kr)?'정답·해설까지 공개한 반이라 정답·해설도 바로 보이고, 다시 풀기는 할 수 없습니다.':'틀린 문항 다시 풀기도 열립니다.'+(kr?' 정답·해설까지 공개한 반은 다시 풀기 대신 정답·해설이 바로 보입니다.':'')} 저장 후 공개 자료도 갱신할까요? (${who})`,ok:'저장하고 공개 자료 갱신',alt:'저장만'});
   if(!a)return null;if(a==='alt')return [];
   const by={};for(const x of L)(by[x.tid]=by[x.tid]||[]).push(x.c);return Object.entries(by);
 }
