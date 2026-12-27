@@ -231,7 +231,7 @@ details.ex summary{cursor:pointer;color:var(--s1);font-weight:600;width:fit-cont
 .focus-item:has(details.ex[open]){align-items:start}
 tr:has(details.ex[open])>td{vertical-align:top}
 details.ex div{white-space:pre-line;overflow-wrap:anywhere;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:9px 12px;margin-top:6px;line-height:1.7;max-width:72ch}
-@media (max-width:560px){.brand h1{font-size:22px}.brand-mark{width:36px;height:36px;border-radius:9px}.dist{width:130px}.focus-item{grid-template-columns:44px 1fr}.focus-item>:last-child{grid-column:2}.focus-item>.dup{display:none}
+@media (max-width:560px){.brand h1{font-size:22px}.brand-mark{width:36px;height:36px;border-radius:9px}.dist{width:130px}.focus-item{grid-template-columns:44px 1fr}.focus-item{row-gap:4px}.focus-item>.num:last-child{grid-column:2;text-align:left!important;font-size:13px}.focus-item>.num:last-child br{display:none}.focus-item>.num:last-child br+*{margin-left:10px}.focus-item>:last-child{grid-column:2}.focus-item>.dup{display:none}
   .card{padding:18px 16px;border-radius:12px}.tile .v{font-size:25px}.stack{gap:14px}.grid2{gap:14px}main{padding-top:18px}}
 /* 반 관리 탭 */
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
