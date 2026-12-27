@@ -155,7 +155,7 @@ body:has(.proj){overflow:hidden}
 .mt-cls b{min-width:4em}
 .mt-cls-act{margin-left:auto}
 .mt-cls-act .confirm{max-width:100%}
-.mt-t b{overflow-wrap:anywhere}
+.mt-t b{word-break:keep-all;overflow-wrap:anywhere}
 @media (max-width:700px){
   .mt-wrap{border:0;overflow:visible}
   .mt-table thead{display:none}
@@ -248,5 +248,5 @@ body:has(.proj){overflow:hidden}
  .grid2.pr-one{display:block}.grid2.pr-one>.card+.card{margin-top:12px}/* 그래프는 종이 너비로 크게 */
 }
 /* 지문 세트별 결과: 휴대폰에서 판단 칸까지 한 화면에 */
-@media (max-width:640px){.set-tbl th,.set-tbl td{padding-left:7px;padding-right:7px}.set-tbl.lead1 td:first-child{min-width:78px}.set-tbl .pill{white-space:normal;word-break:keep-all;border-radius:10px}}
+@media (max-width:640px){.set-tbl th,.set-tbl td{padding-left:7px;padding-right:7px}.set-tbl.lead1 td:first-child{min-width:78px}.set-cls th{white-space:normal;word-break:keep-all}.set-tbl .pill{white-space:normal;word-break:keep-all;border-radius:10px}}
 .card h3.h-tag::before{margin-right:0}
