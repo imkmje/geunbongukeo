@@ -42,7 +42,7 @@ function viewLive(){
   const ocs=lvClasses().filter(c=>!isHiddenCls(c));
   h+=`<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-start">
       <div><h2>${esc(t.title)}</h2><p class="sub">${S.cf?esc(S.cf):(classes().length?'보이는 모든 반':'')}${S.cf||classes().length?' · ':''}문항 ${t.items.length}개</p></div>
-      <div class="row" style="gap:6px">${ocs.map(c=>isOpen(t,c)?`<span class="pill open">${esc(c)} 응시 중</span><button class="btn small" data-act="close" data-v="${t.id}|${esc(c)}">응시 닫기</button>`:isRel(t,c)?`<span class="badge good">${esc(c)} 결과 공개됨</span>`:openCtl(t,c)).join('')}</div></div>
+      <div class="row" style="gap:6px">${ocs.map(c=>'<span class="lv-one">'+(isOpen(t,c)?`<span class="pill open">${esc(c)} 응시 중</span><button class="btn small" data-act="close" data-v="${t.id}|${esc(c)}" aria-label="${esc(c)} 응시 닫기">응시 닫기</button>`:isRel(t,c)?`<span class="badge good">${esc(c)} 결과 공개됨</span>`:openCtl(t,c))+'</span>').join('')}</div></div>
     <div class="lv-count" role="status" aria-live="polite">${!M&&R.recs.length?`<span class="big num">${R.recs.length}<small>개</small></span><span class="lbl">입력한 답안</span>`:`<span class="big num">${R.done}<small>/${M}명</small></span><span class="lbl">제출</span>`}</div>
     <div class="lv-prog" role="progressbar" aria-valuemin="0" aria-valuemax="${M}" aria-valuenow="${R.done}" aria-label="제출한 학생 비율"><i style="width:${pctDone}%"></i></div>
     <div class="row" style="margin-top:12px;justify-content:space-between">

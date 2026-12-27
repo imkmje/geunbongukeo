@@ -22,5 +22,7 @@ await go("S.tab='classes';MG().cls='가상1반'");ok(await type('#stuQ',draw),'�
 await go("S.tab='manage';startEdit(B)");ok(await type('#edTitle',draw),'시험 이름도 그대로');
 await go("S.tab='manage';S.importTest=A;S.importText=''");await p.locator('#impText').focus();await comp('모');await p.evaluate(()=>{document.querySelector('#subBox').textContent='옛것';render()});
 const held=await p.locator('#subBox').textContent()==='옛것';await fix('모');await p.waitForTimeout(150);ok(held&&await p.locator('#subBox table').count()===1,'미룬 그리기는 글자가 끝나면 바로 함');
+q(`update test_class set is_open=true,released=false,stats=null where test_id='${Ts[0]}'`);await p.setViewportSize({width:390,height:740});await p.evaluate(async t=>{await freshLoad();S.tab='live';S.cf='';render();S.lv.tid=t;render()},Ts[0]);
+ok(await p.evaluate(()=>{const L=[...document.querySelectorAll('.lv-one')];return L.length===3&&L.every(e=>{const r=[...e.children].map(c=>c.getBoundingClientRect());return r[0].bottom>r[1].top&&r[1].bottom>r[0].top})}),'휴대폰 실시간 현황: 반 이름과 그 반의 응시 닫기 단추가 한 줄에 붙어 있음');
 ok(!errs.length,'화면 오류 없음 '+errs.join(' / '));
 await b.close();console.log(`\n${n} ok, ${bad} fail`);process.exit(bad?1:0)})().catch(e=>{console.error(e);process.exit(1)});

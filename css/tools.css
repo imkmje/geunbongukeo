@@ -8,6 +8,8 @@
 .lv-count .lbl{font-size:16px;color:var(--ink2);font-weight:600}
 .lv-prog{height:10px;border-radius:999px;background:var(--div-mid);overflow:hidden;margin-top:10px}
 .lv-prog i{display:block;height:100%;background:var(--good);border-radius:999px;transform-origin:left center;transition:width .4s var(--ease)}
+/* 반 이름과 그 반의 단추는 줄이 바뀌어도 떨어지지 않게(옆 반 단추로 잘못 누르지 않게) */
+.lv-one{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px;max-width:100%}
 .lv-table td{white-space:nowrap}
 .lv-list>summary{cursor:pointer;font-weight:700}
 .lv-list[open]>summary{margin-bottom:10px}
