@@ -64,7 +64,7 @@ function viewData(){
     ${ts.length?`<div class="row" style="align-items:flex-end"><label class="f" style="flex:2;min-width:180px">시험<select id="dxTest">${ts.map(t=>`<option value="${t.id}" ${t.id===X.tid?'selected':''}>${esc(t.title)}</option>`).join('')}</select></label><label class="f" style="flex:1;min-width:120px">반<select id="dxTCls">${clsOpt(X.tcls,true)}</select></label><button class="btn primary" data-act="dx-test">CSV 내려받기</button></div>`:'<p class="muted">아직 시험이 없습니다.</p>'}</div>
    <div class="card"><h3>반 누적 점수</h3><p class="sub" style="margin-bottom:10px">한 반 학생 × 회차 점수표입니다. 맨 끝에 응시 횟수와 평균(100점 환산), 맨 아래에 회차별 반 평균이 붙습니다.</p>
     ${cl.length?`<div class="row" style="align-items:flex-end"><label class="f" style="flex:1;min-width:140px">반<select id="dxCCls">${clsOpt(X.ccls,false)}</select></label><button class="btn primary" data-act="dx-cum">CSV 내려받기</button></div>`:'<p class="muted">아직 반이 없습니다.</p>'}</div></div>
-  <div class="card"><div class="row" style="justify-content:space-between"><div><h3 style="margin:0 0 4px">전체 백업</h3><p class="sub">반·학생(이름·학번)·시험·정답·해설·응시 설정·답안·다시 풀기·한마디를 모두 한 파일(JSON)로 받습니다. 비밀번호와 로그인 정보는 빠집니다. 학기가 끝날 때 한 번 받아 두면 좋습니다.</p></div><button class="btn" data-act="dx-backup">백업 파일 받기</button></div></div>`;
+  <div class="card"><div class="row" style="justify-content:space-between"><div><h3 style="margin:0 0 4px">전체 백업</h3><p class="sub">반·학생(이름·학번)·시험·정답·해설·응시 설정·답안·다시 풀기·한마디를 모두 한 파일(JSON)로 받습니다. 비밀번호와 로그인 정보는 빠집니다. 무료 요금제에는 자동 백업이 없으니 수업한 주마다 한 번, 그리고 반이나 시험을 지우기 전에 받아 두세요. 이 파일에는 학생 이름이 들어 있으니 공용 컴퓨터에 남기지 마세요.</p></div><button class="btn" data-act="dx-backup">백업 파일 받기</button></div></div>`;
   h+=viewAnon();
   return h+'</div>';
 }
