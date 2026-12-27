@@ -141,7 +141,7 @@ function viewResult(){
   const tags=tagCard(allPicks(),null,'s');
   return head()+`<div class="card"><h2>${esc(row.title)} 결과</h2>${scoreTiles(r,cls,`<div class="tile"><div class="k">틀린 문항</div><div class="v">${r.wrong.length}<small>개${blanks?` (비움 ${blanks})`:''}</small></div></div>`)}</div>
   ${resultExtras(row)}
-  ${r.wrong.length?`<div class="card"><h3>틀린 문항 정답·해설</h3>${r.missedEasy.length?`<p class="sub" style="margin-bottom:4px">'N%가 맞힌 문항' 표시는 많은 학생이 맞혔는데 내가 놓친 문항입니다. 정답의 근거 문장을 지문에서 찾아 표시해 보세요.</p>`:''}<div class="focus-list">${r.wrong.map(card).join('')}</div></div>`:`<div class="card"><h3>모든 문항을 맞혔습니다</h3><p class="sub">풀이 시간을 줄이는 연습으로 넘어가 봅시다.</p></div>`}
+  ${r.wrong.length?`<div class="card"><h3>틀린 문항 정답·해설</h3>${r.missedEasy.length?`<p class="sub" style="margin-bottom:4px">'N%가 맞힌 문항' 표시는 많은 학생이 맞혔는데 내가 놓친 문항입니다. 정답의 근거 문장을 지문에서 찾아 표시해 보세요. 문법 문항은 어떤 개념을 묻는지 다시 확인해 보세요.</p>`:''}<div class="focus-list">${r.wrong.map(card).join('')}</div></div>`:`<div class="card"><h3>모든 문항을 맞혔습니다</h3><p class="sub">풀이 시간을 줄이는 연습으로 넘어가 봅시다.</p></div>`}
   ${omrCard(t,{a:row.answers,el:''},key,true)}
   <details class="card more"><summary>영역·지문 세트 분석 보기</summary><div class="stack" style="margin-top:14px">
    <div>${areaBars(r,cls)}</div>

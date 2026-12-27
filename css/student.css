@@ -30,13 +30,13 @@ details.more .card{border:0;padding:0;box-shadow:none;background:none}
 .set-nm{font-weight:600;font-size:14px;overflow-wrap:anywhere}
 .set-meta{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;font-size:13px;color:var(--ink2);margin-top:2px}
 /* 누적 기록 표: 시험 이름이 한 글자씩 접히지 않게 */
-.hist-tbl td:first-child{min-width:7.5em}
+.hist-tbl td:first-child{min-width:7.5em;word-break:keep-all;overflow-wrap:anywhere}
 .hist-tbl td.n{white-space:nowrap}
 .hist-tbl .raw{margin-top:1px}
 /* 빈 문항 번호를 눌러 간 줄을 잠깐 표시 */
 .omr-row.flash{background:color-mix(in oklab,var(--bad) 12%,var(--paper))}
 .hist-link{background:none;border:0;padding:0;text-align:left;cursor:pointer;color:var(--s1);text-decoration:underline;text-underline-offset:3px}
-@media (max-width:560px){.hist-tbl .hist-more{display:none}}
+@media (max-width:560px){.hist-tbl .hist-more{display:none}.hist-tbl th,.hist-tbl td{padding-left:7px;padding-right:7px}}
 /* 시험 목록 꼬리표: 정답·해설까지 공개된 시험(결과 공개와 구분) */
 .pill.key{color:var(--good);background:color-mix(in oklab,var(--good) 10%,var(--paper));font-weight:600}
 /* 시험 목록 맨 위 안내(응시가 닫혀 마지막 답안이 저장되지 않음): 닫기 단추를 누를 때까지 남는다 */

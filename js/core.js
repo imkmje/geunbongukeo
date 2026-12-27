@@ -110,7 +110,8 @@ function feedbackText(name,t,r,cls){
   if(bl.length)L.push(`· 비워 둔 문항: ${bl.length===r.rows.length?'전체':bl.map(x=>x.no+'번').join(', ')}. 시간이 모자랐는지, 답을 정하지 못했는지 먼저 확인해 봅시다.`);
   if(easy.length){
     L.push(`· 많은 학생이 맞힌 문항(정답률 70% 이상) 중 틀린 문항: ${easy.map(x=>`${x.no}번(${x.type||x.area}, 고른 답 ${CIR[+x.mine]} → 정답 ${CIR[+x.ans]})`).join(', ')}.`);
-    L.push('  아는 내용인데 놓쳤을 가능성이 큽니다. 선지를 고르기 전에 근거 문장을 지문에서 찾아 표시하는 습관을 점검해 봅시다.');
+    const lang=x=>x.area==='언어',gr=easy.filter(lang).length;// 문법 문항에는 지문이 없어 '근거 문장'을 찾으라고 하지 않는다
+    L.push('  아는 내용인데 놓쳤을 가능성이 큽니다.'+(gr<easy.length?' 선지를 고르기 전에 근거 문장을 지문에서 찾아 표시하는 습관을 점검해 봅시다.':'')+(gr?` ${gr<easy.length?'문법 문항은 ':''}선지마다 어떤 문법 개념을 묻는지 확인하고 개념을 다시 정리해 봅시다.`:''));
   }
   if(r.rare.length){
     L.push(`· 다른 응시자가 거의 고르지 않은 선지를 고른 문항: ${r.rare.map(x=>`${x.no}번(${CIR[+x.mine]}, ${x.src}${x.src==='전국'?' '+(Math.round(x.sh*1000)/10)+'%':'에서 혼자 선택'})`).join(', ')}.`);
@@ -121,7 +122,8 @@ function feedbackText(name,t,r,cls){
   if(sl.length)L.push(`· 한 문항만 놓친 세트: ${sl.map(x=>x.name).join(', ')}. 지문은 대체로 이해한 것으로 보입니다. 선지를 지문과 하나씩 대조하는 단계를 점검해 봅시다.`);
   if(r.tagCum&&r.tagCum.length>=3){const c=tagCount(r.tagCum);const [top,cnt]=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];if(cnt>=3&&cnt/r.tagCum.length>=.35)L.push(`· 지금까지 고른 오답 ${r.tagCum.length}개 중 ${cnt}개가 '${top}' 선지였습니다${ERR_DESC[top]?'('+ERR_DESC[top]+')':''}. ${ERR_TIP[top]||'이 유형의 선지를 따로 모아 다시 풀어 봅시다.'}`)}
   if(r.weak.length&&(r.weak.length<r.typeCmp.length||r.typeCmp.length<2))L.push(`· 반 평균보다 약한 유형: ${r.weak.slice(0,3).map(w=>`${w.name}(본인 ${pct(w.me)} / 반 ${pct(w.cls)})`).join(', ')}. 이 유형을 따로 모아 풀어 봅시다.`);
-  if(r.hard.length)L.push(`· 전체 정답률이 40%보다 낮았던 문항(${r.hard.map(x=>x.no+'번').join(', ')})은 수업 시간에 함께 다룹니다.`);
+  const hn=r.hard.filter(x=>x.nr!=null),hc=r.hard.filter(x=>x.nr==null),nos=a=>a.map(x=>x.no+'번').join(', ');// 어느 정답률로 골랐는지 그대로 적는다
+  if(r.hard.length)L.push(`· ${[hn.length?`전국 정답률이 40%보다 낮은 문항(${nos(hn)})`:'',hc.length?`반 정답률이 40%보다 낮은 문항(${nos(hc)})`:''].filter(Boolean).join('과 ')}은 수업 시간에 함께 다룹니다.`);
   if(r.strong.length)L.push(`· 잘한 점: ${r.strong.map(s=>`${s.name} 영역 정답률 ${pct(s.me)}(반 ${pct(s.cls)})`).join(', ')}.`);
   if(!r.wrong.length)L.push('· 모든 문항을 맞혔습니다. 풀이 시간을 줄이는 연습으로 넘어가 봅시다.');
   return L.join('\n');
