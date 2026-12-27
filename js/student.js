@@ -24,6 +24,8 @@ async function rpc(fn,args){
   let r;try{r=await sb.rpc(fn,args).abortSignal(ac.signal)}finally{clearTimeout(tm)}
   if(r.error){
     const kind=rpcErrorKind(r.error);
+    // 로그아웃한 앞 학생의 요청이 늦게 실패한 것이면, 지금 로그인한 학생을 내보내지 않는다
+    if(args&&args.p_token&&args.p_token!==T.token){try{r.error.handled=true}catch(_){}throw r.error}
     if(kind==='session')signOut('로그인이 끊겼습니다. 다시 로그인해 주세요.');
     else if(kind==='class_hidden')signOut(loginErrorMsg('class_hidden'));
     else if(kind==='must_change'){T.mustChange=true;T.pwMsg=''}
@@ -224,12 +226,14 @@ async function enterHome(){
 }
 /* 시험 목록으로: 지금 아는 목록을 먼저 보여 주고 새로 읽는다 */
 async function goHome(){T.view='home';T.confirm=false;T.sendErr='';render();await refreshHome();if(T.view==='home')render()}
+let viewSeq=0;
 async function openView(v,cur){
+  const n=++viewSeq,tok=T.token,old=()=>n!==viewSeq||tok!==T.token;// 기다리는 사이 다른 결과를 열었거나 로그아웃했으면 늦게 온 답은 버린다
   T.confirm=false;T.sendErr='';T.cur=cur;T.view=v==='retry'?'result':v;T.resErr=false;
   if(v!=='result'&&v!=='history'&&v!=='retry'){render();return}
   render();
-  try{const [rows]=await Promise.all([loadResults(),v==='history'?loadNote():null]);T.results=rows}
-  catch(err){if(errHandled(err))return;console.error(err);if(T.results)toast('새 결과를 불러오지 못해 전에 본 결과를 보입니다');else T.resErr=true}
+  try{const [rows]=await Promise.all([loadResults(),v==='history'?loadNote():null]);if(old())return;T.results=rows}
+  catch(err){if(old()||errHandled(err))return;console.error(err);if(T.results)toast('새 결과를 불러오지 못해 전에 본 결과를 보입니다');else T.resErr=true}
   if(T.view!=='take')render();
 }
 /* 시험 목록 저절로 새로 읽기: 목록이나 '정답 공개 전 결과' 화면을 보고 있을 때만, 40~60초마다와 화면을 다시 켰을 때.
@@ -240,7 +244,7 @@ async function poll(){
   if(polling||!pollable())return;polling=true;pollAt=Date.now();const v=T.view,cur=T.cur,old=JSON.stringify(T.me.tests);
   try{await refreshHome();
     if(!T.me||T.view!==v||T.cur!==cur||JSON.stringify(T.me.tests)===old)return;
-    if(v==='result'){if(!(T.me.tests||[]).find(x=>x.id===cur)?.key_released)return;const rows=await loadResults();if(T.view!==v||T.cur!==cur)return;T.results=rows;toast('정답·해설이 공개되었습니다')}
+    if(v==='result'){if(!(T.me.tests||[]).find(x=>x.id===cur)?.key_released)return;const tok=T.token,rows=await loadResults();if(tok!==T.token||T.view!==v||T.cur!==cur)return;T.results=rows;toast('정답·해설이 공개되었습니다')}
     render();
   }catch(err){}finally{polling=false}
 }
@@ -262,7 +266,7 @@ document.addEventListener('click',async e=>{
     case 'submit-no':T.confirm=false;render();break;
     case 'result':await openView('result',v);break;
     case 'history':await openView('history',null);break;
-    case 'logout':try{await sb.rpc('student_logout',{p_token:T.token})}catch(_){}signOut('');render();break;
+    case 'logout':{const tok=T.token;signOut('');render();sb.rpc('student_logout',{p_token:tok}).then(()=>{},()=>{});break}// 인터넷이 느려도 화면은 바로 나가고, 서버의 로그인 기록은 뒤에서 지운다
   }}catch(err){console.error(err);if(!errHandled(err))toast('문제가 생겼습니다. 잠시 뒤 다시 시도해 주세요.')}
 });
 /* 임시 답안 저장: 다른 창에서 쓰던 다른 시험의 답을 덮지 않게, 저장소에서 이 시험 것만 바꾼다 */

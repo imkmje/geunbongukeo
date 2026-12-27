@@ -16,7 +16,7 @@ async function loadResults(){
   for(const r of rows){if(r.stage==='result'){r.keyHidden=true;r.key=r.answers&&r.ox?pseudoKey(r.ox,r.answers):null}}
   return rows;
 }
-async function loadNote(){try{RT.note=await rpc('student_overall_feedback',{p_token:T.token})}catch(e){RT.note=null}}
+async function loadNote(){const tok=T.token;let d=null;try{d=await rpc('student_overall_feedback',{p_token:tok})}catch(e){}if(tok===T.token)RT.note=d}
 
 const fmtDay=s=>s?new Date(s).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'';
 function fbBox(fb,title){return `<div class="card fb-note"><h3>${esc(title)}</h3><p class="fb-body">${esc(fb.body)}</p><p class="sub">${esc(fmtDay(fb.updated_at))}</p></div>`}
