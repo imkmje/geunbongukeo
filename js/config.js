@@ -3,6 +3,6 @@
 window.GB_CONFIG = {
   url: 'https://jvmpkcvxjsbmdhetooqe.supabase.co',
   key: 'sb_publishable_NRLhgnWY6QTwNNI7ZjVE6w_1q4MpbH-',
-  // 교사 로그인 칸에 @ 없이 아이디만 적으면 이 주소를 붙인다(예: kmj → kmj@geunbongukeo.local).
+  // 교사 로그인 칸에 @ 없이 아이디만 적으면 이 주소를 붙인다(예: teacher → teacher@geunbongukeo.local).
   loginDomain: 'geunbongukeo.local'
 };

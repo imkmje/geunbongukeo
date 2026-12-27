@@ -43,7 +43,7 @@
 - 시험 관리 → 파일로 새 시험 만들기: 차시 파일 두 종류를 여러 쌍 한꺼번에 끌어다 놓으면 차시 번호로 짝지어 미리 보기(문항 수·정답·3점·유형·전국 자료·해설·경고)를 보여 주고 저장한다. 제목은 `근본국어 N차시 · 독서(갈래) · 문학(갈래) · 문법`. 같은 차시가 있으면 덮어쓰기/건너뛰기.
 - 내보내기·정리 탭: 시험별 성적 CSV, 반 누적 점수 CSV, 전체 백업 JSON(비밀번호·로그인 정보 제외). 숨긴 반은 '개인정보 정리'로 이름을 '학생01…', 학번을 9로 시작하는 새 번호로 바꾸고 비밀번호를 지운다(답안은 남음, 되돌릴 수 없음). 서버 함수 `teacher_anonymize_class`가 필요하므로 최신 `schema.sql`을 먼저 실행한다.
 - `.github/workflows/keepalive.yml`이 매일 세 번 `keepalive()` 함수를 불러 무료 프로젝트가 일시 정지되지 않게 한다. 단, 저장소에 60일 동안 활동이 없으면 GitHub가 이 예약을 끄므로, 오래 쉰 뒤에는 Actions 탭에서 다시 켜고 교사 화면에 로그인해 본다.
-- 교사 로그인 칸에 `@` 없이 아이디만 적으면 `js/config.js`의 `loginDomain`을 붙인다(예: `kmj` → `kmj@geunbongukeo.local`). 그 주소로 Supabase 교사 계정을 만들어 두면 된다.
+- 교사 로그인 칸에 `@` 없이 아이디만 적으면 `js/config.js`의 `loginDomain`을 붙인다(예: `teacher` → `teacher@geunbongukeo.local`). 그 주소로 Supabase 교사 계정을 만들어 두면 된다.
 
 `js/vendor/supabase-2.118.0.js`는 [supabase-js](https://github.com/supabase/supabase-js) (MIT) 배포본이다.
 
