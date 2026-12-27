@@ -46,7 +46,10 @@ const grp=()=>S.cf||classes().length<=1?'반':'전체';
 const grpWa=()=>grp()==='반'?'반과':'전체와';
 
 /* ---------- 기록 모으기 (학생 직접 제출 + 교사 입력) ---------- */
-function allRecords(){
+/* 화면을 한 번 그리는 동안(renderView)에는 자료가 바뀌지 않으므로, 답안 묶음을 한 번만 만들어 다시 쓴다(반이 많을 때 빨라짐). 그리기가 끝나면 버린다. */
+let recMemo=null;// null: 쓰지 않음, {}: 그리는 중
+function allRecords(){return recMemo?(recMemo.v=recMemo.v||makeRecords()):makeRecords()}
+function makeRecords(){
   const out={};// name -> {testId: rec}
   const ri=rosterIndex();
   const put=(name,tid,v,src,path)=>{const n0=normName(name);if(!n0||!v||!v.a)return;const id=ident(n0);const ro=ri[id];const n=ro?ro.id+' '+ro.name:(/^\d{5}$/.test(id)?(id+' '+n0.replace(/\d{5}/,'').trim()).trim():n0);out[n]=out[n]||{};const prev=out[n][tid];if(!prev||(v.at||0)>=(prev.at||0))out[n][tid]={name:n,a:v.a,el:v.el||'',cls:ro?ro.cls:(v.cls||''),at:v.at||0,src,path}};
@@ -229,7 +232,7 @@ const SUB={k:'',tab:'',y:0};
 function render(){
   const y=scrollY,af=document.activeElement,fa=af&&af.tagName==='BUTTON'&&$('#app').contains(af)&&af.dataset.act?[af.dataset.act,af.dataset.v||'']:null;
   const ty=af&&(af.tagName==='TEXTAREA'||(af.tagName==='INPUT'&&/^(text|search|)$/.test(af.type)))&&$('#app').contains(af)&&(af.id||af.dataset.fbk),fi=ty?{id:af.id,k:af.dataset.fbk,tag:af.tagName,s:af.selectionStart,e:af.selectionEnd}:null;
-  renderView();enterView($('#app'),VG.next(teacherViewKey(S)));
+  recMemo={};try{renderView()}finally{recMemo=null}enterView($('#app'),VG.next(teacherViewKey(S)));
   // 글을 적던 칸이면 같은 칸의 같은 자리로 초점을 되돌린다(저장이 끝나 다시 그려도 이어서 적을 수 있게)
   if(fi&&!$('#app').contains(document.activeElement)){const n=fi.k?[...document.querySelectorAll('.fb-text')].find(x=>x.dataset.fbk===fi.k):document.getElementById(fi.id);if(n&&n.tagName===fi.tag&&!n.disabled){n.focus({preventScroll:true});try{if(fi.s!=null)n.setSelectionRange(fi.s,fi.e)}catch(_){}}}
   if(fa&&!$('#app').contains(document.activeElement)){const b=[...$('#app').querySelectorAll('button[data-act]')].find(x=>x.dataset.act===fa[0]&&(x.dataset.v||'')===fa[1]);if(b)b.focus({preventScroll:true})}
