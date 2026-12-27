@@ -289,7 +289,7 @@ function viewClass(){
       if(x.rate<.5)why.push(['bad',`정답률 ${pct(x.rate)}`]);
       if(x.lure.share>=.3)why.push(['warn',`${CIR[x.lure.opt]} 오답 ${pct(x.lure.share)}`]);
       if(nr!=null&&x.rate-nr<=-.15)why.push(['bad',`전국보다 ${Math.round((nr-x.rate)*100)}%p 낮음`]);
-      if(x.disc!=null&&x.disc<0)why.push(['warn','변별도 음수 · 정답 확인']);
+      if(x.disc!=null&&x.disc<0)why.push(['warn','상위권이 더 틀림 · 정답 확인']);
       const sig=why.length;if(sig&&x.dist[0]>=.2)why.push(['ink2',`비움 ${pct(x.dist[0])}`]);// 어려워서가 아니라 시간이 모자라 못 푼 것일 수 있음을 함께 보인다
       return {...x,why,sig,nr}}).filter(x=>x.why.length).sort((a,b)=>b.sig-a.sig||a.rate-b.rate);const focusMore=Math.max(0,focus.length-8);focus.length=Math.min(8,focus.length);
   h+=`<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2>${esc(t.title)}</h2><p class="sub">${[t.date?esc(t.date):'',`문항 ${t.items.length}개`,hasElectives(t)?'선택과목 분리':''].filter(Boolean).join(' · ')}</p></div>
@@ -297,7 +297,7 @@ function viewClass(){
     <div class="tiles" style="margin-top:12px">
       <div class="tile"><div class="k">응시 인원</div><div class="v">${an.n}<small> 명</small></div></div>
       <div class="tile"><div class="k">평균 (100점 환산)</div><div class="v">${Math.round(an.avgPct*100)}<small> 점</small></div></div>
-      <div class="tile"><div class="k">중앙값</div><div class="v">${Math.round(an.medPct*100)}<small> 점</small></div></div>
+      <div class="tile"><div class="k">중앙값 (가운데 학생)</div><div class="v">${Math.round(an.medPct*100)}<small> 점</small></div></div>
       <div class="tile"><div class="k">최고 · 최저 (원점수)</div><div class="v">${an.hi}<small> · ${an.lo}</small></div></div>
     </div>${frStagePanel(t,keyMissing)}
     ${classes().length&&(t.releasedFor||[]).length&&effClasses().some(c=>!isRel(t,c))?`<p class="note" style="margin-top:12px"><b>일부 반에만 공개되어 있습니다.</b> 공개하지 않은 반에는 정답·해설이 보이지 않습니다. 다만 공개한 반 학생이 친구에게 알려 줄 수는 있으니, 같은 시험지를 쓰는 반이 모두 푼 뒤에 공개하는 편이 좋습니다.</p>`:''}
@@ -306,7 +306,7 @@ function viewClass(){
   const whoL=L=>L.map(p=>esc(sidName(p))+(S.cf?'':' ('+esc(p.cls)+')')).join(', ');
   if(SS.m||extra.length)h+=`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">제출 현황 ${SS.n}/${SS.m}명</h3>${SS.m&&SS.n===SS.m?'<span class="pill rel">명단 전원 제출</span>':''}</div>${SS.miss.length?`<p class="sub" style="margin-top:6px">아직 답안이 없는 학생: ${whoL(SS.miss)}</p>`:''}${SS.late.length?`<p class="sub" style="margin-top:6px">공개 전에 못 냄(결과를 공개해서 더 낼 수 없음, 종이 답안으로만 넣을 수 있음): ${whoL(SS.late)}</p>`:''}${extra.length?`<p class="sub" style="margin-top:6px;color:var(--warn)">명단에 없는 학번·이름으로 낸 답안: ${extra.map(r=>esc(r.name)).join(', ')} · 학번 오타인지 확인하세요.</p>`:''}</div>`;
   h+=`<div class="grid2"><div class="card"><h3>수업에서 다룰 문항</h3><p class="sub" style="margin-bottom:8px">정답률 50% 미만, 한 오답에 30% 이상 몰림, 전국보다 15%p 이상 낮음, 상위권이 오히려 더 틀린 문항${focus.some(x=>x.sig&&x.dist[0]>=.2)?". '비움'이 많은 문항은 어려웠다기보다 시간이 모자랐을 수 있습니다":''}</p>
-    ${focus.length?`<div class="focus-list">${focus.map(x=>`<div class="focus-item"><div class="qno">${esc(x.no)}</div><div style="min-width:0"><div>${esc(x.area)} · ${esc(x.type||'유형 미지정')}</div><div class="why">${x.why.map(([c,l])=>`<span class="pill" style="color:var(--${c})">${esc(l)}</span>`).join('')}</div>${exBlock(D().keys[t.id]?.ex?.[x.i])}</div><div class="num" style="text-align:right">${grp()} <b class="rate lo">${pct(x.rate)}</b>${x.nr!=null?`<br><span class="muted">전국 ${pct(x.nr)}</span>`:''}</div></div>`).join('')}</div>${focusMore?`<p class="sub" style="margin-top:8px">급한 순서로 8문항만 보입니다. ${focusMore}문항이 더 있으니 아래 문항별 분석을 함께 보세요.</p>`:''}`:'<p class="muted">특별히 짚을 문항이 없습니다.</p>'}
+    ${focus.length?`<div class="focus-list">${focus.map(x=>`<div class="focus-item"><div class="qno">${esc(x.no)}</div><div style="min-width:0"><div>${esc(x.area)} · ${esc(x.type||'유형 미지정')}</div><div class="why">${x.why.map(([c,l])=>`<span class="pill" style="color:var(--${c})">${esc(l)}</span>`).join('')}</div>${exBlock(D().keys[t.id]?.ex?.[x.i])}</div><div class="num" style="text-align:right">${grp()} 정답률 <b class="rate lo">${pct(x.rate)}</b>${x.nr!=null?`<br><span class="muted">전국 ${pct(x.nr)}</span>`:''}</div></div>`).join('')}</div>${focusMore?`<p class="sub" style="margin-top:8px">급한 순서로 8문항만 보입니다. ${focusMore}문항이 더 있으니 아래 문항별 분석을 함께 보세요.</p>`:''}`:'<p class="muted">특별히 짚을 문항이 없습니다.</p>'}
     </div><div class="stack"><div class="card"><h3>영역별 정답률</h3>${barRows(Object.entries(an.area).map(([k,v])=>({label:k,v})))}</div>
     <div class="card"><h3>유형별 정답률</h3>${barRows(Object.entries(an.type).sort((a,b)=>a[1]-b[1]).map(([k,v])=>({label:k,v})))}</div></div></div>`;
   const setNames=[...new Set(t.items.map(x=>x.set).filter(Boolean))];
@@ -321,7 +321,7 @@ function viewClass(){
   h+=`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">문항별 분석</h3><div class="legend"><span><i style="background:var(--s1)"></i>정답 선지</span><span><i style="background:var(--s2)"></i>매력적 오답(20% 이상)</span><span><i style="background:var(--line2)"></i>그 밖의 선지</span>${it.some(x=>x.dist[0])?'<span><i class="blank"></i>비움</span>':''}</div></div>
    <div class="tbl-wrap" style="margin-top:10px"><table class="pin1"><thead><tr><th>${sb('no','번호')}</th><th>영역 · 유형</th><th>정답</th><th class="n">${sb('rate',grp()+' 정답률')}</th>${nat?`<th class="n">전국</th><th class="n">${sb('gap','차이')}</th>`:''}<th>${grp()==='반'?'우리 반':'전체'} 선지 분포 (%)</th>${nat?'<th>전국 선지 (%)</th>':''}<th class="n">${sb('disc','변별도')}</th></tr></thead><tbody>
    ${rows.map(x=>{const nr=nat?.[x.i]?.r;const nd=nat?.[x.i]?.d;return `<tr><td class="mono"><b>${esc(x.no)}</b></td><td>${esc(x.area)}<br><span class="muted">${esc(x.type||'')}</span></td><td class="mono">${CIR[+x.ans]||'?'}</td><td class="n"><span class="rate ${x.rate<.5?'lo':x.rate>=.8?'hi':''}">${pct(x.rate)}</span><br><span class="muted">${x.c}/${x.n}</span></td>${nat?`<td class="n">${pct(nr)}</td><td class="n ${nr!=null&&x.rate-nr<=-.15?'rate lo':''}">${nr!=null?pp(x.rate-nr):'–'}</td>`:''}<td>${distBar(x)}</td>${nat?`<td class="distlab">${nd?nd.map((v,o)=>`${CIR[o+1]}${v==null?'–':Math.round(v*100)}`).join(' '):'–'}</td>`:''}<td class="n" data-tip="${an.n<DISC_MIN_N?`응시 인원이 적어 참고하기 어렵습니다(${DISC_MIN_N}명 이상일 때 계산)`:'상위 27% 정답률 − 하위 27% 정답률. 0.2 미만이면 변별이 약하고, 음수면 정답·문항 오류를 확인해 보세요.'}">${x.disc==null?'–':x.disc.toFixed(2)}</td></tr>`}).join('')}
-   </tbody></table></div>${an.n<DISC_MIN_N?`<p class="sub" style="margin-top:6px">변별도: 응시 인원이 적어 참고하기 어렵습니다(${DISC_MIN_N}명 이상일 때 계산합니다).</p>`:''}</div></div>`;
+   </tbody></table></div><p class="sub" style="margin-top:6px"><b>변별도</b>는 점수가 높은 학생과 낮은 학생의 정답률 차이입니다. 1에 가까우면 잘하는 학생만 맞힌 문항, 0에 가까우면 실력에 따른 차이가 거의 없는 문항(거의 모두 맞히거나 틀린 문항 포함), 0보다 작으면 잘하는 학생이 오히려 더 틀린 문항입니다. ${an.n<DISC_MIN_N?`지금은 응시 인원이 적어 계산하지 않습니다(${DISC_MIN_N}명 이상일 때 계산).`:'0보다 조금 작은 정도는 우연일 수 있습니다.'}</p></div></div>`;
   return h;
 }
 
