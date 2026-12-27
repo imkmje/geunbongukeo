@@ -89,11 +89,13 @@ const statePill=t=>t.key_released?'<span class="pill key">정답·해설 공개<
 /* 이 기기에 쓰다 만 답(js/student-logic.js draftStatus): 안 냈으면 몇 문항 썼는지, 낸 뒤 고쳤으면 아직 안 냈다고 알린다 */
 function draftPill(t){const d=draftStatus(t,T.draft[dkey(t.id)]);if(!d)return '';
   return d.kind==='writing'?`<span class="pill" style="color:var(--omr-ink)">쓰는 중 ${d.filled}/${d.n}문항</span>`:'<span class="pill" style="color:var(--bad)">고친 답을 아직 내지 않았습니다</span>'}
+/* 응시를 닫고 결과를 공개하기 전에는 서버가 그 시험을 보내지 않는다. 답을 낸 학생이 사라진 줄 알지 않게 알린다 */
+const CLOSED_NOTE='<p class="muted home-note">응시가 끝난 시험은 결과를 공개할 때까지 보이지 않습니다. 이미 낸 답안은 그대로 있습니다.</p>';
 function viewHome(){
   const ts=studentTestSort(T.me.tests||[]);const top=head()+noticeCard();
   if(!T.me.class)return top+`<div class="card empty"><h2>아직 반이 정해지지 않았습니다</h2><p>선생님께 방과후 반 명단에 넣어 달라고 말씀드려 주세요.</p></div>`;
-  if(!ts.length)return top+`<div class="card empty"><h2>지금 볼 수 있는 시험이 없습니다</h2><p>선생님이 응시를 열거나 결과를 공개하면 여기에 나타납니다.</p></div>`;
-  return top+`<div class="card"><h3>시험</h3><div class="focus-list">${ts.map(t=>`<div class="focus-item" style="grid-template-columns:1fr auto"><div style="min-width:0"><b>${esc(t.title)}</b><div class="why">${statePill(t)}${t.retry_due?'<span class="pill" style="color:var(--omr-ink)">틀린 문항 다시 풀기</span>':''}${t.submitted_at?`<span class="pill draft">제출함 ${esc(fmtTime(t.submitted_at))}</span>`:`<span class="pill closed">${t.released?'공개 전에 못 냄':'아직 안 냄'}</span>`}${draftPill(t)}</div></div><div class="row">${t.is_open?`<button class="btn red" data-act="take" data-v="${t.id}">${t.submitted_at?'답안 고치기':'답안 쓰기'}</button>`:''}${t.released?`<button class="btn" data-act="result" data-v="${t.id}">결과 보기</button>`:''}</div></div>`).join('')}</div></div>`;
+  if(!ts.length)return top+`<div class="card empty"><h2>지금 볼 수 있는 시험이 없습니다</h2><p>선생님이 응시를 열거나 결과를 공개하면 여기에 나타납니다.</p>${CLOSED_NOTE}</div>`;
+  return top+`<div class="card"><h3>시험</h3><div class="focus-list">${ts.map(t=>`<div class="focus-item" style="grid-template-columns:1fr auto"><div style="min-width:0"><b>${esc(t.title)}</b><div class="why">${statePill(t)}${t.retry_due?'<span class="pill" style="color:var(--omr-ink)">틀린 문항 다시 풀기</span>':''}${t.submitted_at?`<span class="pill draft">제출함 ${esc(fmtTime(t.submitted_at))}</span>`:`<span class="pill closed">${t.released?'공개 전에 못 냄':'아직 안 냄'}</span>`}${draftPill(t)}</div></div><div class="row">${t.is_open?`<button class="btn red" data-act="take" data-v="${t.id}">${t.submitted_at?'답안 고치기':'답안 쓰기'}</button>`:''}${t.released?`<button class="btn" data-act="result" data-v="${t.id}">결과 보기</button>`:''}</div></div>`).join('')}</div>${CLOSED_NOTE}</div>`;
 }
 function viewTake(){
   const t=(T.me.tests||[]).find(x=>x.id===T.cur);
@@ -130,7 +132,7 @@ function viewResult(){
   const easy=new Set(r.missedEasy.map(x=>x.i)),rare=new Set(r.rare.map(x=>x.i));
   const easyTag=x=>!easy.has(x.i)?'':x.rate!=null&&x.rate>=.7?`<span class="pill tag-easy">반 ${pct(x.rate)}가 맞힌 문항</span>`:`<span class="pill tag-easy">전국 ${pct(x.nr)}가 맞힌 문항</span>`;
   const rareTag=x=>rare.has(x.i)?'<span class="pill tag-rare" tabindex="0" data-tip="다른 응시자가 거의 고르지 않은 답입니다. 발문(적절한 것/적절하지 않은 것)을 거꾸로 읽지 않았는지, 마킹을 잘못하지 않았는지 확인해 보세요.">드물게 고른 답</span>':'';
-  const card=x=>`<div class="focus-item"><div class="qno">${esc(x.no)}</div><div style="min-width:0">${esc(x.area)}${x.type?' · '+esc(x.type):''}<div class="why"><span class="pill" style="color:var(--bad)">내 답 ${x.mine==='0'?'비움':CIR[+x.mine]}</span><span class="pill" style="color:var(--s1)">정답 ${CIR[+x.ans]}</span>${easyTag(x)}${rareTag(x)}${retryPill(row,x.i)}</div>${exBlock(row.ex?.[x.i])}</div><div class="num${easy.has(x.i)&&x.nr==null?' dup':''}" style="text-align:right">${x.rate!=null?'반 '+pct(x.rate):''}${x.nr!=null?`<br><span class="muted">전국 ${pct(x.nr)}</span>`:''}</div></div>`;
+  const card=x=>`<div class="focus-item"><div class="qno">${esc(x.no)}</div><div style="min-width:0">${esc(x.area)}${x.type?' · '+esc(x.type):''}<div class="why"><span class="pill" style="color:var(--bad)">내 답 ${x.mine==='0'?'비움':CIR[+x.mine]}</span><span class="pill" style="color:var(--s1)">정답 ${CIR[+x.ans]}</span>${easyTag(x)}${rareTag(x)}${retryPill(row,x.i)}</div>${exBlock(row.ex?.[x.i])}</div><div class="num${easy.has(x.i)&&x.nr==null?' dup':''}" style="text-align:right">${x.rate!=null?'반 정답률 '+pct(x.rate):''}${x.nr!=null?`<br><span class="muted">전국 정답률 ${pct(x.nr)}</span>`:''}</div></div>`;
   const tags=tagCard(allPicks(),null,'s');
   return head()+`<div class="card"><h2>${esc(row.title)} 결과</h2>${scoreTiles(r,cls,`<div class="tile"><div class="k">틀린 문항</div><div class="v">${r.wrong.length}<small>개${blanks?` (비움 ${blanks})`:''}</small></div></div>`)}</div>
   ${resultExtras(row)}
