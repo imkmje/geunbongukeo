@@ -239,6 +239,9 @@ body:has(.proj){overflow:hidden}
  .grid2,.card:has(.focus-list),.card:has(.heat),#frExplain,#frStuTbl{break-inside:auto}.card h2,.card h3,.card .sub{break-after:avoid}
  /* 접어 둔 '해설 보기'는 종이에서 누를 수 없다. 펴 둔 해설은 찍는다 */
  details:not([open]){display:none!important}
+ /* 종이에서는 옆으로 밀어 볼 수 없으므로 넓은 표도 종이 너비에 다 들어가게 줄인다 */
+ .tbl-wrap{overflow:visible!important}.tbl-wrap table{width:100%;min-width:0!important}.tbl-wrap th{white-space:normal!important;word-break:keep-all;font-size:11px;padding-left:5px;padding-right:5px}.tbl-wrap td{padding-left:5px;padding-right:5px}
+ .heat th,.heat td,.heat td.nm{min-width:0!important}.heat th:not(:first-child){font-size:10px;padding-left:2px;padding-right:2px}.heat td:not(.nm){font-size:11px;padding:4px 2px}
  .grid2.pr-one{display:block}.grid2.pr-one>.card+.card{margin-top:12px}/* 그래프는 종이 너비로 크게 */
 }
 /* 지문 세트별 결과: 휴대폰에서 판단 칸까지 한 화면에 */
