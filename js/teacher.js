@@ -174,13 +174,11 @@ function keepKeys(){
     dt:[...app.querySelectorAll('details')].map(e=>[key('d'+(e.querySelector('summary')?.textContent||'').replace(/\d+/g,'')+(e.classList.contains('ex')?e.textContent.slice(0,120):'')),e])};
 }
 function renderKeep(){
-  const af=document.activeElement,fa=af&&$('#app').contains(af)&&af.dataset.act?[af.dataset.act,af.dataset.v||'']:null;// 키보드로 고른 단추
   const pj=document.querySelector('.proj'),py=pj?pj.scrollTop:0,y=scrollY,K=keepKeys();
   const tb=new Map(K.tb.filter(([,e])=>e.scrollLeft).map(([k,e])=>[k,e.scrollLeft])),dt=new Map(K.dt.map(([k,e])=>[k,e.open]));
   render();
   const N=keepKeys();for(const [k,e] of N.dt)if(dt.has(k)&&e.open!==dt.get(k))e.open=dt.get(k);
   for(const [k,e] of N.tb)if(tb.has(k))e.scrollLeft=tb.get(k);
-  if(fa){const b=[...$('#app').querySelectorAll('[data-act]')].find(x=>x.dataset.act===fa[0]&&(x.dataset.v||'')===fa[1]);if(b)b.focus({preventScroll:true})}
   const p2=document.querySelector('.proj');if(p2&&py)p2.scrollTop=py;
   if(scrollY!==y)scrollTo({top:y,behavior:'instant'});
 }
@@ -220,7 +218,18 @@ function renderTabs(){
 /* ---------- 메인 렌더 ---------- */
 /* 다시 그린 뒤, 보는 화면(탭·시험·반·학생)이 바뀌었을 때만 들어오는 움직임(js/motion.js). 10·15초마다 다시 읽을 때는 움직이지 않는다. */
 const VG=viewGuard();
-function render(){renderView();enterView($('#app'),VG.next(teacherViewKey(S)))}
+/* 화면을 바꿔 그린다. 편집·일괄 등록·해설 화면에 들어가면 맨 위부터 보이고, 나오면 보던 자리로 돌아온다. 누른 단추의 키보드 초점도 잇는다. */
+const SUB={k:'',tab:'',y:0};
+function render(){
+  const y=scrollY,af=document.activeElement,fa=af&&af.tagName==='BUTTON'&&$('#app').contains(af)&&af.dataset.act?[af.dataset.act,af.dataset.v||'']:null;
+  renderView();enterView($('#app'),VG.next(teacherViewKey(S)));
+  if(fa&&!$('#app').contains(document.activeElement)){const b=[...$('#app').querySelectorAll('button[data-act]')].find(x=>x.dataset.act===fa[0]&&(x.dataset.v||'')===fa[1]);if(b)b.focus({preventScroll:true})}
+  // 해설 화면: PageDown·화살표(무선 프리젠터의 넘김 단추)로 내려가게 초점을 둔다
+  const pj=document.querySelector('.proj');if(pj&&(!document.activeElement||document.activeElement===document.body))pj.focus({preventScroll:true});
+  const k=S.edit?'edit':S.reg?'reg':S.tab==='live'&&S.lv?.proj?'proj':'',old=SUB.k;if(k===old)return;
+  SUB.k=k;if(!old){SUB.y=y;SUB.tab=S.tab}
+  if(k)scrollTo({top:0,behavior:'instant'});else if(S.tab===SUB.tab)scrollTo({top:SUB.y,behavior:'instant'});
+}
 function renderView(){
   renderTabs();
   const app=$('#app');
@@ -233,8 +242,6 @@ function renderView(){
   {if(S.cf&&!classes().includes(S.cf))S.cf='';html+=((!['manage','classes','data'].includes(S.tab)&&allClasses().length)||(S.tab==='manage'&&!S.edit&&!S.reg&&classes().length>1)?clsBar():'')+({class:viewClass,live:viewLive,student:viewStudentReport,trend:viewTrend,manage:viewManage,classes:viewClasses,data:viewData}[S.tab]||viewClass)()}
   app.innerHTML=html;
   afterRender();
-  // 해설 화면: PageDown·화살표(무선 프리젠터의 넘김 단추)로 내려가게 초점을 둔다
-  const pj=document.querySelector('.proj');if(pj&&(!document.activeElement||document.activeElement===document.body))pj.focus({preventScroll:true});
 }
 /* 시험 칩(반 분석·학생 리포트·실시간 현황이 모두 이것을 쓴다): 칩에는 'N차시'와 상태만, 전체 제목은 마우스를 올리거나 길게 누르면(data-tip)
    보이고 고른 시험의 전체 제목은 아래 카드 제목에 나온다. 칩은 같은 크기의 격자로 놓고, 2줄을 넘으면 그 안에서 위아래로 넘긴다(afterRender가 고른 칩이 보이게 맞춤). */
@@ -534,7 +541,7 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b||b.tagName==='SELECT')return;
   const act=b.dataset.act,v=b.dataset.v;
   switch(act){
-    case 'tab':S.tab=v;S.preview=false;S.confirm=null;S.bulk=null;render();break;
+    case 'tab':{const from=S.tab;S.tab=v;S.preview=false;S.confirm=null;S.bulk=null;render();if(from!==v&&$('#app').getBoundingClientRect().top<0)scrollTo({top:0,behavior:'instant'})}break;// 화면 안의 바로 가기로 넘어가도 맨 위부터
     case 'sel-test':S.selTest=v;render();break;
     case 'sort':S.sortBy=v;render();break;
     case 'demo-on':if(!(S.session&&S.teacher))break;S.demo=makeDemo();S.selTest=null;render();break;

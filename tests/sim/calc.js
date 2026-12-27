@@ -11,7 +11,7 @@ const near=(a,b)=>Math.abs(a-b)<1e-9;const OUT=process.env.SHOTS;
   sql(`create view chk as select t.id tid,t.title,s.sid,c.name cls,g i,coalesce((t.items->(g-1)->>'pts')::int,2) pts,t.items->(g-1)->>'area' area,t.items->(g-1)->>'type' typ,(substr(b.answers,g,1)=substr(k.answers,g,1)) hit from submissions b join tests t on t.id=b.test_id join test_keys k on k.test_id=t.id join students s on s.id=b.student_id join classes c on c.id=s.class_id cross join generate_series(1,10) g`);
   const row=q=>sql(`select coalesce(json_agg(x),'[]') from (${q}) x`);const J=q=>JSON.parse(row(q));
   const br=await chromium.launch();const errs=[];const c=await br.newContext({viewport:{width:1280,height:900}});await c.route(/fonts\.g/,r=>r.abort());const p=await c.newPage();p.on('pageerror',e=>errs.push(String(e)));
-  await p.goto(U+'teacher.html');await p.fill('#lgEmail','t');await p.fill('#lgPw','x');await p.click('#loginForm button');await p.waitForSelector('.tabs-main');
+  await p.goto(U+'teacher.html');await p.fill('#lgEmail','t');await p.fill('#lgPw','x');await p.click('#loginForm button');await p.waitForSelector('.tabs-main').catch(async e=>{console.log('멈춘 화면:',(await p.locator('body').innerText()).slice(0,300));throw e});
   const ui=await p.evaluate(()=>{const o={};for(const t of testList())for(const c of allClasses()){const rs=recordsFor(t.id,c,true);if(!rs.length)continue;const a=analyze(t,keyOf(t.id),rs);o[t.id+c]={avg:a.avgPct,med:a.medPct,hi:a.hi,lo:a.lo,area:a.area,type:a.type,ir:a.items.map(x=>x.rate)}}return o});
   const per=`(select tid,cls,sid,sum(pts) filter(where hit) sc,sum(pts) mx from chk group by 1,2,3)`;
   let bad=[];
@@ -51,6 +51,7 @@ const near=(a,b)=>Math.abs(a-b)<1e-9;const OUT=process.env.SHOTS;
     const q=await p.evaluate(()=>{const b=document.querySelector('[data-act=fr-open]');if(!b)return null;const w=b.closest('.tbl-wrap');w.scrollLeft=0;return {right:b.getBoundingClientRect().right,wrap:w.getBoundingClientRect().right}});
     ok(q&&q.right<=q.wrap+1,"휴대폰에서 한마디 '쓰기' 단추가 화면 안에 있음 "+JSON.stringify(q));await p.setViewportSize(vp)}
   {await p.click('[data-act=tab][data-v=class]');await p.waitForTimeout(400);const r=await p.evaluate(()=>{const d=[...document.querySelectorAll('details')];d.forEach(x=>x.open=true);scrollTo(0,300);schedule();return [d.length,[...document.querySelectorAll('details')].filter(x=>x.open).length,scrollY]});ok(r[0]>0&&r[0]===r[1]&&r[2]===300,'저절로 다시 그려도 펼친 것과 보던 위치가 그대로 '+r)}
+  {const r=await p.evaluate(()=>{S.cf='';S.tab='manage';render();scrollTo(0,250);const a=scrollY;startEdit(testList()[0].id);render();const b=scrollY;S.edit=null;render();const c=scrollY;S.tab='class';render();return [a,b,c]});ok(r[0]>0&&r[1]===0&&r[2]===r[0],'편집은 맨 위부터, 나오면 보던 자리 '+r)}
   // 결과 한꺼번에 공개: 아직 풀고 있는 반은 처음에 체크가 빠져 있고, 닫은 반은 체크되어 있다
   const bk=await p.evaluate(()=>{const t=testList().find(x=>effClasses().filter(c=>recordsFor(x.id,c).length).length>1);const cs=effClasses().filter(c=>recordsFor(t.id,c).length);const T=D().tests[t.id];const old=[T.openFor,T.closedFor,T.releasedFor];
     const one=recordsFor(t.id,cs[0])[0];const all=allRecords();const keep=all[one.name][t.id];delete all[one.name][t.id];T.openFor=[cs[0]];T.closedFor=[cs[1]];T.releasedFor=[];

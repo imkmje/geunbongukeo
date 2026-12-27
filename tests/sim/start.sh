@@ -25,4 +25,7 @@ server-port = 54330
 C
 nohup "$PGRST" "$SIM/pgrst.conf" >"$SIM/pgrst.log" 2>&1 & echo $! >"$SIM/pgrst.pid"
 nohup node "$HERE/server.js" >"$SIM/web.log" 2>&1 & echo $! >"$SIM/web.pid"
-sleep 2; curl -s -o /dev/null -w 'web %{http_code}\n' http://127.0.0.1:8099/
+# 데이터 서버(PostgREST)가 표 구조까지 다 읽어 답할 때까지 기다린다(2초만 기다리면 가끔 로그인 시험이 헛되이 실패했다)
+for i in $(seq 1 60); do [ "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -d '{}' http://127.0.0.1:54330/rpc/is_teacher)" != 503 ] && curl -s -o /dev/null http://127.0.0.1:54330/ && curl -s -o /dev/null http://127.0.0.1:8099/ && break; sleep .25; done
+[ "$i" = 60 ] && { echo "데이터 서버가 준비되지 않았습니다"; tail -5 "$SIM/pgrst.log"; exit 1; }
+curl -s -o /dev/null -w 'web %{http_code}\n' http://127.0.0.1:8099/
