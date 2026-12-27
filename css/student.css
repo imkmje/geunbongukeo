@@ -43,6 +43,8 @@ details.more .card{border:0;padding:0;box-shadow:none;background:none}
 .stu-notice{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;border-color:color-mix(in oklab,var(--bad) 40%,transparent);background:color-mix(in oklab,var(--bad) 6%,var(--paper))}
 .stu-notice p{margin:0;font-weight:600;color:var(--ink);line-height:1.5}
 .stu-notice .btn{flex:none}
+/* 휴대폰 글자를 아주 크게 키워도 단추 글자가 밖으로 넘치지 않고 줄을 바꾼다 */
+.stu-main .btn,.btn[data-act=rt-start],.btn[data-act=rt-submit]{white-space:normal;word-break:keep-all;max-width:100%}
 /* 응시 인원이 적어 반 평균을 숨겼다는 안내(한 화면에 한 번) */
 .cls-hidden{margin-top:8px}
 /* 제출 실패 안내(성공할 때까지 남음) · 비밀번호 보이기 */
