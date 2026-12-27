@@ -77,7 +77,7 @@ function viewProjector(t,key,R){
       <div class="pj-dist" aria-label="선지별 비율">${dist}</div></div>`;
   };
   return `<div class="proj" role="dialog" aria-modal="true" aria-label="해설 화면">
-   <div class="pj-bar-top"><div class="pj-title"><h2>${esc(t.title)}</h2><span class="pj-sub">${R.done}/${R.rows.length}명 제출 · 답안 ${B.n}개${B.avgWrong!=null?` · 평균 오답률 ${rate(B.avgWrong)}`:''}${S.demo?'':' · '+esc(lvTime(L.at))+' 확인'}</span></div>
+   <div class="pj-bar-top"><div class="pj-title"><h2>${esc(t.title)}</h2><span class="pj-sub">${R.done}/${R.rows.length}명 제출 · 답안 ${B.n}개${B.avgWrong!=null?` · 평균 오답률 ${rate(B.avgWrong)}`:''}${S.demo||!L.at?'':' · '+esc(lvTime(L.at))+' 확인'}</span></div>
      <div class="row pj-ctrl"><div class="seg" role="group" aria-label="정렬"><button data-act="lv-sort" data-v="no" aria-pressed="${L.sort==='no'}">번호순</button><button data-act="lv-sort" data-v="wrong" aria-pressed="${L.sort==='wrong'}">오답률 높은 순</button></div>
        <button class="btn" data-act="lv-key" aria-pressed="${L.showKey}">${L.showKey?'정답 가리기':'정답 보이기'}</button><button class="btn" data-act="lv-full">전체 화면</button><button class="btn" data-act="lv-refresh">새로고침</button><button class="btn primary" data-act="lv-proj-off">닫기 (Esc)</button></div></div>
    ${!keyOk?'<p class="pj-note">정답이 비어 있는 문항은 오답률을 계산하지 않습니다.</p>':''}

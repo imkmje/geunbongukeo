@@ -81,6 +81,8 @@ async function loginGone(){
   if(!S.session||S.demo)return !S.session&&!S.demo;
   try{const {data,error}=await sb.auth.getSession();if(data?.session||error)return false;lostLogin();return true}catch(e){return false}
 }
+/* 반마다의 응시·공개 상태를 한 줄로(다른 기기에서 바뀌었는지 견주는 데 씀) */
+const stageSig=rows=>rows.map(r=>[r.test_id,r.class_id,+!!r.is_open,+!!r.closed_once,+!!r.released,+!!r.key_released].join()).sort().join('|');
 async function load(){
   if(await loginGone())throw new Error('로그인이 풀렸습니다');// 풀린 채로 읽으면 빈 자료가 올 수 있다
   // Supabase는 한 번에 최대 1000줄만 돌려주므로(.limit을 더 크게 줘도 마찬가지) 1000줄씩 나눠 끝까지 읽는다.
@@ -100,7 +102,7 @@ async function load(){
     if(r.stats){const X=L.stats[r.test_id]=L.stats[r.test_id]||{all:null,byClass:{},at:0};X.byClass[n]=r.stats;X.at=Math.max(X.at,Date.parse(r.released_at||0)||0)}}
   for(const k of tk)L.keys[k.test_id]={a:k.answers||'',nat:k.nat,ex:k.ex,tags:k.tags};
   for(const x of sub){const s0=idx.studentById[x.student_id];if(!s0)continue;const m=L.manual[s0.id]=L.manual[s0.id]||{name:s0.sid+' '+s0.name,answers:{}};m.answers[x.test_id]={a:x.answers,at:Date.parse(x.submitted_at)||0,cls:cById[s0.class_id]||'',src:x.src}}
-  S.live=L;S.idx=idx;
+  S.live=L;S.idx=idx;S.stSig=stageSig(tc);
   await frLoad();// js/feedback.js: 한마디·다시 풀기·정답 공개 단계
   S.site=await loadSite(sb,'teacher');
 }
@@ -166,6 +168,27 @@ let dirty=false;
 function busy(){const a=document.activeElement;return a&&$('#app').contains(a)&&(a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&a.type!=='button')||a.tagName==='SELECT')}
 function schedule(){if(busy()){dirty=true;return}render()}
 document.addEventListener('focusout',()=>setTimeout(()=>{if(dirty&&!busy()){dirty=false;render()}},250));// 단추를 누르는 도중에 다시 그리면 눌림이 사라지므로 조금 기다린다
+
+/* ---------- 다른 기기에서 바꾼 응시·공개 상태 따라가기 ----------
+   교실 컴퓨터와 휴대폰을 함께 켜 두었을 때 한쪽에서 열고 닫고 공개한 것이 다른 쪽에도 보이게, 15초마다(그리고 화면을 다시 볼 때)
+   상태 칸만 읽고 달라졌을 때만 전체를 새로 읽는다. 저장 중이거나 확인 상자·편집·붙여넣은 글이 있으면 다음 차례로 미룬다. */
+const STAGE_MS=15000;let stageBusy=false;
+function stageOk(){
+  if(!S.session||!S.teacher||S.demo||!S.ready||working||stageBusy||document.visibilityState!=='visible')return false;
+  if(!['class','live','manage'].includes(S.tab)||S.edit||S.reg||S.confirm||S.bulk||document.querySelector('dialog[open],[aria-modal="true"]:not(.proj)'))return false;
+  const im=$('#impText');return !(im&&im.value.trim());
+}
+async function stageSync(){
+  if(!stageOk())return;stageBusy=true;
+  try{
+    const rows=[];for(let from=0;;from+=1000){const r=await sb.from('test_class').select('test_id,class_id,is_open,closed_once,released,key_released').order('test_id').order('class_id').range(from,from+999);if(r.error)throw r.error;rows.push(...r.data);if(r.data.length<1000)break}
+    stageBusy=false;if(stageSig(rows)===S.stSig||!stageOk())return;
+    working=true;try{await load()}finally{working=false}
+    schedule();
+  }catch(e){console.error(e)}finally{stageBusy=false}
+}
+setInterval(stageSync,STAGE_MS);
+document.addEventListener('visibilitychange',stageSync);
 
 /* ---------- 상단 탭 ---------- */
 const TABS=[['class','반 분석'],['live','실시간 현황'],['student','학생 리포트'],['trend','누적 추이'],['manage','시험 관리'],['classes','반 관리'],['data','내보내기·정리']];
@@ -501,11 +524,12 @@ document.addEventListener('click',async e=>{
     // '공개 자료 갱신': 이미 결과를 공개한 반의 학생용 반 통계만 다시 계산한다(공개하지 않은 반은 건드리지 않는다).
     case 'release':{const t=D().tests[v];if(!t)break;const tg=(S.cf?[S.cf]:allClasses()).filter(c=>isRel(t,c));if(!tg.length){toast('결과를 공개한 반이 없습니다');break}await api(()=>saveRelStats(v,tg),'공개 자료를 갱신했습니다');break}
     case 'open-ask':S.confirm='open:'+v;render();break;
-    case 'bulk-ask':{const [id,a]=v.split('|');if(a!=='open'){b.disabled=true;if(!(await freshLoad())){render();break}}S.bulk={tid:id,act:a,sel:bulkStart({id,...D().tests[id]},a)};S.confirm=null;render();break}
+    case 'bulk-ask':{const [id,a]=v.split('|');b.disabled=true;if(!(await freshLoad())){render();break}S.bulk={tid:id,act:a,sel:bulkStart({id,...D().tests[id]},a)};S.confirm=null;render();break}
     case 'bulk-cancel':S.bulk=null;render();break;
     case 'bulk-go':await bulkGo();break;
     case 'mt-exp':S.mtExp=S.mtExp===v?null:v;S.confirm=null;render();break;
-    case 'open':{const [id,c]=v.split('|');S.confirm=null;if(!c){toast('반을 먼저 만들어 주세요');break}if(D().tests[id]&&isRel(D().tests[id],c)){toast(c+'에는 이미 결과를 공개했습니다. 다시 열려면 반 분석에서 결과 공개를 먼저 취소하세요');render();break}if(isHiddenCls(c)){toast('숨긴 반에는 응시를 열 수 없습니다. 반 관리에서 다시 보이게 해 주세요');break}// 응시를 연 시험이 '지금 시험'이 되게 반 분석·학생 리포트·종이 답안·내보내기·실시간 현황의 선택을 옮긴다(새로고침하지 않아도).
+    case 'open':{const [id,c]=v.split('|');S.confirm=null;if(!c){toast('반을 먼저 만들어 주세요');break}b.disabled=true;if(!(await freshLoad())){render();break}// 다른 기기에서 이미 공개했을 수 있으니 지금 상태로 판단한다
+      if(D().tests[id]&&isRel(D().tests[id],c)){toast(c+'에는 이미 결과를 공개했습니다. 다시 열려면 반 분석에서 결과 공개를 먼저 취소하세요');render();break}if(isHiddenCls(c)){toast('숨긴 반에는 응시를 열 수 없습니다. 반 관리에서 다시 보이게 해 주세요');break}// 응시를 연 시험이 '지금 시험'이 되게 반 분석·학생 리포트·종이 답안·내보내기·실시간 현황의 선택을 옮긴다(새로고침하지 않아도).
       if(await api(async()=>chk(await sb.from('test_class').upsert({test_id:id,class_id:clsId(c),is_open:true},{onConflict:'test_id,class_id'})),c+' 응시를 열었습니다',()=>isOpen(D().tests[id],c))){S.selTest=id;S.importTest=id;S.importPreview=null;if(S.dx)S.dx.tid=id;if(S.lv){S.lv.tid=id;S.lv.at=0}render()}break}
     case 'close':{const [id,c]=v.split('|');await api(async()=>chk(await sb.from('test_class').update({is_open:false,closed_once:true}).eq('test_id',id).eq('class_id',clsId(c))),c+' 응시를 닫았습니다',()=>!isOpen(D().tests[id],c));break}
     case 'del':b.disabled=true;if(await freshLoad())S.confirm='del:'+v;render();break;// 지금 답안 수를 보고 정하게

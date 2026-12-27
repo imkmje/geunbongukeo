@@ -25,6 +25,11 @@ const f=(n,t=stat)=>({name:`${n}차시_사이트등록_통계.txt`,mimeType:'tex
   // 새 시험 만들기: 정답 저장만 실패한 뒤 다시 저장
   await p.click('[data-act=reg-close]');await p.click('[data-act=new-test]');await p.fill('#edTitle','가상 새 시험');k=1;await p.click('[data-act=edit-save]');await p.getByText(/저장하지 못했습니다/).first().waitFor({timeout:5000});
   await p.click('[data-act=edit-save]');await p.waitForTimeout(900);const m=sql(`select count(*) from tests where title='가상 새 시험'`);ok(m==='1',`새 시험도 두 개가 되지 않음 (${m}개)`);
+  // 다른 기기에서 이미 결과를 공개한 시험에 응시 열기
+  {const id=sql("select id from tests where title like '%4차시%' limit 1");sql(`insert into test_class(test_id,class_id,released) select '${id}',id,true from classes where name='가상1반' on conflict(test_id,class_id) do update set released=true`);
+    await p.evaluate(i=>{S.edit=null;S.tab='manage';render();const b=document.createElement('button');b.dataset.act='open';b.dataset.v=i+'|가상1반';document.querySelector('#app').append(b);b.click()},id);await p.waitForTimeout(1200);
+    ok(/이미 결과를 공개했습니다/.test(await p.locator('.toast').innerText()),'다른 기기에서 공개한 시험은 응시를 열지 않고 알림');
+    sql(`update test_class set released=false where test_id='${id}'`);await p.evaluate(()=>stageSync());ok(await p.evaluate(i=>!isRel(D().tests[i],'가상1반'),id),'다른 기기에서 바꾼 공개 상태를 따라감')}
   // 응시 열기: 서버는 열었는데 응답만 끊긴 경우, 열렸다고 알리고 화면도 열린 상태로
   {const id=sql("select id from tests where title like '%3차시%' limit 1");await p.route(/rest\/v1\/test_class/,async r=>{if(r.request().method()==='GET')return r.continue();await r.fetch();await r.abort()});
     const r=await p.evaluate(async i=>{const f=async()=>chk(await sb.from('test_class').upsert({test_id:i,class_id:clsId('가상1반'),is_open:true},{onConflict:'test_id,class_id'}));const a=await api(f,'응시를 열었습니다',()=>isOpen(D().tests[i],'가상1반'));return [a,isOpen(D().tests[i],'가상1반'),document.querySelector('.toast').textContent]},id);
