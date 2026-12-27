@@ -316,11 +316,11 @@ function viewClass(){
 function stuOptLabel(r){const s=ident(r.name);const k=S.selTest+'|'+s;const has=typeof FR!=='undefined'&&FR.fb[k];const dirty=typeof fbDirty==='function'&&fbDirty(k);return (has?'✓ ':'')+r.name+(S.cf||!r.cls?'':' · '+r.cls)+(dirty?' •':'')}
 function stuOpts(recs,cur){const F=S.stuF||{};const q=(F.q||'').trim();
   const L=recs.filter(r=>r.name===cur||((!F.cls||S.cf||r.cls===F.cls)&&(!q||r.name.includes(q))));
-  return L.map(x=>`<option value="${esc(x.name)}" ${x.name===cur?'selected':''}>${esc(stuOptLabel(x))}</option>`).join('')}
+  return (recs.some(r=>r.name===cur)?'':'<option value="" selected disabled>학생을 고르세요</option>')+L.map(x=>`<option value="${esc(x.name)}" ${x.name===cur?'selected':''}>${esc(stuOptLabel(x))}</option>`).join('')}
 function stuPicker(recs,rec){
   const F=S.stuF=S.stuF||{cls:'',q:''};const cs=[...new Set(recs.map(r=>r.cls).filter(Boolean))];
   return `${!S.cf&&cs.length>1?`<label class="f">반<select id="stuCf"><option value="">모든 반</option>${cs.map(c=>`<option ${c===F.cls?'selected':''}>${esc(c)}</option>`).join('')}</select></label>`:''}
-    ${recs.length>12?`<label class="f">찾기<input type="search" id="stuQ2" value="${esc(F.q)}" placeholder="학번 또는 이름" autocomplete="off" style="width:140px"></label>`:''}
+    ${recs.length>12?`<label class="f">찾기<input type="search" id="stuQ2" value="${esc(F.q)}" placeholder="학번 또는 이름" autocomplete="off" style="width:168px"></label>`:''}
     <label class="f">학생 선택 <span class="muted" style="font-weight:400">(${recs.length}명 · ✓ 한마디 있음)</span><select id="stuSel" data-act="sel-student">${stuOpts(recs,rec.name)}</select></label>`;
 }
 document.addEventListener('input',e=>{if(e.target.id!=='stuQ2')return;S.stuF.q=e.target.value;const sel=$('#stuSel');if(!sel)return;
@@ -332,7 +332,11 @@ function viewStudentReport(){
   const recs=recordsFor(t.id);
   let h=`<div class="stack stu-report">${testChips(t.id)}`;
   if(!recs.length)return h+`<div class="card empty"><h2>이 회차에 답안이 없습니다</h2><p>다른 회차를 고르거나 시험 관리에서 답안을 입력해 주세요.</p></div></div>`;
-  if(!S.selStudent||!recs.find(r=>r.name===S.selStudent))S.selStudent=recs[0].name;
+  if(!S.selStudent||!recs.find(r=>r.name===S.selStudent)){
+    // 보던 학생이 이 시험만 안 봤으면 말없이 다른 학생으로 바꾸지 않는다(한마디를 엉뚱한 학생에게 적지 않게). 다른 반을 골랐을 때는 그 반 첫 학생으로.
+    const mine=Object.values(allRecords()[S.selStudent]||{});
+    if(mine.some(r=>!S.cf||r.cls===S.cf))return h+`<div class="card"><div class="stu-pick">${stuPicker(recs,{name:S.selStudent})}</div></div><div class="card empty" role="status"><h2>${esc(S.selStudent)}: 이 시험에 낸 답안이 없습니다</h2><p>위에서 다른 시험을 고르면 이 학생을 이어서 볼 수 있습니다. 종이로 냈다면 시험 관리에서 답안을 입력해 주세요.</p></div></div>`;
+    S.selStudent=recs[0].name}
   const key=keyOf(t.id),nat=natOf(t.id);
   const an=analyze(t,key,recs);const cls=classFromAn(an,nat);
   const rec=recs.find(r=>r.name===S.selStudent);const r=report(t,key,rec,cls);

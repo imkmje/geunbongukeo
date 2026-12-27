@@ -47,5 +47,10 @@ const sql=q=>execFileSync('psql',['-h','127.0.0.1','-p','54329','-U','postgres',
   sql(`update students set must_change_pw=false where sid='10102'`);sql(`insert into retries(test_id,student_id,answers) select '${T}',id,'---------4' from students where sid='10102'`);
   const c2=await br.newContext({viewport:{width:390,height:844}});await c2.route(/fonts\.g/,r=>r.abort());const s=await c2.newPage();s.on('pageerror',e=>errs.push(String(e)));await s.goto('http://127.0.0.1:8099/');await s.locator('input').nth(0).fill('10102');await s.locator('input').nth(1).fill('10102');await s.locator('button[type=submit]').first().click();await s.click('[data-act=result]');
   const seen=await s.getByText('다시 푼 답을 냈습니다').waitFor({timeout:3000}).then(()=>s.locator('#app').innerText(),()=>'');ok(/새로 틀린 문항이 된 것: 1번/.test(seen)&&!/→ 비움/.test(seen),'정답을 고친 뒤 학생 화면: 새로 틀린 문항을 따로 알림');
+  // 아: 학생 리포트에서 보던 학생이 안 본 시험으로 바꿔도 다른 학생으로 넘어가지 않는다. 다른 반으로 바꾸면 그 반 학생으로.
+  const T2=sql(`select id from tests where title like '%국어 2차시%'`);sql(`insert into submissions(test_id,student_id,answers) select '${T2}',id,'1111111111' from students where sid in ('10134','10201')`);sql(`insert into submissions(test_id,student_id,answers) select '${T}',id,'1111111111' from students where sid='10201'`);
+  const rep=(t,cf)=>p.evaluate(([t,cf])=>{S.tab='student';S.cf=cf;S.selTest=t;render();return [S.selStudent,document.querySelector('#app').innerText.includes('이 시험에 낸 답안이 없습니다'),!!document.querySelector('#fbText')].join()},[t,cf]);
+  await p.evaluate(async()=>{await freshLoad();S.selStudent=Object.keys(allRecords()).find(n=>n.startsWith('10134'))});
+  const me=await rep(T2,'가상1반'),ab=await rep(T,'가상1반'),oth=await rep(T,'가상2반');ok(/^10134.*,false,true$/.test(me)&&/^10134.*,true,false$/.test(ab),'학생 리포트: 안 본 시험에서도 보던 학생 그대로');ok(/^10201.*,false,true$/.test(oth),'학생 리포트: 다른 반을 고르면 그 반 학생');
   ok(!errs.length,'화면 오류 없음 '+errs.slice(0,3).join(' | '));console.log(`\n${pass} ok, ${fail} fail`);await br.close();process.exit(fail?1:0);
 })().catch(e=>{console.error(e);process.exit(2)});
