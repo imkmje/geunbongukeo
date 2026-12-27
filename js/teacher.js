@@ -224,7 +224,10 @@ const VG=viewGuard();
 const SUB={k:'',tab:'',y:0};
 function render(){
   const y=scrollY,af=document.activeElement,fa=af&&af.tagName==='BUTTON'&&$('#app').contains(af)&&af.dataset.act?[af.dataset.act,af.dataset.v||'']:null;
+  const ty=af&&(af.tagName==='TEXTAREA'||(af.tagName==='INPUT'&&/^(text|search|)$/.test(af.type)))&&$('#app').contains(af)&&(af.id||af.dataset.fbk),fi=ty?{id:af.id,k:af.dataset.fbk,tag:af.tagName,s:af.selectionStart,e:af.selectionEnd}:null;
   renderView();enterView($('#app'),VG.next(teacherViewKey(S)));
+  // 글을 적던 칸이면 같은 칸의 같은 자리로 초점을 되돌린다(저장이 끝나 다시 그려도 이어서 적을 수 있게)
+  if(fi&&!$('#app').contains(document.activeElement)){const n=fi.k?[...document.querySelectorAll('.fb-text')].find(x=>x.dataset.fbk===fi.k):document.getElementById(fi.id);if(n&&n.tagName===fi.tag&&!n.disabled){n.focus({preventScroll:true});try{if(fi.s!=null)n.setSelectionRange(fi.s,fi.e)}catch(_){}}}
   if(fa&&!$('#app').contains(document.activeElement)){const b=[...$('#app').querySelectorAll('button[data-act]')].find(x=>x.dataset.act===fa[0]&&(x.dataset.v||'')===fa[1]);if(b)b.focus({preventScroll:true})}
   // 해설 화면: PageDown·화살표(무선 프리젠터의 넘김 단추)로 내려가게 초점을 둔다
   const pj=document.querySelector('.proj');if(pj&&(!document.activeElement||document.activeElement===document.body))pj.focus({preventScroll:true});
@@ -578,7 +581,7 @@ document.addEventListener('click',async e=>{
     case 'del':b.disabled=true;if(await freshLoad())S.confirm='del:'+v;render();break;// 지금 답안 수를 보고 정하게
     case 'del-yes':S.confirm=null;await api(async()=>chk(await sb.from('tests').delete().eq('id',v)),'시험과 그 답안을 지웠습니다',()=>!D().tests[v]);break;
     case 'cancel-confirm':S.confirm=null;render();break;
-    case 'rm':{b.disabled=true;if(!(await freshLoad())){render();break}const tid=S.importTest;const r=recordsFor(tid,'',true).find(x=>x.path===v);if(!r){render();toast('이미 지운 답안입니다');break}// 지금 공개·응시 상태로 안내한다
+    case 'rm':{const tid=S.importTest;b.disabled=true;if(!(await freshLoad())){render();break}const r=recordsFor(tid,'',true).find(x=>x.path===v);if(!r){render();toast('이미 지운 답안입니다');break}// 지금 공개·응시 상태로 안내한다
       if(!await ask({title:`${sessionLabel(D().tests[tid].title,20)} 답안 지우기`,msg:`${r.name} 학생의 답안을 지웁니다. ${rmWarn(tid,r.cls)}`,ok:'답안 지우기',danger:true})){render();break}
       await api(async()=>chk(await sb.from('submissions').delete().eq('test_id',tid).eq('student_id',v.split('/')[1])),'답안을 지웠습니다');break}
     case 'new-test':startEdit(null);render();break;
@@ -663,12 +666,16 @@ async function saveEdit(){
   const ex=E.ex.some(Boolean)?items.map((_,i)=>E.ex[i]||null):null;
   const tags=E.tags.some(Boolean)?items.map((_,i)=>E.tags[i]||null):null;
   if(E.id&&recordsFor(E.id,'',true).length&&D().tests[E.id]?.items?.length!==items.length&&!await ask({title:'답안이 있는 시험의 문항 수',msg:`이미 ${recordsFor(E.id,'',true).length}명이 답을 낸 시험입니다. 문항을 ${D().tests[E.id].items.length}개에서 ${items.length}개로 바꾸면, 낸 답은 1번부터 차례대로 맞춥니다. 중간 문항을 빼면 그 뒤 답이 한 칸씩 밀려 채점됩니다. 저장할까요?`,ok:'문항 수 바꿔 저장',danger:true}))return;
-  const was=scoreSig(E.id);
+  const was=scoreSig(E.id),sent=editSig(E);
   const ok=await api(async()=>{
     chk(await sb.from('tests').upsert({id,title:E.title.trim(),test_date:E.date||null,items,updated_at:nowIso()}));
     chk(await sb.from('test_keys').upsert({test_id:id,answers:E.key.join(''),nat,ex,tags,updated_at:nowIso()}));
   },'저장했습니다');
-  if(ok){S.edit=null;S.selTest=id;S.importTest=id;render();await relIfRescored(id,was)}
+  if(ok){
+    // 저장을 기다리는 사이 더 고쳤으면 편집을 닫지 않는다. 다른 시험 편집을 열었으면 그 편집을 건드리지 않는다.
+    if(S.edit===E&&editSig(E)!==sent){E.id=id;E.sig0=sent;if(D().tests[id])E.base=editSig(editFrom(id));toast('저장했습니다. 그 뒤에 고친 내용은 아직 저장되지 않았으니 저장을 한 번 더 눌러 주세요')}
+    else if(S.edit===E){S.edit=null;S.selTest=id;S.importTest=id}
+    render();await relIfRescored(id,was)}
 }
 /* 채점에 쓰이는 것(정답·배점)만 모은 글. 결과를 공개한 뒤 정답을 고치면 학생 점수는 바로 바뀌지만 반 평균·문항 정답률은
    공개할 때 저장한 값이라, 고친 정답으로 다시 계산해 둔다(relIfRescored). */
@@ -706,7 +713,7 @@ function impHad(o){
   return old.a===o.a?' <span class="muted">이미 낸 답과 같음</span>':' <span class="imp-warn">이미 낸 답이 이 답으로 바뀝니다.</span>';
 }
 async function saveImport(){
-  const pv=S.importPreview;if(!pv)return;
+  const pv=S.importPreview,src=S.importText;if(!pv)return;
   if(S.demo){toast('예시 데이터에서는 저장되지 않습니다');return}
   if(!(await freshLoad()))return;// 그사이 공개된 반인지 지금 상태로 묻는다
   const skipped=pv.bad.map(r=>({sid:r.sid,line:r.line})),rows=[];
@@ -717,7 +724,8 @@ async function saveImport(){
   const ok=await api(async()=>chk(await sb.from('submissions').upsert(rows,{onConflict:'test_id,student_id'})));
   if(!ok)return;
   let extra='';if(rel.length)extra=(await api(async()=>{for(const [tid,cs] of rel)await saveRelStats(tid,cs)}))?'공개 자료도 갱신했습니다':'공개 자료는 갱신하지 못했습니다';
-  S.importText='';S.importPreview=null;S.impResult=importResultMsg(rows.length,skipped,extra);render();toast(S.impResult);
+  if(S.importText===src)S.importText='';if(S.importPreview===pv)S.importPreview=null;// 기다리는 사이 새로 적은 줄은 남긴다
+  S.impResult=importResultMsg(rows.length,skipped,extra);render();toast(S.impResult);
 }
 /* 공개한 뒤에 낸 답이 고쳐졌는데 인원은 그대로인 반이 있는가(인원이 달라진 반은 js/feedback.js frStaleStats가 따로 알린다: 같은 안내가 두 번 뜨지 않게) */
 function relEdited(t,recs){

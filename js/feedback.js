@@ -265,8 +265,11 @@ function fbPaint(k){
 }
 function fbFocus(k){setTimeout(()=>{const el=[...document.querySelectorAll('.fb-text')].find(x=>x.dataset.fbk===k);if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length);el.scrollIntoView({block:'center',behavior:'smooth'})}},30)}
 async function fbNext(k){
-  if(!(await fbSave(k))){render();return}
-  const [tid,sid]=k.split('|');const recs=recordsFor(tid);const names=recs.map(r=>r.name);const cur=recs.find(r=>frSid(r)===sid);
+  const [tid,sid]=k.split('|');const ok=await fbSave(k);
+  // 저장을 기다리는 사이 다른 학생·시험으로 옮겼으면 끌고 가지 않는다(적던 글이 다른 학생 칸에 들어가지 않게)
+  const here=S.selTest===tid&&(S.tab==='student'?ident(S.selStudent||'')===sid:S.tab==='class'&&FR.open===sid);
+  if(!ok||!here){render();return}
+  const recs=recordsFor(tid);const names=recs.map(r=>r.name);const cur=recs.find(r=>frSid(r)===sid);
   const nx=cur?nextAfter(names,cur.name):null;
   if(!nx){render();fbFocus(k);toast('마지막 학생입니다');return}
   const nsid=ident(nx);
@@ -315,7 +318,7 @@ document.addEventListener('click',async e=>{
     case 'fb-next':await fbNext(v);break;
     case 'fr-open':frSwitch('open',FR.open===v?null:v);break;
     case 'fr-pick':if(v!==S.selStudent)frSwitch('stu',v);break;
-    case 'fr-pend-save':{const P=FR.pend;if(!P)break;let ok=true;for(const k of frDirtyKeys(P.tid,P.from))ok=(await fbSave(k))&&ok;if(ok)frGo(P.kind,P.to);else render();break}
+    case 'fr-pend-save':{const P=FR.pend;if(!P)break;let ok=true;for(const k of frDirtyKeys(P.tid,P.from))ok=(await fbSave(k))&&ok;if(ok&&FR.pend===P)frGo(P.kind,P.to);else render();break}
     case 'fr-pend-skip':{const P=FR.pend;if(!P)break;for(const k of frDirtyKeys(P.tid,P.from)){delete FR.draft[k];delete FR.fail[k]}frGo(P.kind,P.to);break}
     case 'fr-pend-cancel':FR.pend=null;render();break;
     case 'fr-st-exp':FR.stExp=FR.stExp===v?null:v;render();break;
