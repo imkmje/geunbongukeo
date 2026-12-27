@@ -1,0 +1,42 @@
+"use strict";
+/* 모의 실행(붙여넣기 실수와 공개 뒤 바뀐 답안): 다른 차시 파일·다른 반 명단을 붙였을 때 먼저 묻는지, 답안 지우기 확인, 반 평균이 옛값일 때의 안내가 하나만 뜨는지. 먼저 start.sh로 새로 띄운다. */
+const {chromium}=require('playwright');const {execFileSync}=require('child_process');
+let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  '+m)}else{fail++;console.log('FAIL  '+m)}};
+const sql=q=>execFileSync('psql',['-h','127.0.0.1','-p','54329','-U','postgres','-Atc',q]).toString().trim();
+(async()=>{
+  const br=await chromium.launch();const errs=[];const c=await br.newContext({viewport:{width:1280,height:900}});await c.route(/fonts\.g/,r=>r.abort());const p=await c.newPage();p.on('pageerror',e=>errs.push(String(e)));
+  await p.goto('http://127.0.0.1:8099/teacher.html');await p.fill('#lgEmail','t');await p.fill('#lgPw','x');await p.click('#loginForm button');await p.waitForSelector('.tabs-main');
+  const T=sql(`select id from tests where title like '%국어 1차시%'`),C=n=>sql(`select id from classes where name='${n}'`);
+  const dlg=()=>p.waitForSelector('#gbDlg[open]',{timeout:3000}).then(()=>p.locator('#gbDlg').innerText(),()=>''),no=async()=>{await p.click('#gbDlg [value=no]');await p.waitForTimeout(200)},yes=async()=>{await p.click('#gbDlgOk');await p.waitForTimeout(700)};
+  const toast=()=>p.evaluate(()=>document.querySelector('.toast')?.textContent||''),key=()=>p.evaluate(()=>S.edit.key.join(''));
+  // 가: 시험 편집에 다른 차시 파일
+  await p.evaluate(id=>{S.tab='manage';startEdit(id);render()},T);await p.waitForSelector('#natText');
+  const f=(n,k,rows)=>`# 근본국어 ${n}차시 · 출처: 가상\n# 정답: ${k}\n${rows}`;
+  await p.fill('#natText',f(3,'1234512345','1 58 58 20 8 8 6\n2 60 20 60 8 6 6'));await p.click('[data-act=nat-apply]');
+  ok(/다른 차시 파일/.test(await dlg()),'통계: 다른 차시 파일이면 물음');await no();ok(await key()==='3152413524','통계: 취소하면 정답 그대로');
+  await p.click('[data-act=nat-apply]');await dlg();await yes();ok(await key()==='1234512345'&&/이미 있던 정답이 바뀐 문항/.test(await toast()),'통계: 바뀐 정답을 알림');
+  await p.fill('#natText',f(1,'3152413524','3 40 20 20 10 10 40'));await p.click('[data-act=nat-apply]');await p.waitForTimeout(300);
+  ok(!await p.locator('#gbDlg[open]').count()&&await p.evaluate(()=>S.edit.nat.map((x,i)=>x?i+1:0).filter(Boolean).join())==='3','통계: 맞는 파일은 묻지 않고, 앞 파일의 값이 남지 않음');
+  await p.evaluate(()=>{S.edit=null;render()});
+  // 나: 다른 반 명단
+  const n1=()=>sql(`select count(*) from students where class_id='${C('가상1반')}'`);
+  await p.evaluate(()=>{S.tab='classes';const M=MG();M.cls='가상2반';M.panel='paste';M.text=mgStudents().filter(s=>s.cls==='가상1반').map(s=>s.sid+' '+s.name).join('\n');render()});
+  await p.click('[data-act=mg-plan]');await p.waitForSelector('#mgPlan');await p.click('[data-act=mg-save]');ok(/'가상1반' 학생 34명/.test(await dlg()),'명단: 다른 반 학생이 여럿 옮겨지면 물음');await no();ok(n1()==='34','명단: 취소하면 그대로');
+  // 다: 공개 뒤 바뀐 답안
+  sql(`insert into submissions(test_id,student_id,answers) select '${T}',id,'1152413521' from students where class_id='${C('가상1반')}' and sid<'10130'`);sql(`insert into test_class(test_id,class_id,is_open,closed_once) values('${T}','${C('가상1반')}',false,true)`);
+  await p.evaluate(async()=>{await freshLoad();render()});
+  const act=(a,v)=>p.evaluate(([a,v])=>{const x=document.createElement('button');x.dataset.act=a;x.dataset.v=v;document.querySelector('#app').appendChild(x);x.click()},[a,v]);
+  await act('fr-release',T+'|가상1반');await dlg();await yes();
+  const notes=async()=>{await p.evaluate(id=>{S.tab='class';S.cf='가상1반';S.selTest=id;render()},T);const t=await p.locator('#app').innerText();return [/학생 화면의 반 평균이 지금 답안과 다릅니다/,/공개한 뒤에 바뀐 답안이 있습니다/].map(x=>x.test(t)?1:0).join('')};
+  ok(await notes()==='00','공개 직후: 안내 없음');
+  const imp=async line=>{await p.evaluate(id=>{S.tab='manage';S.cf='';S.importTest=id;S.importPreview=null;render()},T);await p.fill('#impText',line);await p.click('[data-act=imp-parse]');await p.waitForSelector('[data-act=imp-save]');const b=await p.locator('[data-act=imp-save]').innerText();await p.click('[data-act=imp-save]');await dlg();await p.click('#gbDlgAlt');await p.waitForTimeout(700);return b};
+  ok(await imp('10101 3152413524')==='1차시에 1명 저장','종이 답안: 버튼에 차시 이름');ok(await notes()==='01','답만 고침: 바뀐 답안 안내 하나');
+  await imp('10133 3152413524');ok(await notes()==='10','인원이 다름: 인원 안내 하나');await p.click('[data-act=fr-restat]');await p.waitForTimeout(700);ok(await notes()==='00','다시 계산하면 안내가 사라짐');
+  // 라: 답안 지우기
+  const cnt=()=>sql(`select count(*) from submissions where test_id='${T}'`);await p.evaluate(id=>{S.tab='manage';S.cf='';S.importTest=id;render()},T);
+  const rm=()=>p.locator('#subBox tr',{hasText:'10105'}).locator('[data-act=rm]').click();await rm();const m=await dlg();ok(/10105/.test(m)&&/되돌릴 수 없습니다/.test(m)&&/다시 낼 수 없습니다/.test(m),'답안 지우기: 누구 답안인지와 결과를 알림');await no();ok(cnt()==='30','답안 지우기: 취소하면 그대로');
+  await rm();await dlg();await yes();ok(cnt()==='29'&&sql(`select count(*) from submissions s join students u on u.id=s.student_id where sid='10105'`)==='0','답안 지우기: 그 학생 것만 지움');ok(await notes()==='10','답안을 지운 뒤: 인원 안내 하나');
+  // 마: 공개를 취소하고 응시를 다시 열 때
+  await act('fr-unrelease',T+'|가상1반');ok(/답을 고쳐 낼 수 있습니다/.test(await dlg()),'공개 취소: 다시 열면 답을 고칠 수 있음을 알림');await no();
+  ok(!errs.length,'화면 오류 없음 '+errs.slice(0,3).join(' | '));console.log(`\n${pass} ok, ${fail} fail`);await br.close();process.exit(fail?1:0);
+})().catch(e=>{console.error(e);process.exit(2)});
