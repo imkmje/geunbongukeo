@@ -229,7 +229,13 @@ function renderTabs(){
 const VG=viewGuard();
 /* 화면을 바꿔 그린다. 편집·일괄 등록·해설 화면에 들어가면 맨 위부터 보이고, 나오면 보던 자리로 돌아온다. 누른 단추의 키보드 초점도 잇는다. */
 const SUB={k:'',tab:'',y:0};
+/* 한글을 조합하는 중(글자에 밑줄이 있을 때)에 칸을 새로 그리면 글자가 겹쳐 적힌다: 조합이 끝난 뒤로 미룬다. 로그아웃된 때는 미루지 않는다. */
+let composing=null,renderLater=false;
+document.addEventListener('compositionstart',e=>{composing=e.target});
+document.addEventListener('compositionend',()=>{composing=null;if(renderLater)setTimeout(()=>{if(renderLater)render()},0)});
 function render(){
+  if(composing&&S.session&&composing.isConnected&&document.activeElement===composing&&$('#app').contains(composing)){renderLater=true;return}
+  renderLater=false;
   const y=scrollY,af=document.activeElement,fa=af&&af.tagName==='BUTTON'&&$('#app').contains(af)&&af.dataset.act?[af.dataset.act,af.dataset.v||'']:null;
   const ty=af&&(af.tagName==='TEXTAREA'||(af.tagName==='INPUT'&&/^(text|search|)$/.test(af.type)))&&$('#app').contains(af)&&(af.id||af.dataset.fbk),fi=ty?{id:af.id,k:af.dataset.fbk,tag:af.tagName,s:af.selectionStart,e:af.selectionEnd}:null;
   recMemo={};try{renderView()}finally{recMemo=null}enterView($('#app'),VG.next(teacherViewKey(S)));

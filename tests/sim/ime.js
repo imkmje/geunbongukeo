@@ -1,0 +1,26 @@
+#!/usr/bin/env node
+/* 모의 실행(한글 치기): 찾기·한마디·종이 답안·시험 이름 칸에 한글을 조합하는 중에 화면이 다시 그려져도 글자가 겹치거나 빠지지 않는지. 먼저 start.sh로 새로 띄운다. */
+const {chromium}=require('playwright');const {execFileSync}=require('child_process');
+const q=s=>execFileSync('psql',['-h','127.0.0.1','-p','54329','-U','postgres','-At','-c',s]).toString().trim();
+let n=0,bad=0;const ok=(c,m)=>{c?n++:bad++;console.log((c?'  ok  ':'FAIL  ')+m)};
+(async()=>{const b=await chromium.launch(),errs=[];const Ts=q("select id from tests order by title").split('\n');
+q(`insert into submissions(test_id,student_id,answers) select '${Ts[0]}',id,'3152111111' from students;insert into test_class(test_id,class_id,is_open,closed_once,released) select '${Ts[0]}',id,false,true,true from classes`);
+const x=await b.newContext({viewport:{width:1280,height:900}});await x.route(/fonts\./,r=>r.abort());const p=await x.newPage();p.setDefaultTimeout(5000);p.on('pageerror',e=>errs.push(String(e)));const c=await x.newCDPSession(p);
+await p.goto('http://127.0.0.1:8099/teacher.html');await p.fill('#lgEmail','t');await p.fill('#lgPw','x');await p.click('#loginForm button');await p.waitForSelector('.tabs-main');
+const comp=t=>c.send('Input.imeSetComposition',{text:t,selectionStart:t.length,selectionEnd:t.length}),fix=t=>c.send('Input.insertText',{text:t}),draw=()=>p.evaluate(()=>render());
+// '모의'를 두벌식으로 치는 순서. mid: 첫 글자를 조합하는 중에 일어나는 일
+const type=async(sel,mid)=>{const l=p.locator(sel).first();await l.fill('');await l.focus();for(const s of ['ㅁ','모'])await comp(s);if(mid)await mid();await comp('몽');await fix('모');for(const s of ['ㅇ','으','의'])await comp(s);await fix('의');await p.waitForTimeout(150);return await p.locator(sel).first().inputValue()==='모의'&&await p.evaluate(s=>document.activeElement.matches(s),sel)};
+const go=code=>p.evaluate(([code,A,B])=>{S.edit=null;S.cf='';eval(code);render()},[code,Ts[0],Ts[1]]);
+await go("S.tab='class';S.selTest=A");
+ok(await type('#frTq'),'반 분석 학번·이름 찾기: 한글이 그대로 적힘');
+await p.locator('#frTq').fill('1010');await p.waitForTimeout(150);const card=()=>p.evaluate(()=>document.querySelector('#frTq').closest('.card').innerHTML.replace(/ value="[^"]*"/g,'')),a=await card(),rows=await p.locator('.fb-tbl tbody tr').count();await draw();
+ok(rows===9&&a===await card(),'찾는 동안 바꾼 표가 새로 그린 표와 같음');
+await p.locator('#frTq').fill('');await p.waitForTimeout(150);ok(await p.locator('[data-act=fr-tmore]').count()===1,"찾기를 지우면 '더 보기'까지 돌아옴");
+await go("S.tab='student'");ok(await type('.fb-text',draw),'한마디를 치는 중에 저장이 끝나도 글자가 겹치지 않음');
+await go("S.tab='manage';S.importTest=A");ok(await type('#impText',draw),'종이 답안을 치는 중에 다시 그려도 그대로');
+await go("S.tab='classes';MG().cls='가상1반'");ok(await type('#stuQ',draw),'반 관리 찾기도 그대로');
+await go("S.tab='manage';startEdit(B)");ok(await type('#edTitle',draw),'시험 이름도 그대로');
+await go("S.tab='manage';S.importTest=A;S.importText=''");await p.locator('#impText').focus();await comp('모');await p.evaluate(()=>{document.querySelector('#subBox').textContent='옛것';render()});
+const held=await p.locator('#subBox').textContent()==='옛것';await fix('모');await p.waitForTimeout(150);ok(held&&await p.locator('#subBox table').count()===1,'미룬 그리기는 글자가 끝나면 바로 함');
+ok(!errs.length,'화면 오류 없음 '+errs.join(' / '));
+await b.close();console.log(`\n${n} ok, ${bad} fail`);process.exit(bad?1:0)})().catch(e=>{console.error(e);process.exit(1)});

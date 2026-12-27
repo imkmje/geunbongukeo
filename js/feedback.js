@@ -343,7 +343,13 @@ document.addEventListener('click',async e=>{
       await api(async()=>chk(await sb.from('retries').delete().eq('test_id',tid).eq('student_id',st.id)),'다시 풀기 기록을 지웠습니다');break}
   }
 });
-document.addEventListener('input',e=>{const el=e.target;if(el.id==='frTq'){FR.tf.q=el.value;FR.tf.n=FR_PAGE;const p=el.selectionStart;render();const n=document.getElementById('frTq');if(n){n.focus();n.setSelectionRange(p,p)}}});
+document.addEventListener('input',e=>{const el=e.target;if(el.id==='frTq'){FR.tf.q=el.value;FR.tf.n=FR_PAGE;frTblPaint()}});
+/* 찾기 칸은 그대로 두고 그 아래 표만 바꾼다(한글을 조합하는 중에 칸을 바꾸면 글자가 깨진다. 시험 관리의 subPaint와 같은 까닭) */
+function frTblPaint(){
+  const row=$('.fr-tf');if(!row)return;const tmp=document.createElement('div');tmp.innerHTML=viewClass();const nw=tmp.querySelector('.fr-tf');if(!nw)return;
+  row.querySelector('.sub').textContent=nw.querySelector('.sub').textContent;
+  while(row.nextSibling)row.nextSibling.remove();while(nw.nextSibling)row.parentNode.append(nw.nextSibling);
+}
 document.addEventListener('change',e=>{const el=e.target;if(el.id==='frTcls'){FR.tf.cls=el.value;FR.tf.n=FR_PAGE;render()}});
 document.addEventListener('input',e=>{const el=e.target;if(!el.classList?.contains('fb-text'))return;const k=el.dataset.fbk;FR.draft[k]=el.value;delete FR.fail[k];delete FR.done[k];fbPaint(k)});
 document.addEventListener('keydown',e=>{const el=e.target;if(!el.classList?.contains('fb-text')||e.key!=='Enter'||!(e.ctrlKey||e.metaKey))return;e.preventDefault();
