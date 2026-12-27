@@ -25,6 +25,7 @@ const near=(a,b)=>Math.abs(a-b)<1e-9;const OUT=process.env.SHOTS;
   const heat=await p.evaluate(()=>{const h=[...document.querySelectorAll('.heat th')].slice(1).map(x=>x.textContent);const o={};for(const tr of document.querySelectorAll('.heat tbody tr')){const td=[...tr.cells];h.forEach((t,i)=>o[td[0].textContent.slice(0,5)+t]=td[i+1].textContent)}return o});
   const exp=J(`select sid,typ,round(((avg(hit::int)-(select avg(hit::int) from chk y where y.cls='가상1반' and y.typ=x.typ))*100)::numeric,6)::float8 d from chk x where cls='가상1반' group by 1,2`);
   bad=exp.filter(r=>Math.abs(+heat[r.sid+r.typ]-r.d)>.5000001);ok(exp.length>30&&!bad.length,`누적 추이 학생×유형 ${exp.length}칸 `+JSON.stringify(bad.slice(0,2)));
+  ok(await p.evaluate(()=>{const c=[...document.querySelectorAll('.heat tbody td[style]')],lo=c.filter(x=>+x.textContent<=-10);return lo.length>0&&c.every(x=>x.classList.contains('ht-lo')===(+x.textContent<=-10))}),'누적 추이: 흑백 인쇄용 낮은 칸 표시가 보이는 숫자와 맞음');
   // 파일: 누적 점수표
   await p.click('[data-act=tab][data-v=data]');await p.selectOption('#dxCCls','가상1반');const [dl]=await Promise.all([p.waitForEvent('download'),p.click('[data-act=dx-cum]')]);const csv=fs.readFileSync(await dl.path(),'utf8').replace(/^\uFEFF/,'').trim().split(/\r\n/).map(l=>l.split(','));
   if(process.env.SHOW)console.log(csv.slice(0,3),csv.at(-1));

@@ -245,6 +245,7 @@ body:has(.proj){overflow:hidden}
  /* 종이에서는 옆으로 밀어 볼 수 없으므로 넓은 표도 종이 너비에 다 들어가게 줄인다 */
  .tbl-wrap{overflow:visible!important}.tbl-wrap table{width:100%;min-width:0!important}.tbl-wrap th{white-space:normal!important;word-break:keep-all;font-size:11px;padding-left:5px;padding-right:5px}.tbl-wrap td{padding-left:5px;padding-right:5px}
  .heat th,.heat td,.heat td.nm{min-width:0!important}.heat th:not(:first-child){font-size:10px;padding-left:2px;padding-right:2px}.heat td:not(.nm){font-size:11px;padding:4px 2px}
+ .heat td.ht-lo,.ht-u{font-weight:700;text-decoration:underline;text-underline-offset:2px}/* 흑백 인쇄에서도 낮은 칸이 보이게 */
  .grid2.pr-one{display:block}.grid2.pr-one>.card+.card{margin-top:12px}/* 그래프는 종이 너비로 크게 */
 }
 /* 지문 세트별 결과: 휴대폰에서 판단 칸까지 한 화면에 */

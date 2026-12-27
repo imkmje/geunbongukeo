@@ -397,7 +397,7 @@ function viewTrend(){
   const {tot,stu}=typeGap(ans.map(({t,an})=>({types:t.items.map(x=>x.type),rate:an.items.map(x=>x.rate),graded:an.graded})));
   const types=Object.entries(tot).sort((a,b)=>b[1]-a[1]).slice(0,10).map(x=>x[0]);
   const names=Object.keys(stu).sort((a,b)=>a.localeCompare(b,'ko'));
-  const cell=(nm,ty)=>{const s=stu[nm].by[ty];if(!s||!s.n)return '<td class="muted">·</td>';const d=(s.c-s.e)/s.n;const few=s.n<TYPE_MIN;const m=Math.min(55,Math.round(Math.abs(d)*110));return `<td${few?' class="muted"':` style="background:color-mix(in oklab, ${d>=0?'var(--div-pos)':'var(--div-neg)'} ${m}%, var(--div-mid))"`} data-tip="${esc(nm+' · '+ty+'\n본인 '+pct(s.c/s.n)+' ('+s.c+'/'+s.n+') · 같은 문항의 '+grp()+' 정답률 '+pct(s.e/s.n)+(few?'\n문항이 적어 색을 칠하지 않았습니다':''))}">${pp(d)}</td>`};
+  const cell=(nm,ty)=>{const s=stu[nm].by[ty];if(!s||!s.n)return '<td class="muted">·</td>';const d=(s.c-s.e)/s.n;const few=s.n<TYPE_MIN;const m=Math.min(55,Math.round(Math.abs(d)*110));return `<td${few?' class="muted"':`${rnd(d*100)<=-10?' class="ht-lo"':''} style="background:color-mix(in oklab, ${d>=0?'var(--div-pos)':'var(--div-neg)'} ${m}%, var(--div-mid))"`} data-tip="${esc(nm+' · '+ty+'\n본인 '+pct(s.c/s.n)+' ('+s.c+'/'+s.n+') · 같은 문항의 '+grp()+' 정답률 '+pct(s.e/s.n)+(few?'\n문항이 적어 색을 칠하지 않았습니다':''))}">${pp(d)}</td>`};
   const satOf=nm=>stu[nm].sat<ans.length?` <span class="muted" style="font-weight:400">${stu[nm].sat}/${ans.length}회 응시</span>`:'';
   const hd=ans.map(({t,an})=>{const nt=natOf(t.id);if(!nt)return {hc:null,hn:null};const its=an.items.filter(x=>x.n&&nt[x.i]?.r!=null);if(its.length<2)return {hc:null,hn:null};return {hc:its.reduce((a,x)=>a+x.rate,0)/its.length,hn:its.reduce((a,x)=>a+nt[x.i].r,0)/its.length}});
   const hardCard=hd.some(x=>x.hc!=null)?`<div class="card"><h3>어려운 문항 정답률: ${grpWa()} 전국 (전국 오답률 상위 15문항 기준)</h3>${natTrendChart(ans.map(x=>x.t.title),[{name:grp(),color:'var(--s1)',values:hd.map(x=>x.hc)},{name:'전국',color:'var(--muted)',values:hd.map(x=>x.hn)}])}<p class="sub">${grp()} 선이 전국 선에 가까워지거나 넘어서면 어려운 문항을 다루는 힘이 늘고 있다는 뜻입니다.</p></div>`:'';
@@ -407,6 +407,7 @@ function viewTrend(){
    <div class="card"><h3>영역별 정답률 추이</h3>${lineChart(ans.map(x=>x.t.title),areas.map(a=>({name:a,color:AREA_COLOR[a],values:ans.map(x=>x.an.area[a]??null)})))}</div></div>${hardCard}
    <div class="card"><h3>학생 × 유형: ${grp()} 평균과의 차이 (%p, 전 회차 합산)</h3><p class="sub" style="margin-bottom:10px">파란 칸은 ${grp()} 평균보다 잘한 유형, 붉은 칸은 약한 유형입니다. 그 학생이 본 문항끼리만 견줍니다. 칸을 누르거나 마우스를 올리면 문항 수가 나오고, ${TYPE_MIN}문항보다 적으면 우연일 수 있어 색을 칠하지 않습니다.${typeMore?` 문항이 많은 유형 10개만 보입니다(${typeMore}개 유형은 빠짐).`:''}</p>
    <div class="legend" style="margin-bottom:8px"><span><i style="background:color-mix(in oklab,var(--div-neg) 55%,var(--div-mid))"></i>${grp()} 평균보다 낮음</span><span><i style="background:var(--div-mid)"></i>비슷함</span><span><i style="background:color-mix(in oklab,var(--div-pos) 55%,var(--div-mid))"></i>${grp()} 평균보다 높음</span></div>
+   <p class="sub print-only">흑백으로 뽑으면 두 색이 비슷한 회색으로 보입니다. <b class="ht-u">굵고 밑줄 친 숫자</b>가 ${grp()} 평균보다 10%p 이상 낮은 칸입니다.</p>
    <div class="tbl-wrap"><table class="heat"><thead><tr><th>학생</th>${types.map(t=>`<th>${esc(t)}</th>`).join('')}</tr></thead><tbody>${names.map(nm=>`<tr><td class="nm">${esc(nm)}${satOf(nm)}</td>${types.map(ty=>cell(nm,ty)).join('')}</tr>`).join('')}</tbody></table></div></div></div>`;
 }
 
