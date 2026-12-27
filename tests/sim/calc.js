@@ -50,6 +50,7 @@ const near=(a,b)=>Math.abs(a-b)<1e-9;const OUT=process.env.SHOTS;
   {const vp=p.viewportSize();await p.setViewportSize({width:360,height:800});await p.click('[data-act=tab][data-v=class]');await p.waitForTimeout(400);
     const q=await p.evaluate(()=>{const b=document.querySelector('[data-act=fr-open]');if(!b)return null;const w=b.closest('.tbl-wrap');w.scrollLeft=0;return {right:b.getBoundingClientRect().right,wrap:w.getBoundingClientRect().right}});
     ok(q&&q.right<=q.wrap+1,"휴대폰에서 한마디 '쓰기' 단추가 화면 안에 있음 "+JSON.stringify(q));await p.setViewportSize(vp)}
+  {await p.click('[data-act=tab][data-v=class]');await p.waitForTimeout(400);const r=await p.evaluate(()=>{const d=[...document.querySelectorAll('details')];d.forEach(x=>x.open=true);scrollTo(0,300);schedule();return [d.length,[...document.querySelectorAll('details')].filter(x=>x.open).length,scrollY]});ok(r[0]>0&&r[0]===r[1]&&r[2]===300,'저절로 다시 그려도 펼친 것과 보던 위치가 그대로 '+r)}
   // 결과 한꺼번에 공개: 아직 풀고 있는 반은 처음에 체크가 빠져 있고, 닫은 반은 체크되어 있다
   const bk=await p.evaluate(()=>{const t=testList().find(x=>effClasses().filter(c=>recordsFor(x.id,c).length).length>1);const cs=effClasses().filter(c=>recordsFor(t.id,c).length);const T=D().tests[t.id];const old=[T.openFor,T.closedFor,T.releasedFor];
     const one=recordsFor(t.id,cs[0])[0];const all=allRecords();const keep=all[one.name][t.id];delete all[one.name][t.id];T.openFor=[cs[0]];T.closedFor=[cs[1]];T.releasedFor=[];

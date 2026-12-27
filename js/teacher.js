@@ -166,8 +166,23 @@ function viewLogin(){return `<div class="card" style="max-width:420px;margin:32p
 /* ---------- 렌더 스케줄 (입력 중에는 다시 그리지 않음) ---------- */
 let dirty=false;
 function busy(){const a=document.activeElement;return a&&$('#app').contains(a)&&(a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&a.type!=='button')||a.tagName==='SELECT')}
-function schedule(){if(busy()){dirty=true;return}render()}
-document.addEventListener('focusout',()=>setTimeout(()=>{if(dirty&&!busy()){dirty=false;render()}},250));// 단추를 누르는 도중에 다시 그리면 눌림이 사라지므로 조금 기다린다
+function schedule(){if(busy()){dirty=true;return}renderKeep()}
+/* 저절로 다시 그릴 때: 교사가 보던 자리(해설 화면을 내린 위치, 옆으로 민 표, 펼쳐 둔 해설)를 그대로 되살린다 */
+function keepKeys(){
+  const seen={};const key=s=>{seen[s]=(seen[s]||0)+1;return s+'#'+seen[s]};const app=$('#app');
+  return {tb:[...app.querySelectorAll('.tbl-wrap')].map(e=>[key('t'+(e.querySelector('thead')?.textContent||'')),e]),
+    dt:[...app.querySelectorAll('details')].map(e=>[key('d'+(e.querySelector('summary')?.textContent||'').replace(/\d+/g,'')+(e.classList.contains('ex')?e.textContent.slice(0,120):'')),e])};
+}
+function renderKeep(){
+  const pj=document.querySelector('.proj'),py=pj?pj.scrollTop:0,y=scrollY,K=keepKeys();
+  const tb=new Map(K.tb.filter(([,e])=>e.scrollLeft).map(([k,e])=>[k,e.scrollLeft])),dt=new Map(K.dt.map(([k,e])=>[k,e.open]));
+  render();
+  const N=keepKeys();for(const [k,e] of N.dt)if(dt.has(k)&&e.open!==dt.get(k))e.open=dt.get(k);
+  for(const [k,e] of N.tb)if(tb.has(k))e.scrollLeft=tb.get(k);
+  const p2=document.querySelector('.proj');if(p2&&py)p2.scrollTop=py;
+  if(scrollY!==y)scrollTo({top:y,behavior:'instant'});
+}
+document.addEventListener('focusout',()=>setTimeout(()=>{if(dirty&&!busy()){dirty=false;renderKeep()}},250));// 단추를 누르는 도중에 다시 그리면 눌림이 사라지므로 조금 기다린다
 
 /* ---------- 다른 기기에서 바꾼 응시·공개 상태 따라가기 ----------
    교실 컴퓨터와 휴대폰을 함께 켜 두었을 때 한쪽에서 열고 닫고 공개한 것이 다른 쪽에도 보이게, 15초마다(그리고 화면을 다시 볼 때)
