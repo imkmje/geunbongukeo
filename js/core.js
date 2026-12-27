@@ -101,24 +101,24 @@ function report(t,key,rec,cls){
   return {...g,rows,wrong,missedEasy,hard,rare,sets,areaCmp,typeCmp,weak,strong};
 }
 function feedbackText(name,t,r,cls){
-  const L=[];const nm=name||'학생';
-  L.push(`${nm} 학생, ${t.title} 결과입니다. ${r.score}/${r.max}점(반 평균 ${cls.avgPct!=null?Math.round(cls.avgPct*r.max):'–'}점 수준).`);
+  const L=[];const nm=String(name||'').replace(/^\d{5}\s+/,'').trim();// 학생에게 보내는 글이므로 학번은 뺀다
+  L.push(`${nm?nm+' 학생, ':''}${t.title} 결과입니다. ${r.score}/${r.max}점(반 평균 ${cls.avgPct!=null?Math.round(cls.avgPct*r.max):'–'}점 수준).`);
   // 비운 문항은 따로 말한다(틀리게 고른 것이 아니라서 아래의 '놓쳤다·막혔다' 진단이 맞지 않는다)
-  const bl=r.wrong.filter(x=>x.mine==='0'),easy=r.missedEasy.filter(x=>x.mine!=='0'&&!r.rare.some(y=>y.i===x.i));// 드문 답을 고른 문항은 아래에서 한 번만 말한다
-  if(bl.length)L.push(`· 비워 둔 문항: ${bl.map(x=>x.no+'번').join(', ')}. 시간이 모자랐는지, 답을 정하지 못했는지 먼저 확인해 봅시다.`);
+  const bl=r.wrong.filter(x=>x.mine==='0'),gone=new Set((r.sets||[]).filter(x=>x.state==='collapse').map(x=>x.name)),easy=r.missedEasy.filter(x=>x.mine!=='0'&&!r.rare.some(y=>y.i===x.i)&&!gone.has(t.items[x.i].set));// 드문 답을 고른 문항은 아래에서 한 번만 말하고, 통째로 놓친 지문의 문항에는 '아는 내용인데 놓쳤다'고 하지 않는다
+  if(bl.length)L.push(`· 비워 둔 문항: ${bl.length===r.rows.length?'전체':bl.map(x=>x.no+'번').join(', ')}. 시간이 모자랐는지, 답을 정하지 못했는지 먼저 확인해 봅시다.`);
   if(easy.length){
-    L.push(`· 많은 학생이 맞힌 문항(정답률 70% 이상) 중 틀린 문항: ${easy.map(x=>`${x.no}번(${x.type||x.area}, 내 답 ${CIR[+x.mine]} → 정답 ${CIR[+x.ans]})`).join(', ')}.`);
+    L.push(`· 많은 학생이 맞힌 문항(정답률 70% 이상) 중 틀린 문항: ${easy.map(x=>`${x.no}번(${x.type||x.area}, 고른 답 ${CIR[+x.mine]} → 정답 ${CIR[+x.ans]})`).join(', ')}.`);
     L.push('  아는 내용인데 놓쳤을 가능성이 큽니다. 선지를 고르기 전에 근거 문장을 지문에서 찾아 표시하는 습관을 점검해 봅시다.');
   }
   if(r.rare.length){
     L.push(`· 다른 응시자가 거의 고르지 않은 선지를 고른 문항: ${r.rare.map(x=>`${x.no}번(${CIR[+x.mine]}, ${x.src}${x.src==='전국'?' '+(Math.round(x.sh*1000)/10)+'%':'에서 혼자 선택'})`).join(', ')}.`);
-    L.push('  함정에 걸린 오답이 아니라 읽기 단계에서 어긋났을 가능성이 큽니다. 발문(맞는 것/않은 것)을 거꾸로 읽었는지, 지문 내용을 잘못 이해했는지, 마킹 실수인지 하나씩 확인해 봅시다.');
+    L.push('  함정에 걸린 오답이 아니라 읽기 단계에서 어긋났을 가능성이 큽니다. 발문(적절한 것/적절하지 않은 것)을 거꾸로 읽었는지, 지문 내용을 잘못 이해했는지, 마킹 실수인지 하나씩 확인해 봅시다.');
   }
   const col=(r.sets||[]).filter(x=>x.state==='collapse'),sl=(r.sets||[]).filter(x=>x.state==='slip');
   if(col.length)L.push(`· 지문 하나를 통째로 놓친 세트: ${col.map(x=>`${x.name}(${x.n}문항 중 ${x.w}개 오답)`).join(', ')}. 선지보다 지문 이해 단계에서 막힌 것으로 보입니다. 문단마다 핵심을 한 줄로 적어 보는 연습을 해 봅시다.`);
-  if(sl.length)L.push(`· 지문은 이해했지만 한 문항만 놓친 세트: ${sl.map(x=>x.name).join(', ')}. 선지를 지문과 하나씩 대조하는 단계를 점검해 봅시다.`);
-  if(r.tagCum&&r.tagCum.length>=3){const c=tagCount(r.tagCum);const [top,cnt]=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];if(cnt/r.tagCum.length>=.35)L.push(`· 지금까지 고른 오답 ${r.tagCum.length}개 중 ${cnt}개가 '${top}' 선지였습니다${ERR_DESC[top]?'('+ERR_DESC[top]+')':''}. ${ERR_TIP[top]||'이 유형의 선지를 따로 모아 다시 풀어 봅시다.'}`)}
-  if(r.weak.length)L.push(`· 반 평균보다 약한 유형: ${r.weak.slice(0,3).map(w=>`${w.name}(나 ${pct(w.me)} / 반 ${pct(w.cls)})`).join(', ')}. 이 유형을 따로 모아 풀어 봅시다.`);
+  if(sl.length)L.push(`· 한 문항만 놓친 세트: ${sl.map(x=>x.name).join(', ')}. 지문은 대체로 이해한 것으로 보입니다. 선지를 지문과 하나씩 대조하는 단계를 점검해 봅시다.`);
+  if(r.tagCum&&r.tagCum.length>=3){const c=tagCount(r.tagCum);const [top,cnt]=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];if(cnt>=3&&cnt/r.tagCum.length>=.35)L.push(`· 지금까지 고른 오답 ${r.tagCum.length}개 중 ${cnt}개가 '${top}' 선지였습니다${ERR_DESC[top]?'('+ERR_DESC[top]+')':''}. ${ERR_TIP[top]||'이 유형의 선지를 따로 모아 다시 풀어 봅시다.'}`)}
+  if(r.weak.length&&(r.weak.length<r.typeCmp.length||r.typeCmp.length<2))L.push(`· 반 평균보다 약한 유형: ${r.weak.slice(0,3).map(w=>`${w.name}(본인 ${pct(w.me)} / 반 ${pct(w.cls)})`).join(', ')}. 이 유형을 따로 모아 풀어 봅시다.`);
   if(r.hard.length)L.push(`· 전체 정답률이 40%보다 낮았던 문항(${r.hard.map(x=>x.no+'번').join(', ')})은 수업 시간에 함께 다룹니다.`);
   if(r.strong.length)L.push(`· 잘한 점: ${r.strong.map(s=>`${s.name} 영역 정답률 ${pct(s.me)}(반 ${pct(s.cls)})`).join(', ')}.`);
   if(!r.wrong.length)L.push('· 모든 문항을 맞혔습니다. 풀이 시간을 줄이는 연습으로 넘어가 봅시다.');
