@@ -22,6 +22,15 @@ const sql=q=>execFileSync('psql',['-h','127.0.0.1','-p','54329','-U','postgres',
   const n1=()=>sql(`select count(*) from students where class_id='${C('가상1반')}'`);
   await p.evaluate(()=>{S.tab='classes';const M=MG();M.cls='가상2반';M.panel='paste';M.text=mgStudents().filter(s=>s.cls==='가상1반').map(s=>s.sid+' '+s.name).join('\n');render()});
   await p.click('[data-act=mg-plan]');await p.waitForSelector('#mgPlan');await p.click('[data-act=mg-save]');ok(/'가상1반' 학생 34명/.test(await dlg()),'명단: 다른 반 학생이 여럿 옮겨지면 물음');await no();ok(n1()==='34','명단: 취소하면 그대로');
+  // 응시 중에 반을 옮기거나 빼거나 지울 때: 아직 안 낸 학생이 답안을 못 내게 되는 것을 알린다
+  sql(`insert into test_class(test_id,class_id,is_open) values('${T}','${C('가상1반')}',true)`);sql(`insert into submissions(test_id,student_id,answers) select '${T}',id,'1152413521' from students where sid='10102'`);
+  await p.evaluate(async()=>{await freshLoad();S.tab='classes';const M=MG();M.cls='가상1반';M.panel=null;render()});
+  const row=i=>p.locator('.mg-table tbody tr').nth(i);const warn=/1차시 답안을 아직 내지 않았고/;
+  await row(0).locator('[data-act=mg-out]').click();const w1=await dlg();await no();await row(1).locator('[data-act=mg-out]').click();const w2=await dlg();await no();
+  ok(warn.test(w1)&&!warn.test(w2)&&/반에서 뺍니다/.test(w2),'반에서 빼기: 응시 중인데 안 낸 학생만 답안을 못 낸다고 알림');
+  await row(0).locator('.mg-move').selectOption('가상2반');const w3=await dlg();await no();ok(warn.test(w3),'반 옮기기: 응시 중인데 안 낸 학생이면 알림');
+  await p.click('[data-act=mg-del-cls]');const w4=await dlg();await no();ok(/되돌릴 수 없습니다/.test(w4)&&/반 숨기기/.test(w4)&&/1차시 답안도 더 낼 수 없/.test(w4)&&n1()==='34','반 삭제: 되돌릴 수 없음과 숨기기를 알리고, 취소하면 그대로');
+  sql(`delete from submissions`);sql(`delete from test_class`);
   // 다: 공개 뒤 바뀐 답안
   sql(`insert into submissions(test_id,student_id,answers) select '${T}',id,'1152413521' from students where class_id='${C('가상1반')}' and sid<'10130'`);sql(`insert into test_class(test_id,class_id,is_open,closed_once) values('${T}','${C('가상1반')}',false,true)`);
   await p.evaluate(async()=>{await freshLoad();render()});
