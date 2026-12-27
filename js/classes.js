@@ -62,6 +62,7 @@ function ask({title,msg,ok='확인',danger=false,alt=''}){
 function viewClasses(){
   if(!S.demo)S.mgSig=lockSig(Object.values(S.idx.studentById),Date.now());// 지금 그린 상태
   const M=MG();const cl=classes();const all=mgStudents();const none=all.filter(s=>!s.cls);
+  if(M.ren&&M.cls===M.ren[0]&&cl.includes(M.ren[1]))M.cls=M.ren[1];// 방금 이름을 바꾼 반을 보고 있었으면 새 이름으로 이어 본다
   if(M.cls!==NONE&&!cl.includes(M.cls))M.cls=cl[0]||(none.length?NONE:'');
   if(M.cls===NONE&&!none.length)M.cls=cl[0]||'';
   const cnt=c=>all.filter(s=>s.cls===c).length;
@@ -144,9 +145,9 @@ async function setHidden(c,on){
   try{
   const r=await sb.rpc('teacher_set_class_hidden',{p_class:clsId(c),p_hidden:on});
   const did=on?`'${c}' 반을 숨겼습니다. 다시 보려면 '숨긴 반 보기'를 누르세요`:`'${c}' 반을 다시 보이게 했습니다`;
-  if(r.error&&await lostOk(r.error,()=>isHiddenCls(c)===on)){if(on&&!S.showHidden)MG().cls='';render();toast(did);return}
+  if(r.error&&await lostOk(r.error,()=>isHiddenCls(c)===on)){if(on&&!S.showHidden&&MG().cls===c)MG().cls='';render();toast(did);return}
   if(r.error||!r.data?.ok){toast('바꾸지 못했습니다: '+(r.error?errKo(r.error):'반을 찾지 못했습니다. 최신 schema.sql을 실행했는지 확인해 주세요'));return}
-  if(on&&!S.showHidden)MG().cls='';
+  if(on&&!S.showHidden&&MG().cls===c)MG().cls='';
   await afterSave(did);
   }finally{done()}
 }
@@ -154,8 +155,9 @@ const stu=uid=>mgStudents().find(s=>s.uid===uid);
 async function moveTo(uid,c){const s=stu(uid);if(!s)return;
   if(!await ask({title:'다른 반으로 옮기기',msg:`${who(s)} 학생을 ${c}(으)로 옮깁니다. 답안 기록은 그대로이고, 앞으로 ${c} 시험을 보게 됩니다. 학생 화면에서 지난 결과는 ${c}에 공개한 시험만 보입니다.`,ok:'옮기기'})){render();return}
   await api(async()=>chk(await sb.from('students').update({class_id:clsId(c)}).eq('id',uid)),`${s.name} 학생을 ${c}(으)로 옮겼습니다`,()=>S.idx.studentById[uid]?.class_id===clsId(c))}
-async function savePlan(){
-  const M=MG();const P=M.plan;const c=M.cls;if(!P)return;const cid=clsId(c);
+/* 저장을 기다리는 사이 다른 반을 눌러도, 확인할 때 보던 반(c)에 저장하고 지금 보는 반 화면은 건드리지 않는다 */
+async function savePlan(P=MG().plan,c=MG().cls){
+  const M=MG();if(!P)return;const cid=clsId(c);
   const up=[...P.add,...P.move,...P.rename].map(x=>({sid:x.sid,name:x.name,class_id:cid}));
   const out=M.drop?P.missing.map(x=>x.uid):[];
   // 다른 반 명단을 잘못 붙이면 그 반 학생이 통째로 옮겨 온다: 여러 명이 반을 옮길 때는 한 번 더 묻는다
@@ -166,7 +168,7 @@ async function savePlan(){
     if(out.length)chk(await sb.from('students').update({class_id:null}).in('id',out));
   },`${c} 명단을 저장했습니다`+(()=>{const t=[[P.add.length,'추가'],[P.move.length,'옮김'],[P.rename.length,'이름 고침'],[out.length,'뺌']].filter(x=>x[0]).map(([n,l])=>`${l} ${n}명`);return t.length?` (${t.join(', ')})`:''})(),
     ()=>up.every(x=>{const s=S.idx.studentBySid[x.sid];return s&&s.class_id===cid&&s.name===x.name})&&out.every(id=>S.idx.studentById[id]&&!S.idx.studentById[id].class_id));
-  if(ok){M.plan=null;M.text='';M.drop=false;M.panel=null;render()}
+  if(ok&&M.cls===c){M.plan=null;M.text='';M.drop=false;M.panel=null;render()}
 }
 
 /* ---------- 동작 ---------- */
@@ -178,7 +180,7 @@ document.addEventListener('click',async e=>{
     case 'mg-row':{const on=b.getAttribute('aria-expanded')!=='true';M.open[v]=on;b.setAttribute('aria-expanded',on);b.closest('tr').classList.toggle('open',on);break}// 휴대폰: 그 학생의 단추만 펼친다
     case 'mg-f':M.f=v;render();break;
     case 'mg-panel':M.panel=M.panel===v?null:(v||null);render();{const f={new:'#mgNewName',rename:'#mgRename',paste:'#rosterText',add:'#mgAddSid'}[M.panel];if(f)$(f)?.focus()}break;
-    case 'mg-plan':M.text=$('#rosterText').value;b.disabled=true;if(!(await freshLoad())){render();break}M.plan=rosterPlan(M.text,M.cls,mgStudents());M.drop=false;render();break;
+    case 'mg-plan':{const c=M.cls;M.text=$('#rosterText').value;b.disabled=true;if(!(await freshLoad())||M.cls!==c){render();break}M.plan=rosterPlan(M.text,M.cls,mgStudents());M.drop=false;render();break}
     case 'mg-save':await savePlan();break;
     case 'mg-unlock-all':MG().unlockAsk=true;MG().unlockMsg='';render();break;
     case 'mg-unlock-all-no':MG().unlockAsk=false;render();break;
@@ -193,7 +195,7 @@ document.addEventListener('click',async e=>{
     case 'mg-unhide':{const c=M.cls;if(await ask({title:'다시 보이기',msg:`'${c}' 반을 다시 보이게 합니다. 이 반 학생은 다시 로그인할 수 있습니다.`,ok:'다시 보이기'}))await setHidden(c,false);break}
     case 'mg-del-cls':{const c=M.cls;const n=mgStudents().filter(s=>s.cls===c).length;
       if(await ask({title:'반 삭제',msg:`'${c}' 반을 지웁니다. ${n?`학생 ${n}명은 '반 없음'으로 옮겨지고 `:''}답안 기록은 남지만, 이 반의 시험 응시·결과 공개 설정은 사라집니다.`,ok:'반 삭제',danger:true})){
-        const ok=await api(async()=>chk(await sb.from('classes').delete().eq('id',clsId(c))),`'${c}' 반을 지웠습니다`,()=>!allClasses().includes(c));if(ok){M.cls='';render()}}break}
+        const ok=await api(async()=>chk(await sb.from('classes').delete().eq('id',clsId(c))),`'${c}' 반을 지웠습니다`,()=>!allClasses().includes(c));if(ok){if(M.cls===c)M.cls='';render()}}break}
   }
 });
 document.addEventListener('change',async e=>{
@@ -217,16 +219,17 @@ document.addEventListener('submit',async e=>{
     else if(ok){MG().cls=n;MG().panel='paste';lsSet('gb-mg-cls',n);render();$('#rosterText')?.focus()}}
   if(f.id==='mgRenameForm'){e.preventDefault();const old=M.cls;const n=normName($('#mgRename').value);if(!n||n===old){M.panel=null;render();return}
     if(allClasses().includes(n)){toast(isHiddenCls(n)?'숨긴 반 가운데 같은 이름이 있습니다. 다른 이름을 적어 주세요':'이미 있는 반 이름입니다');return}
+    M.ren=[old,n];
     const ok=await api(async()=>chk(await sb.from('classes').update({name:n}).eq('id',clsId(old))),`반 이름을 '${n}'(으)로 바꿨습니다`,()=>allClasses().includes(n));
     if(ok&&!allClasses().includes(n)){M.panel=null;render()}
-    else if(ok){M.cls=n;M.panel=null;if(S.cf===old){S.cf=n;lsSet('omr-cf',n)}lsSet('gb-mg-cls',n);render()}}
-  if(f.id==='mgAddForm'){e.preventDefault();const sid=$('#mgAddSid').value.trim(),name=normName($('#mgAddName').value);
+    else if(ok){M.ren=null;if(M.cls===old||M.cls===n){M.cls=n;M.panel=null;lsSet('gb-mg-cls',n)}if(S.cf===old){S.cf=n;lsSet('omr-cf',n)}render()}}
+  if(f.id==='mgAddForm'){e.preventDefault();const c=M.cls,sid=$('#mgAddSid').value.trim(),name=normName($('#mgAddName').value);
     if(!(await freshLoad()))return;// 다른 화면에서 먼저 넣은 학생을 덮어쓰지 않게
-    const P=rosterPlan(sid+'\t'+name,M.cls,mgStudents());// 탭으로 이어 '마리아 로페즈'처럼 띄어 쓴 이름도 통째로
+    const P=rosterPlan(sid+'\t'+name,c,mgStudents());// 탭으로 이어 '마리아 로페즈'처럼 띄어 쓴 이름도 통째로
     if(P.errors.length||!(P.add.length+P.move.length+P.rename.length+P.same.length)){toast(P.errors[0]?.msg||'학번 5자리와 이름을 적어 주세요');return}
     if(P.same.length){toast('이미 이 반에 있는 학생입니다');return}
-    const m=P.move[0];if(m&&!await ask({title:'다른 반에 있는 학번',msg:`${m.sid}은(는) 지금 ${m.from||'반 없음'}의 ${m.oldName} 학생입니다. ${M.cls}(으)로 옮길까요?`,ok:'옮기기'}))return;
-    M.plan=P;M.drop=false;await savePlan()}
+    const m=P.move[0];if(m&&!await ask({title:'다른 반에 있는 학번',msg:`${m.sid}은(는) 지금 ${m.from||'반 없음'}의 ${m.oldName} 학생입니다. ${c}(으)로 옮길까요?`,ok:'옮기기'}))return;
+    M.drop=false;await savePlan(P,c)}
 });
 
 /* ---------- 잠김·비밀번호 상태 자동 확인 ----------
