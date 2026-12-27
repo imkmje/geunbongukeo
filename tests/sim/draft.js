@@ -22,5 +22,9 @@ let pass=0,fail=0;const ok=(c,m)=>{c?pass++:fail++;console.log(c?'  ok ':'FAIL '
   await home(s);ok(!/확인하지 못했습니다/.test(await text(s)),'내고 나면 못 냈다는 안내가 사라짐');
   // 창 두 개
   const s2=await open();await s2.waitForSelector('[data-act=take]');await take(s,1);await mark(s,2,'1');await take(s2,0);await mark(s2,5,'4');await s.close();await s2.reload();await s2.waitForSelector('.omr-row');await home(s2);await take(s2,1);ok(await cnt(s2)===6,'다른 창에서 쓰던 답을 덮지 않음');
+  // 저장이 막힌 브라우저: 내는 데는 문제가 없고, 답이 '이 기기에' 남는다고 하지 않는다
+  {q(`update test_class set is_open=true`);const z=await b.newContext({viewport:{width:390,height:844}});await z.route(/fonts\./,r=>r.abort());await z.addInitScript(()=>{Storage.prototype.setItem=function(){throw new DOMException('full','QuotaExceededError')}});await z.route(/rpc\/student_submit/,r=>r.abort());
+    const s=await z.newPage();s.on('pageerror',e=>errs.push(String(e)));await s.goto('http://127.0.0.1:8099/');await login(s,'10130');await take(s,1);for(let i=0;i<10;i++)await s.locator('.bub').nth(i*5+2).click();const w=await s.locator('.keep-warn').innerText().catch(()=>'');await s.locator('[data-act=submit]').click();await s.waitForSelector('.send-err:not(.keep-warn)');const e=await s.locator('.send-err:not(.keep-warn)').innerText();
+    ok(/새로고침하지 마세요/.test(w)&&/이 창에만/.test(e)&&!/이 기기에/.test(e),'저장이 막힌 브라우저에서는 창을 닫지 말라고 알림');await z.unroute(/rpc\/student_submit/);await s.locator('[data-act=submit]').click();await s.waitForTimeout(800);ok(q(`select count(*) from submissions s join students t on t.id=s.student_id where t.sid='10130' and test_id='${Ts[1]}'`)==='1','저장이 막혀도 제출은 됨');await z.close()}
   ok(!errs.length,'화면 오류 없음 '+errs.slice(0,3).join(' | '));console.log(`\n${pass} ok, ${fail} fail`);await b.close();process.exit(fail?1:0);
 })().catch(e=>{console.error(e);process.exit(2)});

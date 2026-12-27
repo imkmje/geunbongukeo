@@ -44,6 +44,8 @@ const WAIT_MSG='처리하는 중입니다. 잠시만 기다려 주세요';
 function waitNote(){const w=setTimeout(()=>toast(WAIT_MSG,true),600);return ()=>{clearTimeout(w);const t=$('.toast');if(t&&!t.hidden&&t.textContent===WAIT_MSG){clearTimeout(toastT);t.hidden=true}}}
 async function copy(text,el){try{await navigator.clipboard.writeText(text);toast('복사했습니다')}catch(e){if(el){el.focus();el.select?.()}toast('자동 복사가 막혀 있습니다. 선택된 글을 직접 복사해 주세요')}}
 function lsGet(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+/* 이 브라우저가 글을 저장해 두는지(쿠키 차단·저장 공간 가득 참이면 false) */
+function lsWorks(){try{localStorage.setItem('gb-probe','1');localStorage.removeItem('gb-probe');return true}catch(e){return false}}
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 
 const ERR=['사실 불일치','과잉 추론','관계 왜곡','부분 오류','대상 혼동','개념 오적용','표현 오판'];

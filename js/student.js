@@ -29,8 +29,11 @@ function signOut(msg){saveToken(null);T.me=null;T.mustChange=false;T.results=nul
 /* 학생 함수 부르기. 로그인 문제(rpcErrorKind: js/student-logic.js)는 여기서 화면까지 처리하고, 오류에 handled 표시를 붙여 다시 던진다. */
 /* 답이 끝내 오지 않는 요청(약한 와이파이)은 RPC_MS 뒤에 끊어, 단추가 잠긴 채로 멈춰 있지 않게 한다 */
 const RPC_MS=20000;
+/* 고른 답이 남는 곳: 저장이 막힌 브라우저에서는 창을 닫거나 새로고침하면 사라지므로 그렇게 말한다 */
+const kept=()=>lsWorks()?'이 기기에 남아 있습니다.':'이 창에만 남아 있으니 창을 닫거나 새로고침하지 마세요.';
+const keepWarn=()=>lsWorks()?'':'<p class="send-err keep-warn" role="note" style="margin:0">이 브라우저는 답을 저장해 두지 못합니다. 제출할 때까지 창을 닫거나 새로고침하지 마세요.</p>';
 /* 로그인이 끊겼을 때의 말: 답을 내던 중이면 제출되지 않았고 답은 남아 있음을, 쓰던 중이면 답이 남아 있음을 함께 알린다 */
-const lostMsg=fn=>/_submit$/.test(fn)?'로그인이 끊겨 답안이 제출되지 않았습니다. 고른 답은 이 기기에 남아 있으니, 다시 로그인해 한 번 더 제출해 주세요.':'로그인이 끊겼습니다. 다시 로그인해 주세요.'+(T.view==='take'||T.view==='retry'?' 고른 답은 이 기기에 남아 있습니다.':'');
+const lostMsg=fn=>/_submit$/.test(fn)?'로그인이 끊겨 답안이 제출되지 않았습니다. 다시 로그인해 한 번 더 제출해 주세요. 고른 답은 '+kept():'로그인이 끊겼습니다. 다시 로그인해 주세요.'+(T.view==='take'||T.view==='retry'?' 고른 답은 '+kept():'');
 async function rpc(fn,args){
   const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),RPC_MS);
   let r;try{r=await sb.rpc(fn,args).abortSignal(ac.signal)}finally{clearTimeout(tm)}
@@ -54,7 +57,7 @@ async function refreshHome(){const n=++homeSeq,tok=T.token;const d=await rpc('st
 
 /* ---------- 화면 ---------- */
 const pwShow='<label class="pw-show"><input type="checkbox" data-pwshow> 비밀번호 보이기</label>';
-const SEND_FAIL='제출되지 않았을 수 있습니다. 인터넷 연결을 확인하고 다시 눌러 주세요. 마킹한 답은 이 기기에 남아 있습니다.';
+const SEND_FAIL=()=>'제출되지 않았을 수 있습니다. 인터넷 연결을 확인하고 다시 눌러 주세요. 마킹한 답은 '+kept();
 const sendErrBox=()=>T.sendErr?`<p class="send-err" role="alert">${esc(T.sendErr)}</p>`:'';
 function viewNetErr(){return `<div class="card empty" style="max-width:460px;margin:32px auto"><h2>서버에 연결하지 못했습니다</h2><p>인터넷 연결을 확인하고 다시 시도해 주세요. 로그인과 쓰던 답안은 그대로 남아 있습니다.</p><div class="row" style="justify-content:center"><button class="btn primary" data-act="retry-boot">다시 시도</button><button class="btn ghost" data-act="logout">로그아웃</button></div></div>`}
 function viewResErr(act){return `<div class="card empty"><h2>결과를 불러오지 못했습니다</h2><p>인터넷 연결을 확인하고 다시 눌러 주세요.</p><button class="btn primary" data-act="${act}" data-v="${esc(T.cur||'')}">다시 불러오기</button></div>`}
@@ -105,7 +108,7 @@ function viewTake(){
   const n=t.items.length;const dk=dkey(t.id);
   const dr=T.draft[dk]=draftFor(t,T.draft[dk]);// js/student-logic.js
   const list=takeBlanks(t,dr);
-  return head()+omrCard(t,dr,null,false)+`<div class="card"><div class="row" style="justify-content:space-between"><div><b>${t.submitted_at?'이미 냈습니다. 고쳐서 다시 낼 수 있습니다.':'다 마킹했으면 제출하세요.'}</b><p class="sub blank-info" id="blankInfo">${takeInfoHtml(list,t,dr)}</p>${sendErrBox()}</div>
+  return head()+keepWarn()+omrCard(t,dr,null,false)+`<div class="card"><div class="row" style="justify-content:space-between"><div><b>${t.submitted_at?'이미 냈습니다. 고쳐서 다시 낼 수 있습니다.':'다 마킹했으면 제출하세요.'}</b><p class="sub blank-info" id="blankInfo">${takeInfoHtml(list,t,dr)}</p>${sendErrBox()}</div>
   <div class="row">${T.confirm?`<span class="confirm"><span id="blankConfirm">${blankSentence(list,10,blankBtn('omr-r'))}</span> <button class="btn small red" data-act="submit-yes" ${T.busy?'disabled':''}>제출</button><button class="btn small ghost" data-act="submit-no">계속 마킹</button></span>`:`<button class="btn red" data-act="submit" ${T.busy?'disabled':''}>${T.busy?'내는 중…':'답안 제출'}</button>`}<button class="btn ghost" data-act="home">목록으로</button></div></div></div>`;
 }
 /* 답안지의 빈 문항: 번호 목록(누르면 그 줄로), 빈 줄 번호는 빨간 바탕 */
@@ -308,7 +311,7 @@ async function submit(){
     }
     else if(here())T.sendErr='제출되지 않았습니다. 선생님이 시험을 고쳤을 수 있습니다. 새로고침한 뒤 답안을 확인하고 다시 내 주세요.';
     else{T.noticeOf=tid;T.notice=name+' 답안이 제출되지 않았습니다. 그 시험을 다시 열어 답안을 확인하고 내 주세요.'}
-  }catch(err){if(!errHandled(err)){lostSend[k]=1;console.error(err);if(here())T.sendErr=SEND_FAIL;else if(same()){T.noticeOf=tid;T.notice=name+' 답안이 제출됐는지 확인하지 못했습니다. 그 시험을 다시 열어 한 번 더 내 주세요.'}}}
+  }catch(err){if(!errHandled(err)){lostSend[k]=1;console.error(err);if(here())T.sendErr=SEND_FAIL();else if(same()){T.noticeOf=tid;T.notice=name+' 답안이 제출됐는지 확인하지 못했습니다. 그 시험을 다시 열어 한 번 더 내 주세요.'}}}
   finally{T.busy=false;T.sending=null;render()}
 }
 /* 제출은 됐는데 목록을 새로 못 읽었을 때: 화면의 목록에만 낸 답을 적어 둔다(다음에 읽으면 서버 것으로 바뀐다) */

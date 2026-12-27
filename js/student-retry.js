@@ -78,7 +78,7 @@ function viewRetry(){
   const left=rtBlanks(row,d);
   const rows=tg.map(i=>{const it=row.items[i];const first=row.answers[i];
     return `<div class="omr-row rt-row${d[i]==='0'?' is-blank':''}" id="rt-r${i}"><span class="no">${esc(it.no)}</span>${[1,2,3,4,5].map(o=>`<button class="bub" aria-pressed="${d[i]===String(o)}" data-act="rt-mark" data-i="${i}" data-v="${o}" aria-label="${esc(it.no)}번 ${o}">${o}</button>`).join('')}<span class="rt-first">${first==='0'?'처음엔 비움':'처음 '+CIR[+first]}</span></div>`}).join('');
-  return head()+`<div class="omr"><div class="omr-head"><span class="t">${esc(row.title)} · 다시 풀기</span><span class="mono" style="font-size:12px">틀렸거나 비운 ${tg.length}문항</span></div><div class="omr-cols rt-cols">${rows}</div></div>
+  return head()+keepWarn()+`<div class="omr"><div class="omr-head"><span class="t">${esc(row.title)} · 다시 풀기</span><span class="mono" style="font-size:12px">틀렸거나 비운 ${tg.length}문항</span></div><div class="omr-cols rt-cols">${rows}</div></div>
    <div class="card"><div class="row" style="justify-content:space-between"><div><b>한 번만 낼 수 있습니다.</b><p class="sub blank-info" id="rtInfo">${rtInfoHtml(left)}</p>${sendErrBox()}</div>
    <div class="row">${RT.confirm?`<span class="confirm"><span id="rtConfirm">${rtConfirmHtml(left)}</span> <button class="btn small red" data-act="rt-yes">제출</button><button class="btn small ghost" data-act="rt-no">계속 풀기</button></span>`:`<button class="btn red" data-act="rt-submit" ${RT.busy?'disabled':''}>${RT.busy?'내는 중…':'다시 푼 답 제출'}</button>`}<button class="btn ghost" data-act="result" data-v="${esc(row.id)}">결과로</button></div></div></div>`;
 }
@@ -127,7 +127,7 @@ document.addEventListener('click',async e=>{
         else if(same())toast((here()?'':name+': ')+({already:'이미 다시 푼 답을 냈습니다',key_released:'정답이 이미 공개되어 다시 풀 수 없습니다',not_released:'아직 결과가 공개되지 않았습니다',no_submission:'처음 낸 답안이 없습니다',nothing_to_retry:'다시 풀 문항이 없습니다'}[d?.error]||'내지 못했습니다. 새로고침 뒤 다시 시도해 주세요'));
         if(same()&&here()){T.view='result';T.results=null;await openView('result',row.id)}
         else if(same()&&T.view==='home')await goHome();// 기다리는 사이에 다른 화면으로 갔으면 끌고 오지 않는다
-      }catch(err){if(errHandled(err))throw err;console.error(err);if(same()){if(here())T.sendErr=SEND_FAIL;else{T.noticeOf=row.id;T.notice=name+' 다시 푼 답이 제출됐는지 확인하지 못했습니다. 그 시험 결과를 다시 열어, 아직 안 냈으면 한 번 더 내 주세요.'}}}
+      }catch(err){if(errHandled(err))throw err;console.error(err);if(same()){if(here())T.sendErr=SEND_FAIL();else{T.noticeOf=row.id;T.notice=name+' 다시 푼 답이 제출됐는지 확인하지 못했습니다. 그 시험 결과를 다시 열어, 아직 안 냈으면 한 번 더 내 주세요.'}}}
       finally{RT.busy=false;RT.sending=null;render()}
       break}
   }}catch(err){console.error(err);if(!errHandled(err))toast('문제가 생겼습니다. 잠시 뒤 다시 시도해 주세요.')}
