@@ -79,6 +79,7 @@ h3{font-size:15.5px;line-height:1.45;margin:0 0 12px;font-weight:700;letter-spac
 .num{font-variant-numeric:tabular-nums}
 
 /* ----- 버튼 ----- */
+button,.btn,summary{touch-action:manipulation}/* 휴대폰에서 빠르게 이어 눌러도 화면이 확대되지 않게(두 손가락 확대는 그대로) */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;border:1px solid var(--line2);background:var(--paper);padding:0 16px;border-radius:var(--r-s);cursor:pointer;font-weight:600;font-size:14.5px;line-height:1.2;white-space:nowrap;text-decoration:none;color:var(--ink);box-shadow:0 1px 1px rgba(60,45,20,.04);
   transition:background-color .16s var(--ease),border-color .16s var(--ease),color .16s var(--ease),box-shadow .16s var(--ease),transform .12s var(--ease)}
 @media (hover:hover){.btn:hover{border-color:#bdb5a6;background:#fff}}
