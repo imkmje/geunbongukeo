@@ -287,7 +287,7 @@ async function frStage(act,v){
   const Q={'fr-release':{title:`${c} 결과 공개`,msg:act==='fr-release'?relMsg():'',ok:'결과 공개'},
     'fr-key':{title:`${c} 정답·해설 공개`,msg:`학생에게 정답·해설·다시 풀기 결과·선생님 한마디가 보이고, 이제부터는 다시 풀기를 낼 수 없습니다.${left>0?` (아직 다시 풀지 않은 학생 ${left}명)`:''}`,ok:'정답·해설 공개'},
     'fr-key-undo':{title:`${c} 정답·해설 공개 취소`,msg:'학생 화면에서 정답·해설·한마디가 다시 숨겨지고, 아직 다시 풀지 않은 학생은 다시 풀 수 있게 됩니다. 이미 정답을 본 학생이 있을 수 있습니다.',ok:'공개 취소'},
-    'fr-unrelease':{title:`${c} 결과 공개 취소`,msg:'학생 화면에서 이 시험 결과가 사라지고, 정답·해설 공개도 함께 취소됩니다. 다시 풀기 기록은 남습니다.',ok:'공개 취소',danger:true}}[act];
+    'fr-unrelease':{title:`${c} 결과 공개 취소`,msg:'학생 화면에서 이 시험 결과가 사라지고, 정답·해설 공개도 함께 취소됩니다. 다시 풀기 기록은 남습니다. 취소한 뒤 응시를 다시 열면, 맞은 문항과 틀린 문항을 이미 본 학생도 답을 고쳐 낼 수 있습니다. 못 낸 학생의 답만 넣으려면 취소하지 말고 시험 관리의 종이 답안 입력을 쓰세요.',ok:'공개 취소',danger:true}}[act];
   if(!(await ask(Q))){render();return}
   const cid=clsId(c);
   if(act==='fr-release'){const rs=recordsFor(tid,c);if(!rs.length){toast('이 반에 낸 답안이 없어 공개할 결과가 없습니다');render();return}

@@ -402,7 +402,7 @@ function startEdit(id){
 /* '⋯' 더보기 메뉴(자주 안 쓰는 버튼을 숨겨 둔다) */
 function moreMenu(inner,label,text='⋯'){return `<details class="more-menu"><summary aria-label="${esc(label||'더보기')}" title="더보기">${esc(text)}</summary><div class="more-pop">${inner}</div></details>`}
 /* 응시 열기 확인 문구: '3차시를 test반에 엽니다.' */
-function openMsg(t,c){const lb=sessionLabel(t.title,40);const m=/차시$/.test(lb)?lb+'를':`'${lb}'을(를)`;return `${m} ${c}에 엽니다. 학생 폰에 바로 답안지가 뜹니다.`}
+function openMsg(t,c){const n=recordsFor(t.id,c,true).length;const lb=sessionLabel(t.title,40);const m=/차시$/.test(lb)?lb+'를':`'${lb}'을(를)`;return `${m} ${c}에 엽니다. 학생 폰에 바로 답안지가 뜹니다.${n?` 이미 낸 ${n}명도 답을 고쳐 낼 수 있습니다.`:''}`}
 /* 반 하나의 응시 버튼: 숨김 → 표시만, 결과 공개됨 → 표시만(공개를 취소하면 다시 버튼), 응시 중 → 닫기, 아니면 열기(한 번 더 확인) */
 function openCtl(t,c,bare){
   if(!c&&allClasses().length)return '';const nm=c&&!bare?esc(c)+' ':'';const v=`${t.id}|${esc(c)}`;
@@ -432,7 +432,7 @@ function bulkBar(t){
   const btn=a=>{const n=bulkRows(t,a).filter(r=>r.ok).length;return `<button class="btn small${a==='release'?' red':a==='key'?' primary':''}" data-act="bulk-ask" data-v="${t.id}|${a}" ${n?'':'disabled'} title="${n?`할 수 있는 반 ${n}개`:'할 수 있는 반이 없습니다'}">${BULK_LABEL[a]}${n?` (${n})`:''}</button>`};
   let h=`<div class="bulk-bar"><span class="sub"><b>모든 반 한꺼번에</b></span>${['open','close','release','key'].map(btn).join('')}</div>`;
   if(B){const R=bulkRows(t,B.act);const sel=R.filter(r=>r.ok&&B.sel[r.cls]!==false);
-    const note={open:'고른 반 학생 폰에 바로 답안지가 뜹니다.',close:'고른 반 학생은 더 낼 수 없습니다(결과 공개 전까지는 다시 열 수 있음).',release:'학생에게 점수와 문항별 맞음/틀림이 보이고 틀린 문항을 다시 풀 수 있습니다. 응시가 닫히고, 아직 안 낸 학생은 더 낼 수 없습니다.',key:'학생에게 정답·해설·한마디가 보이고, 다시 풀기는 더 낼 수 없습니다.'}[B.act];
+    const note={open:'고른 반 학생 폰에 바로 답안지가 뜹니다. 이미 낸 학생도 답을 고쳐 낼 수 있습니다.',close:'고른 반 학생은 더 낼 수 없습니다(결과 공개 전까지는 다시 열 수 있음).',release:'학생에게 점수와 문항별 맞음/틀림이 보이고 틀린 문항을 다시 풀 수 있습니다. 응시가 닫히고, 아직 안 낸 학생은 더 낼 수 없습니다.',key:'학생에게 정답·해설·한마디가 보이고, 다시 풀기는 더 낼 수 없습니다.'}[B.act];
     h+=`<div class="bulk-box" role="alertdialog" aria-label="${esc(BULK_LABEL[B.act])} 확인"><p><b>${esc(sessionLabel(t.title,24))} · ${esc(BULK_LABEL[B.act])}</b> ${esc(note)}</p>
       <div class="bulk-list">${R.map(r=>`<label class="bulk-cls${r.ok?'':' off'}"><input type="checkbox" data-bulk-cls="${esc(r.cls)}" ${r.ok&&B.sel[r.cls]!==false?'checked':''} ${r.ok?'':'disabled'}> <b>${esc(r.cls)}</b> <span class="sub">${r.ok?(B.act==='open'?`명단 ${r.size}명`:bulkInfo(t,B.act,r)):esc(r.why)}</span></label>`).join('')}</div>
       <div class="row" style="gap:6px;margin-top:8px"><button class="btn small ${B.act==='release'?'red':'primary'}" data-act="bulk-go" ${sel.length?'':'disabled'}>${sel.length}개 반 ${esc(BULK_LABEL[B.act])}</button><button class="btn small" data-act="bulk-cancel">취소</button></div></div>`}
@@ -454,6 +454,11 @@ async function bulkGo(){
 }
 /* 시험 관리 한 줄(700px 이하에서는 카드 한 장). 반이 여럿일 때: 위 반 칩에서 반을 고르면 그 반 상태와 버튼 하나,
    '전체'면 전체 상태(응시 중 2/8 같은)와 '반별 열기·닫기' 펼치기(펼치면 반마다 한 줄: 반 이름 · 상태 · 버튼). */
+/* 답안 한 개 지우기 확인 문구: 지운 뒤 이 학생이 다시 낼 수 있는지는 그 반의 응시 상태에 달려 있다 */
+function rmWarn(r){
+  const t={id:S.importTest,...D().tests[S.importTest]};const c=r.cls;
+  return '이 답안을 지우면 되돌릴 수 없습니다. '+(c&&isRel(t,c)?'이미 결과를 공개한 반이라 이 학생 화면에서 결과가 사라지고, 다시 낼 수 없습니다(종이 답안 입력으로는 넣을 수 있습니다).':c&&isOpen(t,c)?'응시 중이라 학생이 다시 낼 수 있습니다.':'응시를 다시 열어야 학생이 낼 수 있습니다.');
+}
 function delWarn(t){
   const n=recordsFor(t.id,'',true).length,op=effClasses().filter(c=>isOpen(t,c));
   return `${op.length?`<b>지금 ${op.map(esc).join('·')} 응시 중입니다.</b> `:''}${n?`낸 답안 <b>${n}개</b>와 다시 풀기·한마디 기록까지 모두 지워지고 되돌릴 수 없습니다`:'낸 답안이 없는 시험입니다. 문항과 정답이 지워지고 되돌릴 수 없습니다'}`;
@@ -506,7 +511,7 @@ function subTable(){
   const rs=recordsFor(S.importTest,'');if(!rs.length)return '<p class="muted">아직 제출된 답안이 없습니다.</p>';
   const q=S.subQ.trim();const L=q?rs.filter(r=>r.name.includes(q)):rs;const show=L.slice(0,S.subN),rest=L.length-show.length;
   const find=rs.length>SUB_PAGE?`<div class="row" style="margin-bottom:8px"><label class="f" style="flex:1;max-width:280px">학번·이름 찾기<input type="search" id="subQ" value="${esc(S.subQ)}" autocomplete="off"></label><span class="sub" style="align-self:flex-end">${L.length}명 중 ${show.length}명 보임</span></div>`:'';
-  return `${find}<div class="tbl-wrap"><table class="subs"><thead><tr><th>이름</th><th>경로</th><th>제출 시각</th><th><span class="sr">할 일</span></th></tr></thead><tbody>${show.map(r=>{const cf=S.confirm==='rm:'+r.path+':'+S.importTest;return `<tr><td>${esc(r.name)}${r.cls?` <span class="muted">${esc(r.cls)}</span>`:''}</td><td>${r.src==='student'?'학생 직접':'교사 입력'}</td><td class="num muted">${r.at?new Date(r.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):''}</td><td>${cf?`<span class="confirm"><button class="btn small red" data-act="rm-yes" data-v="${esc(r.path)}">지우기</button><button class="btn small ghost" data-act="cancel-confirm">취소</button></span>`:`<button class="btn small ghost" data-act="rm" data-v="${esc(r.path)}">지우기</button>`}</td></tr>`}).join('')}</tbody></table></div>${rest?`<div class="row" style="margin-top:8px"><button class="btn" data-act="sub-more">더 보기 (남은 ${rest}명)</button></div>`:''}`;
+  return `${find}<div class="tbl-wrap"><table class="subs"><thead><tr><th>이름</th><th>경로</th><th>제출 시각</th><th><span class="sr">할 일</span></th></tr></thead><tbody>${show.map(r=>{const cf=S.confirm==='rm:'+r.path+':'+S.importTest;return `<tr><td>${esc(r.name)}${r.cls?` <span class="muted">${esc(r.cls)}</span>`:''}</td><td>${r.src==='student'?'학생 직접':'교사 입력'}</td><td class="num muted">${r.at?new Date(r.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):''}</td><td>${cf?`<span class="confirm"><span>${rmWarn(r)}</span> <button class="btn small red" data-act="rm-yes" data-v="${esc(r.path)}">지우기</button><button class="btn small ghost" data-act="cancel-confirm">취소</button></span>`:`<button class="btn small ghost" data-act="rm" data-v="${esc(r.path)}">지우기</button>`}</td></tr>`}).join('')}</tbody></table></div>${rest?`<div class="row" style="margin-top:8px"><button class="btn" data-act="sub-more">더 보기 (남은 ${rest}명)</button></div>`:''}`;
 }
 document.addEventListener('input',e=>{const el=e.target;if(el.id!=='subQ')return;S.subQ=el.value;S.subN=SUB_PAGE;subPaint()});
 /* 표만 다시 그리고 찾기 칸의 글자와 커서는 그대로 둔다(한글을 조합하는 중에 칸을 바꾸면 글자가 깨진다) */
