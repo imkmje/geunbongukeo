@@ -213,7 +213,7 @@ document.addEventListener('submit',async e=>{
     if(!d.ok){T.pwMsg={wrong_old:'지금 비밀번호가 맞지 않습니다.',too_short:`비밀번호는 ${PW_MIN}자 이상이어야 합니다.`,too_long:'비밀번호가 너무 깁니다. 조금 짧게 정해 주세요.',same_as_sid:'학번과 같은 비밀번호는 쓸 수 없습니다.'}[d.error]||'바꾸지 못했습니다. 다시 시도해 주세요.';msg.textContent=T.pwMsg;return}
     T.mustChange=false;T.pwMsg='';T.view='home';toast('새 비밀번호를 저장했습니다');
     await enterHome();
-  }catch(err){if(!errHandled(err))msg.textContent=forced?'서버에 연결하지 못했습니다. 잠시 뒤 다시 눌러 주세요.':'서버의 답을 받지 못했습니다. 이미 바뀌었을 수도 있으니, 다시 눌러서 안 되면 새 비밀번호로 로그인해 보세요.'}
+  }catch(err){if(!errHandled(err))msg.textContent=forced?'서버의 답을 받지 못했습니다. 다시 눌러 주세요. 이미 바뀌었을 수도 있으니 지금 적은 비밀번호를 기억해 두세요.':'서버의 답을 받지 못했습니다. 이미 바뀌었을 수도 있으니, 다시 눌러서 안 되면 새 비밀번호로 로그인해 보세요.'}
   finally{pwSending=false;if(btn)btn.disabled=false}
 });
 document.addEventListener('change',e=>{if(e.target.dataset?.pwshow==null)return;e.target.closest('form').querySelectorAll('input[autocomplete$="password"]').forEach(x=>x.type=e.target.checked?'text':'password')});
