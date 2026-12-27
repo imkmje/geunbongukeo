@@ -305,6 +305,7 @@ function retryKind(x){
   if(!x.retried)return ['','다시 푼 학생 없음'];
   if(x.retried<3&&x.wrong>=3)return ['',`아직 ${x.retried}명만 다시 풂`];
   if(x.again>x.fixed)return ['bad',x.retried<3?'개념형':'개념형 많음'];
+  if(!x.again&&x.blank&&x.blank>=x.wrong)return ['warn','비웠다가 맞힘'];// 틀린 학생이 모두 처음에 비운 것이면 '실수형'이 아니다(학생 화면과 같은 기준)
   return x.again?['warn','섞임']:['good','실수형'];
 }
 

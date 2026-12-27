@@ -158,6 +158,11 @@ test('setState: 비운 문항이 많으면 지문 이해 탓으로 단정하지 
   assert.equal(setState(0,0,5),'ok');assert.equal(setState(3,0,5),'collapse');assert.equal(setState(3,3,3),'blank');assert.equal(setState(4,2,5),'blank');assert.equal(setState(4,1,5),'collapse');
   assert.equal(setState(1,0,5),'slip');assert.equal(setState(1,0,2),'part');assert.equal(setState(1,1,5),'part');assert.equal(setState(2,0,5),'part');
 });
+test('retryKind: 처음에 비웠다가 맞힌 문항은 실수형이라 하지 않는다',()=>{
+  const {retryKind}=require('../js/logic.js');
+  assert.equal(retryKind({wrong:3,blank:3,retried:3,fixed:3,again:0})[1],'비웠다가 맞힘');
+  assert.equal(retryKind({wrong:3,blank:1,retried:3,fixed:3,again:0})[1],'실수형');
+});
 test('retryMessage: 처음에 비웠다가 맞힌 문항은 실수형이라 하지 않는다',()=>{
   const o=R.retryOutcome('123','12-','003');assert.deepEqual(o.late,[0,1]);
   const m=R.retryMessage(o);assert.match(m,/2문항을 모두 맞혔습니다/);assert.doesNotMatch(m,/실수형/);
