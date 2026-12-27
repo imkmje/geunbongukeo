@@ -115,7 +115,7 @@ function feedbackText(name,t,r,cls){
     L.push('  함정에 걸린 오답이 아니라 읽기 단계에서 어긋났을 가능성이 큽니다. 발문(적절한 것/적절하지 않은 것)을 거꾸로 읽었는지, 지문 내용을 잘못 이해했는지, 마킹 실수인지 하나씩 확인해 봅시다.');
   }
   const col=(r.sets||[]).filter(x=>x.state==='collapse'),sl=(r.sets||[]).filter(x=>x.state==='slip');
-  if(col.length)L.push(`· 지문 하나를 통째로 놓친 세트: ${col.map(x=>`${x.name}(${x.n}문항 중 ${x.w}개 오답)`).join(', ')}. 선지보다 지문 이해 단계에서 막힌 것으로 보입니다. 문단마다 핵심을 한 줄로 적어 보는 연습을 해 봅시다.`);
+  if(col.length)L.push(`· 절반 이상 놓친 지문 세트: ${col.map(x=>`${x.name}(${x.n}문항 중 ${x.w}개 오답)`).join(', ')}. 선지보다 지문 이해 단계에서 막힌 것으로 보입니다. 문단마다 핵심을 한 줄로 적어 보는 연습을 해 봅시다.`);
   if(sl.length)L.push(`· 한 문항만 놓친 세트: ${sl.map(x=>x.name).join(', ')}. 지문은 대체로 이해한 것으로 보입니다. 선지를 지문과 하나씩 대조하는 단계를 점검해 봅시다.`);
   if(r.tagCum&&r.tagCum.length>=3){const c=tagCount(r.tagCum);const [top,cnt]=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];if(cnt>=3&&cnt/r.tagCum.length>=.35)L.push(`· 지금까지 고른 오답 ${r.tagCum.length}개 중 ${cnt}개가 '${top}' 선지였습니다${ERR_DESC[top]?'('+ERR_DESC[top]+')':''}. ${ERR_TIP[top]||'이 유형의 선지를 따로 모아 다시 풀어 봅시다.'}`)}
   if(r.weak.length&&(r.weak.length<r.typeCmp.length||r.typeCmp.length<2))L.push(`· 반 평균보다 약한 유형: ${r.weak.slice(0,3).map(w=>`${w.name}(본인 ${pct(w.me)} / 반 ${pct(w.cls)})`).join(', ')}. 이 유형을 따로 모아 풀어 봅시다.`);
@@ -133,7 +133,7 @@ function tagCount(p){const m={};for(const x of p)m[x.tag]=(m[x.tag]||0)+1;return
 function tagCard(mine,cls,who){if(!mine.length)return '';const mc=tagCount(mine),cc=cls&&cls.length?tagCount(cls):null;const ks=[...new Set([...Object.keys(mc),...Object.keys(cc||{})])].sort((a,b)=>(mc[b]||0)-(mc[a]||0));const tm=mine.length,tc=cls&&cls.length?cls.length:1;
   return `<div class="card"><h3>${who==='s'?'내가 고른 오답의 유형 (누적)':'고른 오답의 유형 (누적)'}</h3><p class="sub" style="margin-bottom:8px">${who==='s'?'틀린 선지가 어떤 방식으로 틀린 선지였는지 모았습니다.':'이 학생이 고른 오답 선지의 꼬리표 비율과 반 전체 비율입니다.'} 오답 ${tm}개 기준${tm<5?', 아직 수가 적어 참고만 하세요':''}.</p>${barRows(ks.map(k=>({label:k,v:(mc[k]||0)/tm,w:cc?(cc[k]||0)/tc:null})),{a:who==='s'?'나':'이 학생',b:cc?'반 전체':null})}${mc[ks[0]]&&ERR_DESC[ks[0]]?`<p class="sub" style="margin-top:8px"><b>${esc(ks[0])}</b>: ${esc(ERR_DESC[ks[0]])}. ${esc(ERR_TIP[ks[0]]||'')}</p>`:''}</div>`}
 
-function setCard(r){if(!r.sets||!r.sets.length)return '';const lab={collapse:['bad','지문 전체를 놓침'],blank:['warn','비운 문항 많음'],slip:['warn','한 문항만 놓침'],part:['warn','일부 놓침'],ok:['good','모두 맞음']};
+function setCard(r){if(!r.sets||!r.sets.length)return '';const lab={collapse:['bad','절반 이상 놓침'],blank:['warn','비운 문항 많음'],slip:['warn','한 문항만 놓침'],part:['warn','일부 놓침'],ok:['good','모두 맞음']};
   return `<div class="card"><h3>지문 세트별 결과</h3><p class="sub" style="margin-bottom:8px">같은 지문에 딸린 문항을 절반 이상(2개 이상) 틀렸으면 지문 이해 단계에서, 3문항 이상 가운데 하나만 틀렸으면 선지 판단 단계에서 막힌 것으로 봅니다. 비운 문항이 많으면 시간이 모자랐을 수 있습니다.</p><div class="tbl-wrap"><table class="lead1 set-tbl"><thead><tr><th>지문 세트</th><th>문항</th><th class="n">틀린 수</th><th>판단</th></tr></thead><tbody>${r.sets.map(x=>`<tr><td>${esc(x.name)}</td><td class="mono nowrap">${esc(noRange(x.nos))}</td><td class="n">${x.w}/${x.n}</td><td><span class="pill" style="color:var(--${lab[x.state][0]})">${lab[x.state][1]}</span></td></tr>`).join('')}</tbody></table></div></div>`}
 
 /* ---------- 차트 ---------- */

@@ -35,9 +35,9 @@ test('retryOutcome · retryMessage: 실수형/개념형 나누기',()=>{
   assert.deepEqual(o.fixed,[2,3]);
   assert.deepEqual(o.again,[4]);
   assert.equal(Math.round(o.rate*100),67);
-  assert.match(R.retryMessage(o),/맞힌 2문항은 '실수형', 또 틀린 1문항은 '개념형'/);
+  assert.match(R.retryMessage(o),/맞힌 2문항은 '실수형', 아직 맞히지 못한 1문항은 '개념형'/);
   assert.match(R.retryMessage(R.retryOutcome('123','-23')),/모두 맞혔습니다.*실수형/);
-  assert.match(R.retryMessage(R.retryOutcome('123','-31')),/또 틀렸습니다.*개념형/);
+  assert.match(R.retryMessage(R.retryOutcome('123','-31')),/아직 맞히지 못했습니다.*개념형/);
   assert.equal(R.retryMessage(R.retryOutcome('123','---')),'');
   assert.equal(R.retryOutcome(['1','2'],'-2').fixed.length,1,'정답이 배열이어도 된다');
 });

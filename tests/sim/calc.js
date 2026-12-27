@@ -54,7 +54,7 @@ const near=(a,b)=>Math.abs(a-b)<1e-9;const OUT=process.env.SHOTS;
   {const r=await p.evaluate(()=>{S.cf='';S.tab='manage';render();scrollTo(0,250);const a=scrollY;startEdit(testList()[0].id);render();const b=scrollY;S.edit=null;render();const c=scrollY;S.tab='class';render();return [a,b,c]});ok(r[0]>0&&r[1]===0&&r[2]===r[0],'편집은 맨 위부터, 나오면 보던 자리 '+r)}
   // 자동 피드백 초안: 통째로 놓친 지문의 문항에는 '아는 내용인데 놓쳤다'고 하지 않고, 학번은 넣지 않는다
   {const r=await p.evaluate(()=>{const t={title:'가상',items:[1,2,3,4,5,6].map(i=>({no:String(i),pts:2,area:'독서',type:i<4?'가':'나',set:i<6?'ㄱ':'ㄴ'}))};const cls={n:20,avgPct:.7,ir:[.8,.8,.8,.8,.8,.8],dist:[1,2,3,4,5,6].map(()=>[0,.8,.2,0,0,0]),area:{독서:.7},type:{가:.7,나:.7},nat:null};const f=a=>feedbackText('10101 홍길동',t,report(t,'111111',{a},cls),cls);return [f('222211'),f('111112'),f('000000')]});
-    ok(/통째로 놓친/.test(r[0])&&!/아는 내용인데/.test(r[0]),'통째로 놓친 지문에 어긋난 진단 없음');ok(/아는 내용인데/.test(r[1])&&/^홍길동 학생/.test(r[1]),'쉬운 문항 하나만 놓치면 근거 확인을 권하고 학번은 뺌');ok(/비워 둔 문항: 전체/.test(r[2]),'모두 비우면 전체라고 씀')}
+    ok(/절반 이상 놓친/.test(r[0])&&!/아는 내용인데/.test(r[0]),'통째로 놓친 지문에 어긋난 진단 없음');ok(/아는 내용인데/.test(r[1])&&/^홍길동 학생/.test(r[1]),'쉬운 문항 하나만 놓치면 근거 확인을 권하고 학번은 뺌');ok(/비워 둔 문항: 전체/.test(r[2]),'모두 비우면 전체라고 씀')}
   // 결과 한꺼번에 공개: 아직 풀고 있는 반은 처음에 체크가 빠져 있고, 닫은 반은 체크되어 있다
   const bk=await p.evaluate(()=>{const t=testList().find(x=>effClasses().filter(c=>recordsFor(x.id,c).length).length>1);const cs=effClasses().filter(c=>recordsFor(t.id,c).length);const T=D().tests[t.id];const old=[T.openFor,T.closedFor,T.releasedFor];
     const one=recordsFor(t.id,cs[0])[0];const all=allRecords();const keep=all[one.name][t.id];delete all[one.name][t.id];T.openFor=[cs[0]];T.closedFor=[cs[1]];T.releasedFor=[];
