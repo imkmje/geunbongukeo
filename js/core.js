@@ -192,7 +192,9 @@ const tip=$('#tip');let tipT;
 const tipMs=s=>Math.min(12000,Math.max(2000,1000+s.length*100));// 긴 설명은 다 읽을 때까지
 const tipTouch=()=>matchMedia('(hover:none)').matches;
 function showTip(e){clearTimeout(tipT);const el=e.target.closest?.('[data-tip]');if(!el){tip.hidden=true;return}if(tipTouch())tipT=setTimeout(()=>{tip.hidden=true},tipMs(el.getAttribute('data-tip')));tip.textContent=el.getAttribute('data-tip');tip.hidden=false;const r=el.getBoundingClientRect();const tx=Math.min(window.innerWidth-tip.offsetWidth-8,Math.max(8,(e.clientX??r.left+r.width/2)+12));const ty=Math.max(8,(e.clientY??r.top)-tip.offsetHeight-10);tip.style.left=tx+'px';tip.style.top=ty+'px'}
-document.addEventListener('pointermove',showTip);document.addEventListener('focusin',showTip);document.addEventListener('pointerleave',()=>tip.hidden=true);
+document.addEventListener('pointermove',e=>{if(e.pointerType!=='touch')showTip(e)});document.addEventListener('focusin',showTip);document.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch')tip.hidden=true});document.addEventListener('pointercancel',()=>tip.hidden=true);
+// 손가락으로 톡 누르면 뜨게(화면을 미는 동안에는 pointercancel이 나서 뜨지 않는다. 아이폰은 누를 수 없는 칸에 click을 보내지 않아 pointerup을 쓴다)
+document.addEventListener('pointerup',e=>{if(e.pointerType==='touch')showTip(e)});
 
 
 function omrCard(t,rec,key,ro){
