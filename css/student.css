@@ -65,3 +65,10 @@ details.more .card{border:0;padding:0;box-shadow:none;background:none}
  .hist-tbl th,.hist-tbl td{padding-left:5px;padding-right:5px}.hist-tbl th small{display:none}.hist-tbl .hist-more{display:none}
  .omr-row.rt-row{gap:4px;grid-template-columns:34px repeat(5,minmax(0,40px)) auto}.rt-row .bub{width:min(38px,100%)}.rt-first{font-size:11px;min-width:66px}
 }
+/* 인쇄: 칠한 답·범례·막대는 색이 곧 내용이므로 바탕색까지 찍고, 종이에서 누를 수 없는 단추와 접힌 칸은 뺀다 */
+@media print{
+ .bub,.bar *,.legend *,.pill,.badge,.focus-item *,.ox,.ox *,.ox-i{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .btn,.toast,#tip,details:not([open]){display:none!important}
+ *{animation:none!important;transition:none!important}
+ html,body{background:#fff}main{padding:0!important}.card,.omr{box-shadow:none}.omr,tr,.focus-item{break-inside:avoid}h2,h3{break-after:avoid}
+}

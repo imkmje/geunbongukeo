@@ -275,7 +275,7 @@ function viewClass(){
       if(nr!=null&&x.rate-nr<=-.15)why.push(['bad',`전국보다 ${Math.round((nr-x.rate)*100)}%p 낮음`]);
       if(x.disc!=null&&x.disc<0)why.push(['warn','변별도 음수 · 정답 확인']);
       const sig=why.length;if(sig&&x.dist[0]>=.2)why.push(['ink2',`비움 ${pct(x.dist[0])}`]);// 어려워서가 아니라 시간이 모자라 못 푼 것일 수 있음을 함께 보인다
-      return {...x,why,sig,nr}}).filter(x=>x.why.length).sort((a,b)=>b.sig-a.sig||a.rate-b.rate).slice(0,8);
+      return {...x,why,sig,nr}}).filter(x=>x.why.length).sort((a,b)=>b.sig-a.sig||a.rate-b.rate);const focusMore=Math.max(0,focus.length-8);focus.length=Math.min(8,focus.length);
   h+=`<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2>${esc(t.title)}</h2><p class="sub">${[t.date?esc(t.date):'',`문항 ${t.items.length}개`,hasElectives(t)?'선택과목 분리':''].filter(Boolean).join(' · ')}</p></div>
     </div>
     <div class="tiles" style="margin-top:12px">
@@ -291,7 +291,7 @@ function viewClass(){
   const whoL=L=>L.map(p=>esc(sidName(p))+(S.cf?'':' ('+esc(p.cls)+')')).join(', ');
   if(SS.m||extra.length)h+=`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">제출 현황 ${SS.n}/${SS.m}명</h3>${SS.m&&SS.n===SS.m?'<span class="pill rel">명단 전원 제출</span>':''}</div>${SS.miss.length?`<p class="sub" style="margin-top:6px">아직 답안이 없는 학생: ${whoL(SS.miss)}</p>`:''}${SS.late.length?`<p class="sub" style="margin-top:6px">공개 전에 못 냄(결과를 공개해서 더 낼 수 없음, 종이 답안으로만 넣을 수 있음): ${whoL(SS.late)}</p>`:''}${extra.length?`<p class="sub" style="margin-top:6px;color:var(--warn)">명단에 없는 학번·이름으로 낸 답안: ${extra.map(r=>esc(r.name)).join(', ')} · 학번 오타인지 확인하세요.</p>`:''}</div>`;
   h+=`<div class="grid2"><div class="card"><h3>수업에서 다룰 문항</h3><p class="sub" style="margin-bottom:8px">정답률 50% 미만, 한 오답에 30% 이상 몰림, 전국보다 15%p 이상 낮음, 상위권이 오히려 더 틀린 문항${focus.some(x=>x.sig&&x.dist[0]>=.2)?". '비움'이 많은 문항은 어려웠다기보다 시간이 모자랐을 수 있습니다":''}</p>
-    ${focus.length?`<div class="focus-list">${focus.map(x=>`<div class="focus-item"><div class="qno">${esc(x.no)}</div><div style="min-width:0"><div>${esc(x.area)} · ${esc(x.type||'유형 미지정')}</div><div class="why">${x.why.map(([c,l])=>`<span class="pill" style="color:var(--${c})">${esc(l)}</span>`).join('')}</div>${exBlock(D().keys[t.id]?.ex?.[x.i])}</div><div class="num" style="text-align:right">${grp()} <b class="rate lo">${pct(x.rate)}</b>${x.nr!=null?`<br><span class="muted">전국 ${pct(x.nr)}</span>`:''}</div></div>`).join('')}</div>`:'<p class="muted">특별히 짚을 문항이 없습니다.</p>'}
+    ${focus.length?`<div class="focus-list">${focus.map(x=>`<div class="focus-item"><div class="qno">${esc(x.no)}</div><div style="min-width:0"><div>${esc(x.area)} · ${esc(x.type||'유형 미지정')}</div><div class="why">${x.why.map(([c,l])=>`<span class="pill" style="color:var(--${c})">${esc(l)}</span>`).join('')}</div>${exBlock(D().keys[t.id]?.ex?.[x.i])}</div><div class="num" style="text-align:right">${grp()} <b class="rate lo">${pct(x.rate)}</b>${x.nr!=null?`<br><span class="muted">전국 ${pct(x.nr)}</span>`:''}</div></div>`).join('')}</div>${focusMore?`<p class="sub" style="margin-top:8px">급한 순서로 8문항만 보입니다. ${focusMore}문항이 더 있으니 아래 문항별 분석을 함께 보세요.</p>`:''}`:'<p class="muted">특별히 짚을 문항이 없습니다.</p>'}
     </div><div class="stack"><div class="card"><h3>영역별 정답률</h3>${barRows(Object.entries(an.area).map(([k,v])=>({label:k,v})))}</div>
     <div class="card"><h3>유형별 정답률</h3>${barRows(Object.entries(an.type).sort((a,b)=>a[1]-b[1]).map(([k,v])=>({label:k,v})))}</div></div></div>`;
   const setNames=[...new Set(t.items.map(x=>x.set).filter(Boolean))];
@@ -373,10 +373,11 @@ function viewTrend(){
   const satOf=nm=>stu[nm].sat<ans.length?` <span class="muted" style="font-weight:400">${stu[nm].sat}/${ans.length}회 응시</span>`:'';
   const hd=ans.map(({t,an})=>{const nt=natOf(t.id);if(!nt)return {hc:null,hn:null};const its=an.items.filter(x=>x.n&&nt[x.i]?.r!=null);if(its.length<2)return {hc:null,hn:null};return {hc:its.reduce((a,x)=>a+x.rate,0)/its.length,hn:its.reduce((a,x)=>a+nt[x.i].r,0)/its.length}});
   const hardCard=hd.some(x=>x.hc!=null)?`<div class="card"><h3>어려운 문항 정답률: ${grpWa()} 전국 (전국 오답률 상위 15문항 기준)</h3>${natTrendChart(ans.map(x=>x.t.title),[{name:grp(),color:'var(--s1)',values:hd.map(x=>x.hc)},{name:'전국',color:'var(--muted)',values:hd.map(x=>x.hn)}])}<p class="sub">${grp()} 선이 전국 선에 가까워지거나 넘어서면 어려운 문항을 다루는 힘이 늘고 있다는 뜻입니다.</p></div>`:'';
-  return `<div class="stack"><div class="grid2">
+  const typeMore=Math.max(0,Object.keys(tot).length-types.length);
+  return `<h2 class="print-only">${esc(S.cf||'전체')} 누적 추이 (${tl.length}회)</h2><div class="stack"><div class="grid2 pr-one">
    <div class="card"><h3>${grp()} 평균 추이 (100점 환산)</h3>${lineChart(ans.map(x=>x.t.title),[{name:grp()+' 평균',color:'var(--s1)',values:ans.map(x=>x.an.avgPct)}])}<p class="sub">회차마다 시험 난이도가 다르므로, 전국 정답률을 넣은 회차는 반 분석의 '차이' 열과 함께 보세요.</p></div>
    <div class="card"><h3>영역별 정답률 추이</h3>${lineChart(ans.map(x=>x.t.title),areas.map(a=>({name:a,color:AREA_COLOR[a],values:ans.map(x=>x.an.area[a]??null)})))}</div></div>${hardCard}
-   <div class="card"><h3>학생 × 유형: ${grp()} 평균과의 차이 (%p, 전 회차 합산)</h3><p class="sub" style="margin-bottom:10px">파란 칸은 ${grp()} 평균보다 잘한 유형, 붉은 칸은 약한 유형입니다. 그 학생이 본 문항끼리만 견줍니다. 칸을 누르거나 마우스를 올리면 문항 수가 나오고, ${TYPE_MIN}문항보다 적으면 우연일 수 있어 색을 칠하지 않습니다.</p>
+   <div class="card"><h3>학생 × 유형: ${grp()} 평균과의 차이 (%p, 전 회차 합산)</h3><p class="sub" style="margin-bottom:10px">파란 칸은 ${grp()} 평균보다 잘한 유형, 붉은 칸은 약한 유형입니다. 그 학생이 본 문항끼리만 견줍니다. 칸을 누르거나 마우스를 올리면 문항 수가 나오고, ${TYPE_MIN}문항보다 적으면 우연일 수 있어 색을 칠하지 않습니다.${typeMore?` 문항이 많은 유형 10개만 보입니다(${typeMore}개 유형은 빠짐).`:''}</p>
    <div class="legend" style="margin-bottom:8px"><span><i style="background:color-mix(in oklab,var(--div-neg) 55%,var(--div-mid))"></i>${grp()} 평균보다 낮음</span><span><i style="background:var(--div-mid)"></i>비슷함</span><span><i style="background:color-mix(in oklab,var(--div-pos) 55%,var(--div-mid))"></i>${grp()} 평균보다 높음</span></div>
    <div class="tbl-wrap"><table class="heat"><thead><tr><th>학생</th>${types.map(t=>`<th>${esc(t)}</th>`).join('')}</tr></thead><tbody>${names.map(nm=>`<tr><td class="nm">${esc(nm)}${satOf(nm)}</td>${types.map(ty=>cell(nm,ty)).join('')}</tr>`).join('')}</tbody></table></div></div></div>`;
 }
