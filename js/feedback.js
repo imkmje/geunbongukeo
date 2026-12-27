@@ -30,6 +30,8 @@ const frKeyRel=(tid,c)=>FR.kr.has(tid+'|'+c);
 function frTargets(key,a){const out=[];key.forEach((k,i)=>{if(/^[1-5]$/.test(k||'')&&(a||'')[i]!==k)out.push(i)});return out}
 /* 다시 풀기 결과(js/retry.js retryOutcome): fixed 맞힘(실수형), again 또 틀림(개념형), blank 다시 풀 때 비움(개념형으로 세지 않음) */
 function frRetrySplit(key,answers,first){const o=retryOutcome(key,answers,first);return {...o,blank:o.blank||[]}}
+/* 다시 푼 뒤에 정답이 바뀌어 새로 틀린 문항이 된 자리(그 학생은 이 문항을 다시 풀 기회가 없었다) */
+function frNewWrong(tid,key,r){const rr=FR.rt[tid+'|'+frSid(r)];return rr?frTargets(key,r.a).filter(i=>(rr.answers[i]??'-')==='-'):[]}
 /* 한 반(또는 목록)의 다시 풀기 진행: due=다시 풀 문항이 있는 학생, done=다시 푼 학생 */
 function frProgress(tid,key,recs){let due=0,done=0;for(const r of recs){if(!frTargets(key,r.a).length)continue;due++;if(FR.rt[tid+'|'+frSid(r)])done++}return {due,done}}
 
@@ -232,12 +234,13 @@ function frStudentCards(t,rec,recs,key){
   const nFb=recs.filter(r=>FR.fb[t.id+'|'+frSid(r)]).length;
   const when=!rel?'이 반은 아직 결과를 공개하지 않았습니다. 정답·해설을 공개한 뒤에 학생에게 보입니다.':!kr?'이 반은 아직 정답·해설 공개 전이라 학생에게 보이지 않습니다. 정답·해설을 공개하면 보입니다.':'이 반은 정답·해설을 공개해서 학생 결과 화면에 바로 보입니다.';
   // 다시 풀기
-  const tg=frTargets(key,rec.a);const rr=FR.rt[t.id+'|'+sid];let rtH;
+  const tg=frTargets(key,rec.a);const rr=FR.rt[t.id+'|'+sid],nw=frNewWrong(t.id,key,rec);let rtH;
   if(!tg.length)rtH='<p class="muted">모두 맞혀 다시 풀 문항이 없습니다.</p>';
   else if(!rr)rtH=`<p class="sub">아직 다시 풀지 않았습니다. 대상 ${tg.length}문항: <span class="mono">${tg.map(i=>esc(t.items[i].no)).join(', ')}</span></p>${kr?'<p class="sub">정답·해설을 공개해서 이제는 다시 풀 수 없습니다.</p>':''}`;
   else{const o=frRetrySplit(key,rr.answers,rec.a);const nm=c=>c==null||c==='0'?'비움':CIR[+c];
     rtH=!o.targets.length?'<p class="sub">다시 푼 뒤에 정답이나 답안이 바뀌어, 다시 푼 문항은 모두 처음부터 맞은 것이 되었습니다.</p>':`<p class="sub" style="margin-bottom:8px">재도전 정답률 <b>${pct(o.rate)}</b> (${o.fixed.length}/${o.targets.length} 맞힘${o.blank.length?` · ${o.blank.length} 비움`:''}) ·${esc(new Date(rr.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}))}</p>
      <div class="tbl-wrap"><table><thead><tr><th>번호</th><th>처음</th><th>다시</th><th>정답</th><th>판단</th></tr></thead><tbody>${o.targets.map(i=>`<tr><td class="mono"><b>${esc(t.items[i].no)}</b></td><td class="mono">${nm(rec.a[i])}</td><td class="mono">${nm(rr.answers[i])}</td><td class="mono">${CIR[+key[i]]}</td><td>${o.fixed.includes(i)?`<span class="pill" style="color:var(--good)">맞힘${o.late.includes(i)?'':' · 실수형'}</span>`:o.blank.includes(i)?'<span class="pill" style="color:var(--muted)">다시 풀 때 비움</span>':`<span class="pill" style="color:var(--bad)">${/[1-5]/.test(rec.a[i]||'')?'또 틀림':'다시 풀어서 틀림'} · 개념형</span>`}</td></tr>`).join('')}</tbody></table></div>
+     ${nw.length?`<p class="sub" style="margin-top:8px">다시 푼 뒤에 정답이나 답안이 바뀌어 새로 틀린 문항: <b>${esc(noRange(nw.map(i=>t.items[i].no)))}</b>. 이 학생은 이 문항을 다시 풀지 못했습니다.</p>`:''}
      ${kr?'':`<div class="row" style="margin-top:8px"><button class="btn small ghost danger" data-act="fr-rt-del" data-v="${esc(t.id+'|'+sid)}">다시 풀기 기록 지우기</button><span class="sub">지우면 학생이 한 번 더 낼 수 있습니다.</span></div>`}`}
   const locked=isAnonCls(rec.cls);
   return `<div class="grid2"><div class="card"><div class="row" style="justify-content:space-between"><h3 class="h-tag" style="margin:0">선생님 한마디 <span class="vis-tag">학생 결과 화면에 보임(정답·해설 공개 뒤)</span></h3><span class="badge">이 시험 ${nFb}/${recs.length}명 작성</span></div>
