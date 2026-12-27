@@ -8,7 +8,17 @@ const lostSend={};// 답을 못 받은 제출이 있던 시험
 const CLOSED_NOTICE='응시가 닫혀 마지막 답안은 저장되지 않았습니다. 선생님께 말씀드리세요.';
 const TOKEN_KEY='gb-student-token';
 
-function saveToken(tok,who){T.token=tok;T.who=tok?(who||null):null;lsSet(TOKEN_KEY,tok?{tok,exp:Date.now()+11*3600e3,who:T.who}:null)}
+function saveToken(tok,who){
+  // 다른 창에서 새로 로그인한 학생의 기록은 지우지 않는다(이 창의 것일 때만 비움)
+  const keep=!tok&&T.token&&(lsGet(TOKEN_KEY,null)||{}).tok!==T.token;
+  T.token=tok;T.who=tok?(who||null):null;if(!keep)lsSet(TOKEN_KEY,tok?{tok,exp:Date.now()+11*3600e3,who:T.who}:null);
+}
+/* 같은 기기의 다른 창에서 로그아웃하거나 다른 학생이 로그인하면 이 창도 앞 학생 화면을 닫는다 */
+window.addEventListener('storage',e=>{
+  if(e.key!==TOKEN_KEY||!T.token)return;const v=lsGet(TOKEN_KEY,null);
+  if(v&&v.tok&&v.who?.sid===(T.me||T.who||{}).sid)return;
+  signOut('다른 창에서 로그아웃했습니다. 다시 로그인해 주세요.');render();
+});
 function loadToken(){const v=lsGet(TOKEN_KEY,null);if(!(v&&v.exp>Date.now()))return null;T.who=v.who||null;return v.tok}
 // 임시 답안은 학번별로 따로 둔다(같은 기기를 여러 학생이 쓰는 경우 남의 마킹이 보이지 않게).
 const dkey=tid=>(T.me?.sid||T.who?.sid||'')+':'+tid;
@@ -202,21 +212,22 @@ document.addEventListener('submit',async e=>{
 });
 let pwSending=false;
 document.addEventListener('submit',async e=>{
-  if(e.target.id!=='stuPw')return;e.preventDefault();if(pwSending)return;// 두 번 눌러도 한 번만 보낸다
+  if(e.target.id!=='stuPw')return;e.preventDefault();const tok=T.token;if(pwSending===tok)return;// 두 번 눌러도 한 번만 보낸다(앞 학생이 보낸 것은 세지 않음)
   const forced=T.mustChange;const nw=$('#pwNew').value,nw2=$('#pwNew2').value;const msg=$('#pwMsg');
   const sid=(T.me||T.who||{}).sid||'';
   const bad=pwProblem(nw,sid)||(nw!==nw2?'새 비밀번호 두 칸이 서로 다릅니다.':'');
   if(bad){T.pwMsg=bad;msg.textContent=bad;return}
-  msg.textContent='저장하는 중…';const btn=e.target.querySelector('button[type="submit"]');pwSending=true;if(btn)btn.disabled=true;
+  msg.textContent='저장하는 중…';const btn=e.target.querySelector('button[type="submit"]');pwSending=tok;if(btn)btn.disabled=true;
   try{
     const d=await rpc('student_change_password',forced?{p_token:T.token,p_new:nw}:{p_token:T.token,p_new:nw,p_old:$('#pwOld').value});
+    if(tok!==T.token)return;// 기다리는 사이 로그아웃함: 다음 학생 화면을 건드리지 않는다
     // 처음 정하기인데 '지금 비밀번호가 다르다'는 답은, 앞서 보낸 것이 이미 저장됐는데 답만 못 받았다는 뜻이다(약한 와이파이). 가두지 않고 들여보낸다.
     if(!d.ok&&forced&&d.error==='wrong_old'){T.mustChange=false;T.pwMsg='';T.view='home';T.notice='비밀번호는 처음 저장을 눌렀을 때 이미 바뀌었습니다. 다음에는 그때 적은 비밀번호로 로그인하세요.';await enterHome();return}
     if(!d.ok){T.pwMsg={wrong_old:'지금 비밀번호가 맞지 않습니다.',too_short:`비밀번호는 ${PW_MIN}자 이상이어야 합니다.`,too_long:'비밀번호가 너무 깁니다. 조금 짧게 정해 주세요.',same_as_sid:'학번과 같은 비밀번호는 쓸 수 없습니다.'}[d.error]||'바꾸지 못했습니다. 다시 시도해 주세요.';msg.textContent=T.pwMsg;return}
     T.mustChange=false;T.pwMsg='';T.view='home';toast('새 비밀번호를 저장했습니다');
     await enterHome();
   }catch(err){if(!errHandled(err))msg.textContent=forced?'서버의 답을 받지 못했습니다. 다시 눌러 주세요. 이미 바뀌었을 수도 있으니 지금 적은 비밀번호를 기억해 두세요.':'서버의 답을 받지 못했습니다. 이미 바뀌었을 수도 있으니, 다시 눌러서 안 되면 새 비밀번호로 로그인해 보세요.'}
-  finally{pwSending=false;if(btn)btn.disabled=false}
+  finally{if(pwSending===tok)pwSending=false;if(btn)btn.disabled=false}
 });
 document.addEventListener('change',e=>{if(e.target.dataset?.pwshow==null)return;e.target.closest('form').querySelectorAll('input[autocomplete$="password"]').forEach(x=>x.type=e.target.checked?'text':'password')});
 /* 로그인 직후·다시 열었을 때: 시험 목록을 읽어 들어간다. 인터넷 문제면 로그인은 그대로 두고 '다시 시도' 화면을 보인다. */

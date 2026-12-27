@@ -14,7 +14,7 @@ let pass=0,fail=0;const ok=(c,m)=>{c?pass++:fail++;console.log(c?'  ok ':'FAIL '
     if(after&&after.test(u)){after=null;const resp=await r.fetch();await new Promise(z=>{held=z});return r.fulfill({response:resp}).catch(()=>{})}
     if(before&&before.test(u)){before=null;await new Promise(z=>{held=z})}await r.continue().catch(()=>{})});
   const p=await x.newPage();p.on('pageerror',e=>errs.push(String(e)));const caught=async()=>{for(let i=0;i<60&&!held;i++)await p.waitForTimeout(50);return !!held},free=async()=>{const h=held;held=null;h&&h();await p.waitForTimeout(800)};
-  const text=()=>p.evaluate(()=>document.querySelector('#app').innerText.replace(/\s+/g,' ')+' '+(document.querySelector('.toast')?.textContent||'')),poll=async()=>{await p.evaluate(()=>poll());await p.waitForTimeout(300)};
+  const text=()=>p.evaluate(()=>(document.querySelector('#app')?.innerText||'').replace(/\s+/g,' ')+' '+(document.querySelector('.toast')?.textContent||'')),poll=async()=>{await p.evaluate(()=>poll());await p.waitForTimeout(300)};
   const login=async s=>{await p.waitForSelector('#lgSid');await p.fill('#lgSid',s);await p.fill('#lgCode',s);await p.click('#stuLogin button[type=submit]');await p.waitForSelector('[data-act=logout]')},out=async()=>{await p.click('[data-act=logout]');await p.waitForSelector('#lgSid',{timeout:3000}).catch(()=>{})};
   await p.goto('http://127.0.0.1:8099/index.html');await login('10101');
   // 교사가 바꾸면 따라 바뀜
@@ -34,5 +34,15 @@ let pass=0,fail=0;const ok=(c,m)=>{c?pass++:fail++;console.log(c?'  ok ':'FAIL '
   if(!await p.locator('[data-act=logout]').count())await login('10103');
   before=/student_logout/;await p.click('[data-act=logout]');await caught();ok(await p.locator('#lgSid').count()===1,'인터넷이 느려도 로그아웃하면 바로 로그인 화면');if(await p.locator('#lgSid').count())await login('10104');await free();ok(await p.evaluate(()=>T.me?.sid)==='10104','로그아웃이 늦게 끝나도 다음 학생은 그대로');
   ok(q("select count(*) from student_sessions s join students t on t.id=s.student_id where t.sid='10103'")==='0','서버의 로그인 기록도 지워짐');
+  // 비밀번호 바꾸기가 늦게 끝나는 동안 다음 학생(첫 로그인)이 들어옴
+  q("update students set must_change_pw=true where sid='10105'");await p.click('[data-act=pw]');await p.fill('#pwOld','10104');await p.fill('#pwNew','abcd1234');await p.fill('#pwNew2','abcd1234');after=/student_change_password/;await p.click('#stuPw button[type=submit]');await caught();await out();ok(await p.locator('#lgCode').inputValue()===''&&await p.locator('#lgSid').inputValue()==='','로그아웃하면 학번·비밀번호 칸이 비어 있음');
+  await p.fill('#lgSid','10105');await p.fill('#lgCode','10105');await p.click('#stuLogin button[type=submit]');await p.waitForSelector('#pwNew');await p.fill('#pwNew','wxyz9876');await free();ok(await p.locator('#pwNew').count()===1&&await p.locator('#pwNew').inputValue()==='wxyz9876','앞 학생의 비밀번호 저장이 늦게 끝나도 다음 학생이 적던 칸은 그대로');
+  if(await p.locator('#pwNew').count()){await p.fill('#pwNew2','wxyz9876');await p.click('#stuPw button[type=submit]');await p.waitForTimeout(600)}ok(q("select must_change_pw from students where sid='10105'")==='f','다음 학생의 비밀번호가 저장됨');
+  // 뒤로 단추
+  await p.goto('http://127.0.0.1:8099/index.html');await p.waitForTimeout(500);if(!await p.locator('[data-act=logout]').count())await login('10106');await p.click(`[data-act=result][data-v="${Ts[0]}"]`);await p.waitForTimeout(400);const nm=await p.evaluate(()=>T.me.name);await out();await p.waitForTimeout(300);await p.goForward().catch(()=>{});await p.waitForTimeout(500);const f1=await text();await p.goBack().catch(()=>{});await p.waitForTimeout(500);ok(/학생 로그인/.test(f1)&&!(f1+await text()).includes(nm),'로그아웃 뒤 앞으로·뒤로 단추를 눌러도 앞 학생 화면이 안 보임');
+  // 다른 창
+  await p.goto('http://127.0.0.1:8099/index.html');await login('10107');await p.click(`[data-act=result][data-v="${Ts[0]}"]`);await p.waitForTimeout(400);const n7=await p.evaluate(()=>T.me.name);
+  const p2=await x.newPage();p2.on('pageerror',e=>errs.push(String(e)));await p2.goto('http://127.0.0.1:8099/index.html');await p2.waitForSelector('[data-act=logout]');await p2.click('[data-act=logout]');await p2.waitForSelector('#lgSid');await p.waitForTimeout(400);ok(!(await text()).includes(n7),'한 창에서 로그아웃하면 다른 창의 결과도 사라짐');
+  await p2.fill('#lgSid','10108');await p2.fill('#lgCode','10108');await p2.click('#stuLogin button[type=submit]');await p2.waitForSelector('[data-act=logout]');await p.waitForTimeout(900);await p.evaluate(()=>T.token&&refreshHome().catch(()=>{}));await p.waitForTimeout(300);await p2.reload();await p2.waitForTimeout(700);ok(await p2.evaluate(()=>T.me?.sid)==='10108','옛 창 때문에 새로 로그인한 학생이 새로고침 뒤 로그아웃되지 않음');
   ok(!errs.length,'화면 오류 없음 '+errs.slice(0,3).join(' | '));console.log(`\n${pass} ok, ${fail} fail`);await b.close();process.exit(fail?1:0);
 })().catch(e=>{console.error(e);process.exit(2)});

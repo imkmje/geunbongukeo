@@ -603,7 +603,7 @@ document.addEventListener('click',async e=>{
     case 'site-save':{const v2={title:normName($('#siteTitle').value),student_subtitle:normName($('#siteStu').value),teacher_subtitle:normName($('#siteTch').value)};if(!v2.title){toast('제목을 적어 주세요');break}await api(async()=>chk(await sb.from('site_settings').update({...v2,updated_at:nowIso()}).eq('id',1).select()).length||(()=>{throw new Error('설정 표가 없습니다. Supabase에서 최신 schema.sql을 다시 실행해 주세요')})(),'제목을 저장했습니다');break}
     case 'qr':openQr();break;
     case 'reload':if(S.loadErr&&S.session){await afterLogin(S.session);break}S.ready=false;render();try{await load();toast('새로 불러왔습니다')}catch(e){console.error(e);if(S.session)toast('새로 불러오지 못해 전에 읽은 자료를 보입니다. 인터넷 연결을 확인해 주세요')}S.ready=true;render();break;
-    case 'logout':S.session=null;S.teacher=false;S.lgMsg='';await sb.auth.signOut({scope:'local'});/* 이 기기만. 기본값은 모든 기기의 로그인을 푼다 */S.live={tests:{},keys:{},stats:{},subs:{},manual:{},config:{},roster:{}};render();break;
+    case 'logout':S.session=null;S.teacher=false;S.lgMsg='';renderTabs();$('#app').innerHTML='<div class="card empty"><h2>로그아웃하는 중입니다</h2><p>로그인 화면이 나올 때까지 창을 닫지 마세요.</p></div>';await sb.auth.signOut({scope:'local'});/* 이 기기만. 기본값은 모든 기기의 로그인을 푼다 */S.live={tests:{},keys:{},stats:{},subs:{},manual:{},config:{},roster:{}};render();break;
     case 'edit-save':await saveEdit();break;
     case 'imp-parse':S.importText=$('#impText').value;b.disabled=true;if(!(await freshLoad())){render();break}S.importPreview=parseImport(S.importText,S.importTest);S.impResult='';render();break;
     case 'sub-more':S.subN+=SUB_PAGE;render();break;
