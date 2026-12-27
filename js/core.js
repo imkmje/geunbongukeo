@@ -152,13 +152,15 @@ function lineChart(labels,series,{h=230,max=1,legend=true}={}){
   const step=Math.max(1,Math.ceil(38/(labels.length>1?pw/(labels.length-1):pw)));
   labels.forEach((lb,i)=>{if((labels.length-1-i)%step)return;g+=`<text x="${x(i)}" y="${H-10}" text-anchor="middle" font-size="12" tabindex="0" data-tip="${esc(lb)}"><title>${esc(lb)}</title>${esc(shortLb(String(lb)))}</text>`});
   const ends=[];
-  for(const s of series){
+  // 첫 선(학생 화면의 '나')이 맨 위에 오게 뒤에서부터 그린다. 점이 거의 겹치면 밑의 점을 크게 그려 테두리로 보이게 하고, 누르면 겹친 값을 함께 보인다.
+  const near=(s,i,px)=>series.filter(o=>o!==s&&o.values[i]!=null&&Math.abs(y(o.values[i])-y(s.values[i]))<px);
+  for(const s of [...series].reverse()){
     const pts=s.values.map((v,i)=>v==null?null:[x(i),y(v),v,i]).filter(Boolean);if(!pts.length)continue;
     g+=`<polyline fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${pts.map(p=>p[0]+','+p[1]).join(' ')}"/>`;
-    for(const p of pts){g+=`<circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="${s.color}" stroke="var(--paper)" stroke-width="2"/><circle cx="${p[0]}" cy="${p[1]}" r="14" fill="transparent" tabindex="0" data-tip="${esc(labels[p[3]]+'\n'+s.name+': '+Math.round(p[2]*100)+'%')}"/>`}
+    for(const p of pts){const under=near(s,p[3],7).some(o=>series.indexOf(o)<series.indexOf(s));g+=`<circle cx="${p[0]}" cy="${p[1]}" r="${under?8:4.5}" fill="${s.color}" stroke="var(--paper)" stroke-width="2"/><circle cx="${p[0]}" cy="${p[1]}" r="14" fill="transparent" tabindex="0" data-tip="${esc(labels[p[3]]+[s,...near(s,p[3],14)].map(o=>'\n'+o.name+': '+Math.round(o.values[p[3]]*100)+'%').join(''))}"/>`}
     const last=pts[pts.length-1];ends.push({y:last[1],name:s.name,color:s.color,v:last[2]});
   }
-  ends.sort((a,b)=>a.y-b.y);for(let i=1;i<ends.length;i++)if(ends[i].y-ends[i-1].y<15)ends[i].y=ends[i-1].y+15;
+  ends.reverse().sort((a,b)=>a.y-b.y);for(let i=1;i<ends.length;i++)if(ends[i].y-ends[i-1].y<15)ends[i].y=ends[i-1].y+15;
   for(const e of ends)g+=`<text x="${L+pw+10}" y="${e.y+4}" font-size="12.5" style="fill:var(--ink)">${esc(e.name)} ${Math.round(e.v*100)}</text>`;
   const lg=legend&&series.length>1?`<div class="legend">${series.map(s=>`<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join('')}</div>`:'';
   return `${lg}<svg viewBox="0 0 ${W} ${H}" width="100%" style="${small?'max-width:520px':''}" role="img" aria-label="회차별 추이 그래프">${g}</svg>`;
