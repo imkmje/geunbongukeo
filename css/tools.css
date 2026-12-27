@@ -17,8 +17,11 @@
 
 /* 해설 화면 (프로젝터): 학생 이름 없음, 큰 글씨 */
 body:has(.proj){overflow:hidden}
+.proj:focus{outline:none}
 .proj{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;padding:20px max(20px,env(safe-area-inset-left,0px)) 40px;font-size:20px}
 .pj-bar-top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end;justify-content:space-between;border-bottom:2px solid var(--brand);padding-bottom:12px;margin-bottom:16px}
+/* 넓은 화면: 아래 문항으로 내려가도 '정답 보이기'·닫기 단추가 위에 남는다 */
+@media (min-width:900px) and (min-height:560px){.pj-bar-top{position:sticky;top:-20px;z-index:3;background:var(--bg);margin-top:-20px;padding-top:20px}}
 .pj-title h2{font-size:30px;margin:0}
 .pj-sub{font-size:18px;color:var(--ink2)}
 .pj-ctrl{gap:8px}

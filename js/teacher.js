@@ -174,11 +174,13 @@ function keepKeys(){
     dt:[...app.querySelectorAll('details')].map(e=>[key('d'+(e.querySelector('summary')?.textContent||'').replace(/\d+/g,'')+(e.classList.contains('ex')?e.textContent.slice(0,120):'')),e])};
 }
 function renderKeep(){
+  const af=document.activeElement,fa=af&&$('#app').contains(af)&&af.dataset.act?[af.dataset.act,af.dataset.v||'']:null;// 키보드로 고른 단추
   const pj=document.querySelector('.proj'),py=pj?pj.scrollTop:0,y=scrollY,K=keepKeys();
   const tb=new Map(K.tb.filter(([,e])=>e.scrollLeft).map(([k,e])=>[k,e.scrollLeft])),dt=new Map(K.dt.map(([k,e])=>[k,e.open]));
   render();
   const N=keepKeys();for(const [k,e] of N.dt)if(dt.has(k)&&e.open!==dt.get(k))e.open=dt.get(k);
   for(const [k,e] of N.tb)if(tb.has(k))e.scrollLeft=tb.get(k);
+  if(fa){const b=[...$('#app').querySelectorAll('[data-act]')].find(x=>x.dataset.act===fa[0]&&(x.dataset.v||'')===fa[1]);if(b)b.focus({preventScroll:true})}
   const p2=document.querySelector('.proj');if(p2&&py)p2.scrollTop=py;
   if(scrollY!==y)scrollTo({top:y,behavior:'instant'});
 }
@@ -231,6 +233,8 @@ function renderView(){
   {if(S.cf&&!classes().includes(S.cf))S.cf='';html+=((!['manage','classes','data'].includes(S.tab)&&allClasses().length)||(S.tab==='manage'&&!S.edit&&!S.reg&&classes().length>1)?clsBar():'')+({class:viewClass,live:viewLive,student:viewStudentReport,trend:viewTrend,manage:viewManage,classes:viewClasses,data:viewData}[S.tab]||viewClass)()}
   app.innerHTML=html;
   afterRender();
+  // 해설 화면: PageDown·화살표(무선 프리젠터의 넘김 단추)로 내려가게 초점을 둔다
+  const pj=document.querySelector('.proj');if(pj&&(!document.activeElement||document.activeElement===document.body))pj.focus({preventScroll:true});
 }
 /* 시험 칩(반 분석·학생 리포트·실시간 현황이 모두 이것을 쓴다): 칩에는 'N차시'와 상태만, 전체 제목은 마우스를 올리거나 길게 누르면(data-tip)
    보이고 고른 시험의 전체 제목은 아래 카드 제목에 나온다. 칩은 같은 크기의 격자로 놓고, 2줄을 넘으면 그 안에서 위아래로 넘긴다(afterRender가 고른 칩이 보이게 맞춤). */

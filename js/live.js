@@ -76,7 +76,7 @@ function viewProjector(t,key,R){
         <div class="pj-top">${x.top?`<span class="pj-tw">많이 고른 오답</span> <span class="pj-tw"><b>${x.top.opts.length>3?'고르게 나뉨':x.top.opts.map(o=>CIR[o]).join('·')}</b> ${x.top.opts.length>3?'':(x.top.opts.length>1?'각 ':'')+rate(x.top.share)}</span>${x.blank>=.2?` <span class="pj-tw">비움 ${rate(x.blank)}</span>`:''}`:(x.n?(x.wrong?`비운 학생 ${rate(x.blank)}`:'오답을 고른 학생 없음'):'아직 답 없음')}${L.showKey&&x.ans?` <span class="pj-key">정답 ${CIR[+x.ans]}</span>`:''}</div></div>
       <div class="pj-dist" aria-label="선지별 비율">${dist}</div></div>`;
   };
-  return `<div class="proj" role="dialog" aria-modal="true" aria-label="해설 화면">
+  return `<div class="proj" tabindex="-1" role="dialog" aria-modal="true" aria-label="해설 화면">
    <div class="pj-bar-top"><div class="pj-title"><h2>${esc(t.title)}</h2><span class="pj-sub">${R.done}/${R.rows.length}명 제출 · 답안 ${B.n}개${B.avgWrong!=null?` · 평균 오답률 ${rate(B.avgWrong)}`:''}${S.demo||!L.at?'':' · '+esc(lvTime(L.at))+' 확인'}</span></div>
      <div class="row pj-ctrl"><div class="seg" role="group" aria-label="정렬"><button data-act="lv-sort" data-v="no" aria-pressed="${L.sort==='no'}">번호순</button><button data-act="lv-sort" data-v="wrong" aria-pressed="${L.sort==='wrong'}">오답률 높은 순</button></div>
        <button class="btn" data-act="lv-key" aria-pressed="${L.showKey}">${L.showKey?'정답 가리기':'정답 보이기'}</button><button class="btn" data-act="lv-full">전체 화면</button><button class="btn" data-act="lv-refresh">새로고침</button><button class="btn primary" data-act="lv-proj-off">닫기 (Esc)</button></div></div>
@@ -124,7 +124,7 @@ document.addEventListener('click',async e=>{
     case 'lv-proj':{const t=lvTest();if(t&&lvClasses().some(c=>!isHiddenCls(c)&&isOpen(t,c))){toast('응시를 닫은 뒤에 해설 화면을 열 수 있습니다');break}L.proj=true;render();break}
     case 'lv-proj-off':L.proj=false;if(document.fullscreenElement)document.exitFullscreen?.();render();break;
     case 'lv-sort':L.sort=v;render();break;
-    case 'lv-key':L.showKey=!L.showKey;render();break;
+    case 'lv-key':L.showKey=!L.showKey;renderKeep();break;
     case 'lv-full':if(document.fullscreenElement)document.exitFullscreen?.();else document.documentElement.requestFullscreen?.().catch(()=>toast('이 브라우저에서는 전체 화면을 쓸 수 없습니다. F11 키를 눌러 보세요'));break;
   }
 });
