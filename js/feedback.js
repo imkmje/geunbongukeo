@@ -8,7 +8,7 @@ const FR={stExp:null,tf:{cls:'',q:'',n:FR_PAGE},fb:{},rt:{},kr:new Set(),draft:{
 
 /* load()가 부른다: feedback·retries·정답 공개 여부를 읽는다. 표가 아직 없으면(스키마를 다시 실행하기 전) 안내만 한다.
    다 읽은 뒤에 한꺼번에 바꾼다: 읽는 동안이나 인터넷·서버가 잠깐 멈췄을 때 있던 한마디가 사라진 것처럼 보이지 않게. */
-async function frLoad(){
+async function frLoad(still){
   const N={fb:{},rt:{},kr:new Set(),err:null};
   const all=async(t,cols,ord)=>{const out=[];for(let from=0;;from+=1000){let q=sb.from(t).select(cols);for(const c of ord)q=q.order(c);const r=await q.range(from,from+999);if(r.error)throw r.error;out.push(...r.data);if(r.data.length<1000)return out}};
   try{
@@ -21,6 +21,7 @@ async function frLoad(){
   }catch(e){
     console.error(e);if(serverBusy(e)||errKo(e)===errKo('failed to fetch'))throw e;// 잠깐의 문제: 예전 내용을 두고, 부른 쪽이 '읽지 못했다'고 알린다
     N.err=e?.message||String(e)}
+  if(still&&!still())return;// 그사이 더 새로운 읽기가 들어갔다
   Object.assign(FR,N);
 }
 const frMissing=()=>FR.err?`<p class="note" style="margin-top:10px"><b>한마디·다시 풀기 자료를 읽지 못했습니다.</b> Supabase SQL Editor에서 최신 <span class="mono">supabase/schema.sql</span>을 다시 실행해 주세요. (${esc(FR.err)})</p>`:'';

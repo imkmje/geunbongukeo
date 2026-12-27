@@ -89,7 +89,10 @@ async function loginGone(act){
 }
 /* 반마다의 응시·공개 상태를 한 줄로(다른 기기에서 바뀌었는지 견주는 데 씀) */
 const stageSig=rows=>rows.map(r=>[r.test_id,r.class_id,+!!r.is_open,+!!r.closed_once,+!!r.released,+!!r.key_released].join()).sort().join('|');
+/* 전체 읽기가 겹칠 수 있다(비밀번호 초기화 뒤의 읽기 + 결과 공개). 나중에 시작한 읽기가 이미 화면에 들어갔으면, 늦게 끝난 옛 읽기는 버린다. */
+let loadSeq=0,loadDone=0;
 async function load(){
+  const seq=++loadSeq;
   if(await loginGone())throw new Error('로그인이 풀렸습니다');// 풀린 채로 읽으면 빈 자료가 올 수 있다
   // Supabase는 한 번에 최대 1000줄만 돌려주므로(.limit을 더 크게 줘도 마찬가지) 1000줄씩 나눠 끝까지 읽는다.
   const ORD={classes:['id'],students:['id'],tests:['id'],test_keys:['test_id'],test_class:['test_id','class_id'],submissions:['id']};
@@ -97,6 +100,7 @@ async function load(){
   const COLS={students:'id,sid,name,class_id,must_change_pw,fail_count,locked_until,created_at'};
   const fetchAll=async t=>{const out=[];for(let from=0;;from+=1000){let q=sb.from(t).select(COLS[t]||'*');for(const c of ORD[t])q=q.order(c);const rows=chk(await q.range(from,from+999));out.push(...rows);if(rows.length<1000)return out}};
   const [cl,st,ts,tk,tc,sub]=await Promise.all(Object.keys(ORD).map(fetchAll));
+  if(seq<loadDone)return;loadDone=seq;
   cl.sort((a,b)=>(a.created_at||'').localeCompare(b.created_at||'')||a.name.localeCompare(b.name,'ko'));
   const cById={};const idx={classByName:{},studentBySid:{},studentById:{}};
   for(const c of cl){cById[c.id]=c.name;idx.classByName[c.name]=c.id}
@@ -109,7 +113,7 @@ async function load(){
   for(const k of tk)L.keys[k.test_id]={a:k.answers||'',nat:k.nat,ex:k.ex,tags:k.tags};
   for(const x of sub){const s0=idx.studentById[x.student_id];if(!s0)continue;const m=L.manual[s0.id]=L.manual[s0.id]||{name:s0.sid+' '+s0.name,answers:{}};m.answers[x.test_id]={a:x.answers,at:Date.parse(x.submitted_at)||0,cls:cById[s0.class_id]||'',src:x.src}}
   S.live=L;S.idx=idx;S.stSig=stageSig(tc);
-  await frLoad();// js/feedback.js: 한마디·다시 풀기·정답 공개 단계
+  await frLoad(()=>seq===loadDone);// js/feedback.js: 한마디·다시 풀기·정답 공개 단계
   S.site=await loadSite(sb,'teacher');
 }
 /* 저장·내보내기 직전에 최신 자료를 다시 읽는다. 화면을 연 뒤에 낸 답안이 반 평균이나 파일에서 빠지지 않게. 못 읽으면 false(그 일을 멈춘다). */

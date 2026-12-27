@@ -20,5 +20,12 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  '+m)}else{fai
   const rel=p.evaluate(T=>releaseClasses(T,['가상1반']).then(()=>recordsFor(T,'가상1반',true).length),T);await p.waitForTimeout(500);go();const n=await rel;
   const st=JSON.parse(q(`select c.stats from test_class c join classes k on k.id=c.class_id where k.name='가상1반' and c.test_id='${T}'`));
   ok(held>0&&n===34&&st.n===34,`결과 공개 도중 늦게 온 옛 답이 반 평균에 섞이지 않음 (화면 ${n}명, 저장 ${st.n}명)`);
+  // 비밀번호 초기화 뒤의 전체 읽기가 늦게 끝나는 사이 결과를 공개한다(소수반)
+  q(`insert into submissions(test_id,student_id,answers) select '${T}',id,'3152411111' from students where sid in ('10301','10302')`);await p.evaluate(()=>freshLoad());
+  let go2,held2=0;const gate2=new Promise(r=>go2=r);await p.route(/rest\/v1\/submissions/,async r=>{if(held2++)return r.fallback();const a=await r.fetch();await gate2;await r.fulfill({response:a})});
+  await p.evaluate(()=>{resetPw(S.idx.studentBySid['10301'].id)});await p.waitForTimeout(400);q(`insert into submissions(test_id,student_id,answers) select '${T}',id,'3152413524' from students where sid in ('10303','10304')`);
+  const rel2=p.evaluate(T=>api(()=>releaseClasses(T,['소수반']),'공개'),T);await p.waitForTimeout(500);go2();await rel2;await p.waitForTimeout(1200);
+  const n2=q(`select c.stats->>'n' from test_class c join classes k on k.id=c.class_id where k.name='소수반' and c.test_id='${T}'`),v2=await p.evaluate(T=>[recordsFor(T,'소수반',true).length,isRel(D().tests[T],'소수반')],T);
+  ok(held2>0&&n2==='4'&&v2[0]===4&&v2[1],`겹친 전체 읽기 가운데 늦게 온 옛것을 버림 (저장 ${n2}명, 화면 ${v2[0]}명, 공개 표시 ${v2[1]})`);
   ok(!errs.length,'화면 오류 없음 '+errs.slice(0,3).join(' | '));console.log(`\n${pass} ok, ${fail} fail`);await b.close();process.exit(fail?1:0);
 })().catch(e=>{console.error(e);process.exit(2)});
