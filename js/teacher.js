@@ -395,7 +395,12 @@ function newItems(kind,n){
 }
 /* 편집 중에 바뀐 것이 있는지: 편집을 열 때의 모습과 비교한다 */
 const editSig=E=>JSON.stringify([E.title,E.date,E.items,E.key,E.nat,E.ex,E.tags]);
-const editDirty=()=>!!S.edit&&editSig(S.edit)!==S.edit.sig0;
+/* 붙여넣거나 적기만 하고 '적용'을 누르지 않은 칸: 그대로 저장하면 말없이 빠지므로 묻는다 */
+const PASTE=[['nat','natText','전국 자료','전국 자료 적용'],['ex','exText','해설','해설 적용'],['tag','tagText','오답 선지 오류 유형','오류 유형 적용']];
+const pasteLeft=()=>{const E=S.edit;if(!E)return [];const L=PASTE.filter(([k,f])=>(S[f]||'').trim()&&S[f]!==E.used?.[k]).map(x=>x.slice(2));
+  if([...document.querySelectorAll('[id^="bulk-"]')].some(x=>x.tagName==='INPUT'&&x.value.trim()))L.unshift(['정답 한 번에 넣기','정답 채우기']);return L};
+const pasteUsed=(k,f)=>{(S.edit.used=S.edit.used||{})[k]=S[f]};
+const editDirty=()=>!!S.edit&&(editSig(S.edit)!==S.edit.sig0||pasteLeft().length>0);
 /* 저장된 시험을 편집 칸 모양으로 */
 function editFrom(id){const t=D().tests[id];return {id,title:t.title,date:t.date||'',items:JSON.parse(JSON.stringify(t.items)),key:keyOf(id).concat(Array(t.items.length).fill('0')).slice(0,t.items.length),nat:JSON.parse(JSON.stringify(natOf(id)||[])),ex:JSON.parse(JSON.stringify(D().keys[id]?.ex||[])),tags:JSON.parse(JSON.stringify(D().keys[id]?.tags||[]))}}
 function startEdit(id){
@@ -501,7 +506,7 @@ function viewManage(){
       <p class="sub" style="margin-bottom:10px">한 줄에 한 명씩 <span class="mono">학번 이름 답안</span> 또는 <span class="mono">학번 답안</span>으로 적습니다. 빈 칸은 0으로 적습니다. 반 명단에 있는 학번만 저장되며(반은 그 학생의 반으로 저장), 학생이 직접 낸 답안이 있으면 이것으로 바뀝니다.</p>
       <label class="f">이름·답안 줄이 들어갈 회차<select id="impTest" data-act="imp-test">${ts.map(t=>`<option value="${t.id}" ${t.id===S.importTest?'selected':''}>${esc(t.title)}</option>`).join('')}</select></label>
             <textarea id="impText" rows="7" style="margin-top:10px" placeholder="${hasElectives(it)?'20315 김하늘 3152413524135241352413524135241352413524135 언매':'20315 김하늘 315241352413524135241352413524135241352413524'}">${esc(S.importText)}</textarea>
-      <div class="row" style="margin-top:8px"><button class="btn" data-act="imp-parse">확인하기</button>${pv&&pv.ok.length?`<button class="btn primary" data-act="imp-save">${pv.ok.every(o=>o.tid===S.importTest)?esc(sessionLabel(it.title,20))+'에 ':''}${pv.ok.length}명 저장</button>`:''}${pv&&pv.bad.length?`<span class="sub" style="color:var(--bad)">✗ ${pv.bad.length}줄은 저장하지 않습니다</span>`:''}</div>
+      <div class="row" style="margin-top:8px"><button class="btn" data-act="imp-parse">확인하기</button>${pv&&pv.ok.length?`<button class="btn primary imp-go" data-act="imp-save">${pv.ok.every(o=>o.tid===S.importTest)?esc(sessionLabel(it.title,20))+'에 ':''}${pv.ok.length}명 저장</button>`:''}${pv&&pv.bad.length?`<span class="sub imp-go" style="color:var(--bad)">✗ ${pv.bad.length}줄은 저장하지 않습니다</span>`:''}</div>
       ${S.impResult&&!pv?`<p class="note" role="status" style="margin-top:10px">${esc(S.impResult)}</p>`:''}
       ${pv?`<div class="imp-pv" role="status">${pv.rows.length?'':'<p class="muted">읽을 줄이 없습니다.</p>'}${pv.rows.map(o=>o.ok?`<div>✓ <span class="muted">${o.line}줄</span> ${esc(o.name)} · ${esc(o.cls||'반 없음')} · ${o.cnt}문항${o.el?' · '+esc(o.el):''}${o.tid!==S.importTest?' · '+esc(sessionLabel(D().tests[o.tid]?.title||'',20)):''}${o.typed?` <span class="imp-warn">적은 이름은 ${esc(o.typed)}입니다. 학번이 맞는지 확인해 주세요.</span>`:''}${impHad(o)}</div>`:`<div class="bad">✗ <span class="muted">${o.line}줄</span> ${esc(o.sid||o.text)} · ${esc(o.msg)}</div>`).join('')}${pv.dup.length?`<p class="note" style="margin-top:8px"><b>같은 학번이 두 줄 이상 있습니다(${esc(pv.dup.join(', '))}).</b> 어느 줄이 맞는지 알 수 없어 그 학번은 저장하지 않습니다. 한 줄만 남기고 다시 <b>확인하기</b>를 눌러 주세요.</p>`:''}</div>`:''}
     </div><div class="card"><h3>${esc(it.title)} 제출 현황</h3><div id="subBox">${subTable()}</div></div></div>`;
@@ -583,12 +588,12 @@ document.addEventListener('click',async e=>{
     case 'key':{const i=+b.dataset.i;S.edit.key[i]=S.edit.key[i]===v?'0':v;b.parentElement.querySelectorAll('.bub').forEach(x=>x.setAttribute('aria-pressed',S.edit.key[i]===x.dataset.v));break}
     case 'pts':{const i=+b.dataset.i;const it=S.edit.items[i];it.pts=it.pts===3?2:3;render();break}
     case 'bulk':{const E=S.edit;let n=0;const off=[];for(const g of ['','화작','언매']){const el=$('#bulk-'+(g||'c'));if(!el||!el.value.trim())continue;const F=fillKey(E.items,E.key,el.value,g);n+=F.n;if(F.got!==F.need)off.push(`${g?g+' ':''}읽은 정답 ${F.got}개, 문항 ${F.need}개`)}render();toast(n+'문항 정답을 채웠습니다'+(off.length?`. 개수가 다릅니다(${off.join(' · ')}). 빠지거나 더 적은 숫자가 없는지 확인해 주세요`:''));break}
-    case 'nat-apply':{S.natText=$('#natText').value;if(!await sessionOk(S.natText))break;const res=parseNat(S.edit,S.natText);render();toast(res.ok+'문항 적용'+(res.meta?' · '+res.meta:'')+(res.bad.length?`, 읽지 못한 줄 ${res.bad.length}개(${res.bad.slice(0,3).join(', ')})`:'')+(res.odd.length?`. 확인이 필요한 문항이 있습니다 - ${oddText(res.odd)}`:'')+exWarn(exMismatch(S.edit)));break}
+    case 'nat-apply':{S.natText=$('#natText').value;if(!await sessionOk(S.natText))break;const res=parseNat(S.edit,S.natText);if(res.ok||res.meta)pasteUsed('nat','natText');render();toast(res.ok+'문항 적용'+(res.meta?' · '+res.meta:'')+(res.bad.length?`, 읽지 못한 줄 ${res.bad.length}개(${res.bad.slice(0,3).join(', ')})`:'')+(res.odd.length?`. 확인이 필요한 문항이 있습니다 - ${oddText(res.odd)}`:'')+exWarn(exMismatch(S.edit)));break}
     case 'nat-clear':S.edit.nat=[];render();break;
     case 'range':{const E=S.edit;const a=+$('#rgFrom').value,z=+$('#rgTo').value,ar=$('#rgArea').value,ty=$('#rgType').value.trim(),se=$('#rgSet').value.trim();let n=0;E.items.forEach(it=>{const no=parseInt(it.no,10);if(no>=Math.min(a,z)&&no<=Math.max(a,z)){it.area=ar;if(ty)it.type=ty;if(se)it.set=se;n++}});render();toast(n+'문항을 '+ar+'(으)로 지정했습니다');break}
-    case 'ex-apply':{S.exText=$('#exText').value;if(!await sessionOk(S.exText))break;const r=parseEx(S.edit,S.exText);render();toast(r.n?r.n+'문항에 해설을 넣었습니다'+(r.none.length?` · 해설이 없는 문항: ${r.none.length>8?r.none.length+'개':r.none.join(', ')+'번'}`:'')+exWarn(r.mismatch)+(r.cut.length?` · 너무 길어 뒷부분을 자른 문항: ${r.cut.join(', ')}번`:''):'문항 번호를 찾지 못해 해설을 넣지 않았습니다. 각 문항을 [1] 또는 1.처럼 번호로 시작해 주세요');break}
+    case 'ex-apply':{S.exText=$('#exText').value;if(!await sessionOk(S.exText))break;const r=parseEx(S.edit,S.exText);if(r.n)pasteUsed('ex','exText');render();toast(r.n?r.n+'문항에 해설을 넣었습니다'+(r.none.length?` · 해설이 없는 문항: ${r.none.length>8?r.none.length+'개':r.none.join(', ')+'번'}`:'')+exWarn(r.mismatch)+(r.cut.length?` · 너무 길어 뒷부분을 자른 문항: ${r.cut.join(', ')}번`:''):'문항 번호를 찾지 못해 해설을 넣지 않았습니다. 각 문항을 [1] 또는 1.처럼 번호로 시작해 주세요');break}
     case 'ex-clear':S.edit.ex=[];render();break;
-    case 'tag-apply':{S.tagText=$('#tagText').value;const r=parseTags(S.edit,S.tagText);render();toast(r.n+'문항에 꼬리표를 넣었습니다'+(r.onKey.length?` · 정답 선지라서 뺀 꼬리표: ${noRange(r.onKey)}. 번호나 정답이 맞는지 확인해 주세요`:'')+(r.bad.length?` · 읽지 못한 줄 ${r.bad.length}개(${r.bad.slice(0,3).join(', ')})`:''));break}
+    case 'tag-apply':{S.tagText=$('#tagText').value;const r=parseTags(S.edit,S.tagText);if(r.n)pasteUsed('tag','tagText');render();toast(r.n+'문항에 꼬리표를 넣었습니다'+(r.onKey.length?` · 정답 선지라서 뺀 꼬리표: ${noRange(r.onKey)}. 번호나 정답이 맞는지 확인해 주세요`:'')+(r.bad.length?` · 읽지 못한 줄 ${r.bad.length}개(${r.bad.slice(0,3).join(', ')})`:''));break}
     case 'tag-clear':S.edit.tags=[];render();break;
     case 'hid-toggle':S.showHidden=!S.showHidden;lsSet('gb-show-hidden',S.showHidden);render();break;
     case 'cf':S.cf=v;lsSet('omr-cf',v);S.selStudent=null;S.bulk=null;if(S.stuF)S.stuF.cls='';render();break;
@@ -612,7 +617,8 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('input',e=>{
   const el=e.target;
-  if(el.id==='impText')S.importText=el.value;
+  // 확인한 뒤에 글을 고치면 옛 확인 결과와 저장 단추를 치운다(고친 줄이 저장되지 않은 채 지워지지 않게)
+  if(el.id==='impText'){S.importText=el.value;if(S.importPreview){S.importPreview=null;document.querySelectorAll('.imp-pv,.imp-go').forEach(x=>x.remove())}}
   if(el.id==='natText')S.natText=el.value;
   if(el.id==='exText')S.exText=el.value;
   if(el.id==='tagText')S.tagText=el.value;
@@ -640,6 +646,8 @@ async function sessionOk(text){const w=wrongSession(S.edit?.title,text);return !
 const exWarn=nos=>nos.length?` · 해설의 정답이 입력한 정답과 다른 문항: ${noRange(nos)}${nos.length>=3?'. 해설과 정답이 같은 차시 자료인지 확인해 주세요':''}`:'';
 async function saveEdit(){
   const E=S.edit;if(!E.title.trim()){toast('시험 이름을 적어 주세요');$('#edTitle')?.focus();return}
+  const left=pasteLeft();
+  if(left.length&&!await ask({title:'아직 넣지 않은 글이 있습니다',msg:`${left.map(x=>`'${x[0]}'`).join(', ')} 칸에 적은 글이 아직 문항에 들어가지 않았습니다. 이대로 저장하면 그 글은 빠집니다. 넣으려면 취소하고 ${left.map(x=>`'${x[1]}'`).join(', ')} 단추를 먼저 누르세요.`,ok:'빼고 저장',danger:true}))return;
   if(S.editSaving)return;S.editSaving=true;
   try{
     if(!(await freshLoad()))return;
@@ -670,8 +678,8 @@ async function relIfRescored(id,was){
   const cs=allClasses().filter(c=>isRel(t,c));if(!cs.length)return;
   await api(()=>saveRelStats(id,cs),`저장했습니다. 정답·배점이 바뀌어 이미 공개한 반(${cs.join(', ')})의 반 평균도 다시 계산했습니다`);
 }
-/* 저장하지 않은 글(시험 편집, 선생님 한마디)이 있을 때 창을 닫거나 새로고침하면 브라우저가 먼저 묻는다 */
-window.addEventListener('beforeunload',e=>{if(S.demo)return;if(editDirty()||Object.keys(FR.draft).some(fbDirty)){e.preventDefault();e.returnValue=''}});
+/* 저장하지 않은 글(시험 편집, 종이 답안, 선생님 한마디)이 있을 때 창을 닫거나 새로고침하면 브라우저가 먼저 묻는다 */
+window.addEventListener('beforeunload',e=>{if(S.demo)return;if(editDirty()||S.importText.trim()||Object.keys(FR.draft).some(fbDirty)){e.preventDefault();e.returnValue=''}});
 /* parseNat·parseEx는 js/logic.js에 있다(테스트에서도 같은 코드를 쓴다). */
 function parseTags(E,text){
   let n=0;const bad=[],onKey=[];

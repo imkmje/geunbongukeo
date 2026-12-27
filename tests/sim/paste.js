@@ -58,5 +58,11 @@ const sql=q=>execFileSync('psql',['-h','127.0.0.1','-p','54329','-U','postgres',
   await p.click('[data-act=fr-pend-save]');await p.waitForTimeout(700);ok(sql(`select body from feedback f join students s on s.id=f.student_id where sid='10134' and test_id is null`)==='누적 메모'&&/^10103/.test(await p.evaluate(()=>S.selStudent)),'한마디: 저장하고 넘어감');
   await p.locator('.fb-text').nth(0).fill('적던 글');await stu('10104');const b1=await box();await p.locator('.tp-chip',{hasText:'2차시'}).first().click();await p.waitForTimeout(200);const b2=await box(),t2=await toast();
   await p.locator('.tp-chip',{hasText:'1차시'}).first().click();await p.waitForTimeout(200);ok(b1===1&&b2===0&&/저장하지 않은 한마디가 남아 있습니다: 1차시/.test(t2)&&await p.locator('.fb-text').nth(0).inputValue()==='적던 글','한마디: 시험을 바꾸면 알리고, 돌아오면 글이 남아 있음');
+  // 차: 확인한 뒤 고친 종이 답안, 붙여넣고 적용하지 않은 해설
+  await p.evaluate(id=>{FR.draft={};S.tab='manage';S.cf='';S.importTest=id;S.importPreview=null;render()},T2);await p.fill('#impText','10110 1111111111');await p.click('[data-act=imp-parse]');await p.waitForSelector('[data-act=imp-save]');
+  await p.fill('#impText','10110 1111111111\n10111 2222222222');const g0=await p.locator('[data-act=imp-save],.imp-pv').count();await p.click('[data-act=imp-parse]');await p.waitForSelector('[data-act=imp-save]');await p.click('[data-act=imp-save]');await p.waitForTimeout(700);
+  ok(g0===0&&sql(`select count(*) from submissions x join students s on s.id=x.student_id where test_id='${T2}' and sid in ('10110','10111')`)==='2','종이 답안: 확인한 뒤 글을 고치면 다시 확인해야 저장');
+  await p.evaluate(id=>{startEdit(id);render()},T2);await p.fill('#exText','[1] 정답 ③\n새로 붙인 해설');await p.locator('[data-act=edit-save]').first().click();ok(/'해설' 칸에 적은 글이 아직/.test(await dlg()),'시험 편집: 적용하지 않은 글이 있으면 저장 전에 물음');await no();
+  await p.click('[data-act=ex-apply]');await p.waitForTimeout(200);await p.locator('[data-act=edit-save]').first().click();await p.waitForTimeout(900);ok(!await p.locator('#gbDlg[open]').count()&&/새로 붙인 해설/.test(sql(`select ex->>0 from test_keys where test_id='${T2}'`)),'시험 편집: 적용했으면 묻지 않고 저장');
   ok(!errs.length,'화면 오류 없음 '+errs.slice(0,3).join(' | '));console.log(`\n${pass} ok, ${fail} fail`);await br.close();process.exit(fail?1:0);
 })().catch(e=>{console.error(e);process.exit(2)});
