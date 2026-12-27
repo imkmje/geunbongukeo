@@ -207,3 +207,7 @@ test("exShown: 해설 끝에 내용 없이 남은 '오답 풀이:'만 빼고 나
   assert.equal(exShown('정답 ②\n오답 풀이:\n'),'정답 ②');
   for(const t of ['정답 ②\n오답 풀이: ① 아님','정답 ②\n오답 풀이:\n① 아님','오답 풀이가 없는 문항','①은 오답 풀이'])assert.equal(exShown(t),t);
 });
+test("retryMessage: 한 문항뿐이면 '모두'라고 하지 않는다",()=>{
+  for(const [k,r] of [['1','1'],['1','0'],['?','1']]){const m=R.retryMessage(R.retryOutcome(k==='?'?'1':k,r));assert.doesNotMatch(m,/1문항을 모두/)}
+  assert.match(R.retryMessage(R.retryOutcome('1','1')),/1문항을 맞혔습니다/);
+});

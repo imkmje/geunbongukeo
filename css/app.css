@@ -185,7 +185,7 @@ td .muted,td.muted{font-size:12.5px}
 /* ----- OMR 답안지 ----- */
 .omr{background:var(--paper);border:1.5px solid var(--brand);border-radius:var(--r);overflow:hidden;box-shadow:var(--sh1)}
 .omr-head{background:var(--omr-soft);border-bottom:1.5px solid var(--brand);padding:14px 18px;display:flex;gap:6px 16px;flex-wrap:wrap;align-items:center;color:var(--omr-ink)}
-.omr-head .t{font-family:var(--f-disp);font-weight:800;font-size:18px;line-height:1.4}
+.omr-head .t{font-family:var(--f-disp);font-weight:800;font-size:18px;line-height:1.4;word-break:keep-all;overflow-wrap:anywhere}
 .omr-cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0 22px;padding:14px 18px 18px}
 .omr-sec{grid-column:1/-1;font-size:12px;font-weight:700;color:var(--omr-ink);letter-spacing:.08em;border-bottom:1px solid var(--brand);padding:12px 0 4px;margin-bottom:4px}
 .omr-row{display:grid;grid-template-columns:34px repeat(5,30px);gap:4px;align-items:center;padding:4px 2px;border-bottom:1px dotted #f1d2cc;border-radius:6px;transition:background-color .3s var(--ease)}
