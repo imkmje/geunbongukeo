@@ -322,6 +322,13 @@ function retryKind(x){
   return x.again?['warn','섞임']:['good','실수형'];
 }
 
+/* 새 시험 번호(UUID). 오래된 브라우저(아이폰 iOS 15.3 이하)에는 crypto.randomUUID가 없어 같은 모양을 직접 만든다. */
+function newUuid(){
+  if(typeof crypto!=='undefined'&&crypto.randomUUID)return crypto.randomUUID();
+  const b=crypto.getRandomValues(new Uint8Array(16));b[6]=b[6]&15|64;b[8]=b[8]&63|128;
+  return Array.from(b,x=>x.toString(16).padStart(2,'0')).join('').replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/,'$1-$2-$3-$4-$5');
+}
+
 /* 반올림은 모두 이것으로: 컴퓨터는 23/40×100을 57.499…로 셈해 그냥 반올림하면 57이 된다(맞는 값은 57.5 → 58).
    학생 화면과 교사 화면의 점수가 1점 어긋나지 않게 미세한 오차를 먼저 지운다. */
 function rnd(v){return Math.round(+Number(v).toFixed(6))}
@@ -345,4 +352,4 @@ function errKo(e){
   return m||'까닭을 알 수 없습니다. 조금 뒤에 다시 눌러 주세요';
 }
 
-if(typeof module!=='undefined'&&module.exports)module.exports={rnd,nfc,tidy,toDigits,pasteSession,wrongSession,exMismatch,oddText,exHeads,typeGap,TYPE_MIN,setState,errKo,serverBusy,fnMissing,retryEarly,retryKind,teacherLoginMsg,lockSig,noRange,localDate,fillKey,rosterName,NAME_MAX,sessionLabel,testOrder,visibleClasses,loginErrorMsg,rosterPlan,parseNat,parseEx,parseRanges,pwProblem,PW_MIN,EX_MAX,explainPriority,DISC_MIN_N,discRank,itemDisc};
+if(typeof module!=='undefined'&&module.exports)module.exports={newUuid,rnd,nfc,tidy,toDigits,pasteSession,wrongSession,exMismatch,oddText,exHeads,typeGap,TYPE_MIN,setState,errKo,serverBusy,fnMissing,retryEarly,retryKind,teacherLoginMsg,lockSig,noRange,localDate,fillKey,rosterName,NAME_MAX,sessionLabel,testOrder,visibleClasses,loginErrorMsg,rosterPlan,parseNat,parseEx,parseRanges,pwProblem,PW_MIN,EX_MAX,explainPriority,DISC_MIN_N,discRank,itemDisc};

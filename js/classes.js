@@ -52,6 +52,8 @@ async function unlockAll(c){
 /* ---------- 확인 상자 (Esc·취소 = 아니오) ----------
    돌려주는 값: true(ok 버튼) / false(취소·Esc). alt를 주면 버튼이 하나 더 생기고, 그것을 누르면 'alt'. */
 function ask({title,msg,ok='확인',danger=false,alt=''}){
+  // 이 상자를 모르는 오래된 브라우저(아이폰 iOS 15.3 이하)에서는 브라우저 기본 확인 창으로 묻는다(단추가 아무 반응 없이 멈추지 않게)
+  if(typeof HTMLDialogElement==='undefined'||!HTMLDialogElement.prototype.showModal)return Promise.resolve(confirm(title+'\n\n'+msg+(alt?`\n\n확인: ${ok}`:'')));
   let d=document.getElementById('gbDlg');
   if(!d){d=document.createElement('dialog');d.id='gbDlg';d.className='dlg';document.body.appendChild(d)}
   d.innerHTML=`<form method="dialog"><h2 id="gbDlgT"></h2><p id="gbDlgM"></p><div class="row" style="justify-content:flex-end"><button class="btn" value="no" autofocus>취소</button>${alt?'<button class="btn" value="alt" id="gbDlgAlt"></button>':''}<button class="btn ${danger?'red':'primary'}" value="yes" id="gbDlgOk"></button></div></form>`;

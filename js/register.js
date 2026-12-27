@@ -67,7 +67,7 @@ async function regSave(){
   const ok=[],bad=[],badN=[],was={};
   for(const e of todo){
     try{
-      const over=R.choice[e.n]==='over'&&e.existing;const id=over?e.existing.id:crypto.randomUUID();if(over)was[id]=scoreSig(id);
+      const over=R.choice[e.n]==='over'&&e.existing;const id=over?e.existing.id:newUuid();if(over)was[id]=scoreSig(id);
       const t={id,title:e.title,items:e.items,updated_at:nowIso()};if(!over)t.test_date=null;
       chk(await sb.from('tests').upsert(t));
       const k={test_id:id,answers:e.key,nat:e.nat,ex:e.ex,updated_at:nowIso()};if(!over)k.tags=null;

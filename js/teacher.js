@@ -696,7 +696,7 @@ async function saveEdit(){
       if(!await ask({title:now==='지움'?'다른 화면에서 지운 시험':'다른 화면에서 먼저 고친 시험',msg:now==='지움'?'편집하는 동안 다른 화면에서 이 시험을 지웠습니다. 저장하면 시험이 다시 만들어지지만, 지워진 답안은 돌아오지 않습니다.':'편집을 연 뒤에 다른 화면(휴대폰이나 다른 컴퓨터)에서 이 시험을 고쳤습니다. 저장하면 그 내용이 지금 화면의 내용으로 바뀝니다. 다른 화면의 내용을 보려면 취소를 누르고 편집을 닫았다가 다시 여세요.',ok:'그래도 저장',danger:true}))return;
       E.base=now}
   }finally{S.editSaving=false}
-  const id=E.id||(E.newId=E.newId||crypto.randomUUID());// 저장이 중간에 실패해 다시 눌러도 같은 시험으로
+  const id=E.id||(E.newId=E.newId||newUuid());// 저장이 중간에 실패해 다시 눌러도 같은 시험으로
   const items=E.items.map(it=>({no:String(it.no||'').trim()||'?',area:it.area||'기타',type:(it.type||'').trim(),pts:+it.pts||2,set:(it.set||'').trim()}));
   const nat=E.nat.some(Boolean)?items.map((_,i)=>E.nat[i]||null):null;
   const ex=E.ex.some(Boolean)?items.map((_,i)=>E.ex[i]||null):null;

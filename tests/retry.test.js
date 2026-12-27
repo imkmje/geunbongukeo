@@ -193,3 +193,11 @@ test('errKo·serverBusy·fnMissing: 서버 오류를 영어나 HTML 그대로 �
   assert.ok(fnMissing({code:'PGRST202',message:'Could not find the function public.x in the schema cache'}));assert.equal(serverBusy({code:'PGRST202',message:'Could not find the function public.x in the schema cache'}),false);
   assert.equal(serverBusy(new Error('이상한 오류')),false);assert.equal(serverBusy(null),false);
 });
+
+test('newUuid: randomUUID가 없는 브라우저에서도 같은 모양의 번호를 만든다',()=>{
+  const {newUuid}=require('../js/logic.js');const re=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+  const old=Object.getOwnPropertyDescriptor(globalThis,'crypto');const real=globalThis.crypto;
+  try{Object.defineProperty(globalThis,'crypto',{configurable:true,value:{getRandomValues:a=>real.getRandomValues(a)}});const L=new Set();for(let i=0;i<200;i++){const u=newUuid();assert.match(u,re);L.add(u)}assert.equal(L.size,200)}
+  finally{Object.defineProperty(globalThis,'crypto',old)}
+  assert.match(newUuid(),re);
+});
