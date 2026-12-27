@@ -22,5 +22,13 @@ const send=async s=>{await s.click('[data-act=rt-submit]');await s.click('[data-
   mode='';await go(s,0);await send(s);await home(s);await go(s,1);await s.waitForTimeout(1800);slow=0;ok(srv()==='10101:2110------'&&await cnt(s)===3&&/1차시 다시 푼 답을 냈습니다/.test(await all()),'늦게 저장돼도 보던 화면과 답이 그대로');
   mode='after';await send(s);await s.waitForTimeout(700);ok(/제출되지 않았을 수 있습니다/.test(await all()),'저장됐는데 답만 끊기면 다시 누르라고 알림');mode='';await send(s);await s.waitForTimeout(900);ok(/이미 다시 푼 답을 냈습니다/.test(await all())&&/맞았는지는 선생님이/.test(await all())&&q('select count(*) from retries')==='2','다시 누르면 이미 냈다고 알리고 두 번 저장되지 않음');
   await s.click('[data-act=logout]');await login(s,'10102');await go(s,0);ok(await cnt(s)===0,'다음 학생에게 보이지 않음');await mark(s,2,'1');await act('fr-key',Ts[0]);await send(s);await s.waitForTimeout(1000);ok(/정답이 이미 공개되어 다시 풀 수 없습니다/.test(await all())&&/정답 ③/.test(await all()),'푸는 도중 정답이 공개되면 알리고 정답을 보임');
+  // 푸는 사이에 선생님이 정답을 고쳐 5번이 새로 틀린 문항이 됨: 내지 않고 바뀐 문항을 보인 뒤, 다시 내면 저장된다
+  {const rows=()=>s.locator('.rt-row').count(),got=()=>q(`select coalesce((select r.answers from retries r join students u on u.id=r.student_id where u.sid='10103' and r.test_id='${Ts[1]}'),'')`),k=q(`select answers from test_keys where test_id='${Ts[1]}'`);
+  await s.click('[data-act=logout]');await login(s,'10103');await go(s,1);const n0=await rows();await mark(s,4,'2');q(`update test_keys set answers=overlay(answers placing '${+k[4]%5+1}' from 5 for 1) where test_id='${Ts[1]}'`);
+  await send(s);await s.waitForTimeout(900);ok(await rows()===n0+1&&got()===''&&/다시 풀 문항이 바뀌었습니다/.test(await all())&&await cnt(s)===4,'푸는 사이에 정답이 바뀌면 내지 않고 바뀐 문항을 보임');
+  await s.click('.bub[data-i="4"][data-v="1"]');await send(s);await s.waitForTimeout(900);ok(got()==='22221-----','바뀐 문항까지 고른 뒤 다시 내면 저장됨');q(`update test_keys set answers='${k}' where test_id='${Ts[1]}'`)}
+  // 내기 직전 확인을 기다리는 사이 로그아웃하고 다음 학생이 로그인: 앞 학생의 답이 다음 학생 이름으로 들어가지 않는다
+  {let hold=0;await x.route(/student_results/,async r=>{if(!hold)return r.continue();hold=0;const response=await r.fetch();await new Promise(z=>setTimeout(z,2500));await r.fulfill({response})});const n=()=>q('select count(*) from retries'),n0=n();await s.click('[data-act=logout]');await login(s,'10104');await go(s,1);await mark(s,4,'2');hold=1;await send(s);await s.click('[data-act=logout]');await login(s,'10105');await s.waitForTimeout(3000);
+  ok(n()===n0&&await s.locator('#lgSid').count()===0,'내는 도중 다음 학생이 로그인해도 답이 섞이지 않음')}
   ok(!errs.length,'화면 오류 없음 '+errs.slice(0,3).join(' | '));console.log(`\n${pass} ok, ${fail} fail`);await b.close();process.exit(fail?1:0);
 })().catch(e=>{console.error(e);process.exit(2)});

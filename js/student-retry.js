@@ -120,11 +120,17 @@ document.addEventListener('click',async e=>{
     case 'rt-no':RT.confirm=false;render();break;
     case 'rt-yes':{RT.confirm=false;const row=(T.results||[]).find(x=>x.id===T.cur);if(!row)break;const k=rtKey(row.id);
       if(RT.busy)break;RT.busy=true;RT.sending=row.id;T.sendErr='';render();
-      const sid=T.me.sid,same=()=>T.me?.sid===sid,here=()=>T.view==='retry'&&T.cur===row.id,name=sessionLabel(row.title,20);// 기다리는 사이 다른 화면으로 갔을 때
-      try{const d=await rpc('student_retry_submit',{p_token:T.token,p_test:row.id,p_answers:retryString(row.items.length,retryTargets(row.ox),RT.draft[k])});
+      const sid=T.me.sid,tok=T.token,same=()=>T.me?.sid===sid,here=()=>T.view==='retry'&&T.cur===row.id,name=sessionLabel(row.title,20);// 기다리는 사이 다른 화면으로 갔을 때
+      try{
+        // 푸는 사이에 선생님이 정답을 고쳐 다시 풀 문항이 바뀌었으면 내지 않고 바뀐 문항을 보인다(그대로 내면 못 본 문항이 '비움'으로 들어가고 다시 못 낸다)
+        let now=null;try{now=await loadResults()}catch(err){if(errHandled(err))return}
+        if(T.token!==tok)break;// 그사이 로그아웃했으면 내지 않는다(고른 답은 남아 있다). 다음 학생 이름으로 들어가면 안 된다
+        const nr=now?now.find(x=>x.id===row.id):null;
+        if(nr&&nr.can_retry&&nr.ox!==row.ox){T.results=now;const m='푸는 사이에 선생님이 정답이나 답안을 고쳐서 다시 풀 문항이 바뀌었습니다. 아직 내지 않았으니, 문항을 확인하고 다시 내 주세요.';if(here())T.sendErr=m;else{T.noticeOf=row.id;T.notice=name+': '+m}break}
+        const d=await rpc('student_retry_submit',{p_token:tok,p_test:row.id,p_answers:retryString(row.items.length,retryTargets(row.ox),RT.draft[k])});
         if(d&&d.ok){delete RT.draft[k];saveRtDraft(k);if(same()){toast(here()?'다시 푼 답을 냈습니다':name+' 다시 푼 답을 냈습니다');if(!T.noticeOf||T.noticeOf===row.id){T.notice='';T.noticeOf=null}}}
         else if(same()&&d?.error==='already'&&T.noticeOf===row.id){T.notice='';T.noticeOf=null;toast('이미 다시 푼 답을 냈습니다')}
-        else if(same())toast((here()?'':name+': ')+({already:'이미 다시 푼 답을 냈습니다',key_released:'정답이 이미 공개되어 다시 풀 수 없습니다',not_released:'아직 결과가 공개되지 않았습니다',no_submission:'처음 낸 답안이 없습니다',nothing_to_retry:'다시 풀 문항이 없습니다'}[d?.error]||'내지 못했습니다. 새로고침 뒤 다시 시도해 주세요'));
+        else if(same())toast((here()?'':name+': ')+({already:'이미 다시 푼 답을 냈습니다',key_released:'정답이 이미 공개되어 다시 풀 수 없습니다',not_released:'결과 공개가 취소되어 내지 못했습니다. 고른 답은 이 기기에 남아 있습니다',no_submission:'처음 낸 답안이 없습니다',nothing_to_retry:'다시 풀 문항이 없습니다'}[d?.error]||'내지 못했습니다. 새로고침 뒤 다시 시도해 주세요'));
         if(same()&&here()){T.view='result';T.results=null;await openView('result',row.id)}
         else if(same()&&T.view==='home')await goHome();// 기다리는 사이에 다른 화면으로 갔으면 끌고 오지 않는다
       }catch(err){if(errHandled(err))throw err;console.error(err);if(same()){if(here())T.sendErr=SEND_FAIL();else{T.noticeOf=row.id;T.notice=name+' 다시 푼 답이 제출됐는지 확인하지 못했습니다. 그 시험 결과를 다시 열어, 아직 안 냈으면 한 번 더 내 주세요.'}}}
