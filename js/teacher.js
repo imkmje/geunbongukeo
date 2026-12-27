@@ -704,7 +704,8 @@ const scoreSig=id=>{const t=id&&D().tests[id];return t?keyOf(id).join('')+'|'+t.
 async function relIfRescored(id,was){
   const t=D().tests[id];if(was==null||!t||S.demo||scoreSig(id)===was)return;
   const cs=allClasses().filter(c=>isRel(t,c));if(!cs.length)return;
-  await api(()=>saveRelStats(id,cs),`저장했습니다. 정답·배점이 바뀌어 이미 공개한 반(${cs.join(', ')})의 반 평균도 다시 계산했습니다`);
+  const ok=await api(()=>saveRelStats(id,cs),`저장했습니다. 정답·배점이 바뀌어 이미 공개한 반(${cs.join(', ')})의 반 평균도 다시 계산했습니다`);
+  if(!ok&&S.session){render();toast("시험은 저장했습니다. 반 평균은 다시 계산하지 못했으니, 인터넷 연결을 확인하고 반 분석에서 '반 평균 다시 계산'을 눌러 주세요")}
 }
 /* 저장하지 않은 글(시험 편집, 종이 답안, 선생님 한마디)이 있을 때 창을 닫거나 새로고침하면 브라우저가 먼저 묻는다 */
 window.addEventListener('beforeunload',e=>{if(S.demo)return;if(editDirty()||S.importText.trim()||Object.keys(FR.draft).some(fbDirty)){e.preventDefault();e.returnValue=''}});

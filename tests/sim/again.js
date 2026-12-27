@@ -31,6 +31,11 @@ let pass=0,fail=0;const ok=(c,m)=>{c?pass++:fail++;console.log(c?'  ok ':'FAIL '
   const btn=(a,v)=>p.evaluate(([a,v])=>{const e=document.createElement('button');e.dataset.act=a;e.dataset.v=v;document.querySelector('#app').append(e);e.click()},[a,v]);await p.evaluate(()=>{S.tab='class';render()});
   await twice('정답 공개 취소',W('test_class'),async()=>{await btn('fr-key-undo',Ts[0]+'|가상1반');await yes()},()=>q("select count(*) from test_class where key_released")==='2');
   await twice('결과 공개 취소',W('test_class'),async()=>{await btn('fr-unrelease',Ts[0]+'|가상1반');await yes()},()=>q("select count(*) from test_class where released")==='2');
+  // 공개한 시험의 정답을 고쳤는데 반 평균 다시 계산만 끊김
+  const avg=()=>q(`select string_agg(round((stats->>'avgPct')::numeric,3)::text,',' order by class_id) from test_class where released`),note=()=>p.evaluate(t=>{S.edit=null;S.tab='class';S.cf='';S.selTest=t;render();return document.querySelector('.fr-stale')?.innerText||''},Ts[0]);
+  await wipe();await btn('release',Ts[0]);await said(/갱신했습니다/);await p.evaluate(()=>{S.cf='';render()});await btn('release',Ts[0]);await p.waitForTimeout(700);const a0=avg(),n0=await note();await p.evaluate(t=>{S.tab='manage';startEdit(t);S.edit.key[0]='1';render()},Ts[0]);await wipe();cut(W('test_class'));await p.locator('[data-act=edit-save]').first().click();
+  ok(await said(/시험은 저장했습니다. 반 평균은 다시 계산하지 못했으니/)&&!n0&&avg()===a0&&/정답이나 배점을 고친 뒤 아직 다시 계산하지 않음/.test(await note()),'정답은 고쳤는데 반 평균 계산만 끊기면 알리고 안내가 남음');
+  await wipe();await p.click('[data-act=fr-restat]');ok(await said(/다시 계산했습니다/)&&avg()!==a0&&!await note(),'다시 계산하면 반 평균이 맞고 안내가 사라짐');
   // 반 관리
   const cls=n=>p.evaluate(n=>{S.tab='classes';const M=MG();M.cls=n;M.panel=null;M.plan=null;render()},n),panel=n=>p.locator(`[data-act=mg-panel][data-v=${n}]`).first().click(),of=s=>q(`select coalesce(c.name,'없음') from students s left join classes c on c.id=s.class_id where sid='${s}'`),uid=s=>q(`select id from students where sid='${s}'`);
   await cls('소수반');await panel('add');await p.fill('#mgAddSid','10399');await p.fill('#mgAddName','모의새학생');await twice('학생 추가',W('students'),()=>p.click('#mgAddForm button[type=submit]'),()=>q("select count(*) from students where sid='10399'")==='1',async()=>await val('#mgAddName')==='모의새학생');
