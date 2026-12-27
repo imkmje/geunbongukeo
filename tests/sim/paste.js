@@ -43,5 +43,9 @@ const sql=q=>execFileSync('psql',['-h','127.0.0.1','-p','54329','-U','postgres',
   await p.evaluate(()=>{S.tab='manage';regStart();render()});await p.setInputFiles('#rgFile',[{name:'01차시_사이트등록_통계.txt',mimeType:'text/plain',buffer:Buffer.from(f(1,'3152413521','1 58 8 20 58 8 6'))}]);await p.waitForSelector('.rg-choice');await p.selectOption('.rg-choice','over');
   const w=await p.locator('.rg-table').innerText();ok(/있던 해설 10개를 그대로 둠/.test(w)&&/정답이 바뀌는 문항: 10번 \(이미 낸 답안 29개의 점수도 바뀜\)/.test(w),'파일로 덮어쓰기: 바뀌는 정답과 해설 처리를 알림');
   await p.click('[data-act=reg-save]');await p.waitForTimeout(1200);ok(before==='10'&&exN()==='10'&&sql(`select answers from test_keys where test_id='${T}'`)==='3152413521','파일로 덮어쓰기: 해설 파일이 없으면 있던 해설이 남음');
+  // 사: 다시 풀기를 낸 뒤 정답을 고침 → 풀 기회가 없던 문항을 '비움'이라고 하지 않는다
+  sql(`update students set must_change_pw=false where sid='10102'`);sql(`insert into retries(test_id,student_id,answers) select '${T}',id,'---------4' from students where sid='10102'`);
+  const c2=await br.newContext({viewport:{width:390,height:844}});await c2.route(/fonts\.g/,r=>r.abort());const s=await c2.newPage();s.on('pageerror',e=>errs.push(String(e)));await s.goto('http://127.0.0.1:8099/');await s.locator('input').nth(0).fill('10102');await s.locator('input').nth(1).fill('10102');await s.locator('button[type=submit]').first().click();await s.click('[data-act=result]');
+  const seen=await s.getByText('다시 푼 답을 냈습니다').waitFor({timeout:3000}).then(()=>s.locator('#app').innerText(),()=>'');ok(/새로 틀린 문항이 된 것: 1번/.test(seen)&&!/→ 비움/.test(seen),'정답을 고친 뒤 학생 화면: 새로 틀린 문항을 따로 알림');
   ok(!errs.length,'화면 오류 없음 '+errs.slice(0,3).join(' | '));console.log(`\n${pass} ok, ${fail} fail`);await br.close();process.exit(fail?1:0);
 })().catch(e=>{console.error(e);process.exit(2)});
