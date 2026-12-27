@@ -122,10 +122,12 @@ function frAutoActive(){
   return (S.cf?[S.cf]:liveClasses()).some(c=>!isHiddenCls(c)&&(isOpen(t,c)||isClosed(t,c)||isRel(t,c))&&!frKeyRel(t.id,c));
 }
 async function frAutoRefresh(){
-  const A=FR.auto;const tid=S.selTest;if(!tid||A.busy)return;A.busy=true;
+  const A=FR.auto;const tid=S.selTest;if(!tid||A.busy||working)return;A.busy=true;
+  const X=S.live;// 읽는 사이 전체를 새로 읽었으면(X가 바뀜) 이 답은 옛것이라 버린다. 결과 공개 도중에 덮으면 반 평균이 옛 답안으로 계산된다
   try{
     const get=async(table,cols)=>{const out=[];for(let from=0;;from+=1000){const r=await sb.from(table).select(cols).eq('test_id',tid).order('student_id').range(from,from+999);if(r.error)throw r.error;out.push(...r.data);if(r.data.length<1000)return out}};
     const [rt,sub]=await Promise.all([get('retries','test_id,student_id,answers,submitted_at'),get('submissions','test_id,student_id,answers,src,submitted_at')]);
+    if(S.live!==X)return;
     const sig=JSON.stringify([rt.map(x=>x.student_id+x.answers+x.submitted_at),sub.map(x=>x.student_id+x.answers+x.submitted_at)]);
     const changed=A.tid===tid&&A.sig&&A.sig!==sig;const first=A.tid!==tid;
     A.tid=tid;A.sig=sig;A.at=Date.now();A.err='';
