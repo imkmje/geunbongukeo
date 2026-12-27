@@ -1,0 +1,26 @@
+/* 학생이 쓰던 답이 사라지거나 섞이지 않는지: 나갔다 오기, 새로고침, 한 기기를 두 학생이 씀, 내는 도중 다른 시험을 엶, 창 두 개.
+   먼저 bash tests/sim/start.sh. 실행: node tests/sim/draft.js */
+const {chromium}=require('playwright');const {execFileSync}=require('child_process');
+const q=s=>execFileSync('psql',['-h','127.0.0.1','-p','54329','-U','postgres','-At','-c',s]).toString().trim();
+let pass=0,fail=0;const ok=(c,m)=>{c?pass++:fail++;console.log(c?'  ok ':'FAIL ',m)};
+(async()=>{
+  const b=await chromium.launch();const errs=[];const Ts=q("select id from tests order by title").split('\n').slice(0,2),C=q("select id from classes where name='가상1반'");
+  q("update students set must_change_pw=false");for(const t of Ts)q(`insert into test_class(test_id,class_id,is_open) values('${t}','${C}',true)`);
+  const x=await b.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});await x.route(/fonts\./,r=>r.abort());
+  let slow=0,cut=false;await x.route(/rpc\/student_submit/,async r=>{if(slow)await new Promise(z=>setTimeout(z,slow));if(cut)await r.abort();else await r.continue()});
+  const open=async()=>{const s=await x.newPage();s.on('pageerror',e=>errs.push(String(e)));await s.goto('http://127.0.0.1:8099/');return s};
+  const login=async(s,sid)=>{await s.waitForSelector('#lgSid');await s.fill('#lgSid',sid);await s.fill('#lgCode',sid);await s.click('#stuLogin button[type=submit]');await s.waitForSelector('[data-act=take]')};
+  const take=async(s,i)=>{await s.locator(`[data-act=take][data-v="${Ts[i]}"]`).click();await s.waitForSelector('.omr-row');await s.waitForTimeout(200)},home=async s=>{await s.locator('[data-act=home]').last().click();await s.waitForTimeout(500)};
+  const mark=async(s,n,v)=>{for(let i=0;i<n;i++)await s.locator(`.bub[data-i="${i}"][data-v="${v}"]`).click()},cnt=s=>s.locator('.omr-row .bub[aria-pressed=true]').count(),text=s=>s.locator('#app').innerText();
+  const out=async s=>{await home(s);await s.click('[data-act=logout]')},send=async s=>{await s.click('[data-act=submit]');await s.click('[data-act=submit-yes]');await s.locator('[data-act=home]').last().click();await s.waitForTimeout(300)};
+  const s=await open();await login(s,'10101');await take(s,0);await mark(s,4,'2');await home(s);await take(s,1);ok(await cnt(s)===0,'다른 시험에 섞이지 않음');await mark(s,6,'3');await home(s);await take(s,0);ok(await cnt(s)===4,'나갔다 와도 그대로');
+  await s.reload();await s.waitForSelector('.omr-row');ok(await cnt(s)===4,'새로고침해도 그대로');
+  await out(s);await login(s,'10102');await take(s,0);ok(await cnt(s)===0,'같은 기기의 다음 학생에게 보이지 않음');await out(s);await login(s,'10101');await take(s,0);ok(await cnt(s)===4,'앞 학생이 다시 오면 그대로');
+  // 1차시를 내는 도중 2차시를 엶: 끊긴 경우, 이어서 늦게 저장된 경우
+  slow=1500;cut=true;await send(s);await take(s,1);await mark(s,1,'3');await s.waitForTimeout(2000);ok(await cnt(s)===5&&await s.locator('.omr-row').count()===10,'내는 도중에도 다른 시험은 고를 수 있음');await home(s);ok(/1차시 답안이 제출됐는지 확인하지 못했습니다/.test(await text(s)),'다른 화면에서 못 낸 시험을 알림');
+  cut=false;await take(s,0);ok(await cnt(s)===4,'못 낸 답은 남아 있음');await send(s);await take(s,1);await s.waitForTimeout(2000);ok(await cnt(s)===5&&q(`select answers from submissions where test_id='${Ts[0]}'`)==='2222000000','늦게 저장돼도 다른 시험의 답을 지우지 않음');slow=0;
+  await home(s);ok(!/확인하지 못했습니다/.test(await text(s)),'내고 나면 못 냈다는 안내가 사라짐');
+  // 창 두 개
+  const s2=await open();await s2.waitForSelector('[data-act=take]');await take(s,1);await mark(s,2,'1');await take(s2,0);await mark(s2,5,'4');await s.close();await s2.reload();await s2.waitForSelector('.omr-row');await home(s2);await take(s2,1);ok(await cnt(s2)===6,'다른 창에서 쓰던 답을 덮지 않음');
+  ok(!errs.length,'화면 오류 없음 '+errs.slice(0,3).join(' | '));console.log(`\n${pass} ok, ${fail} fail`);await b.close();process.exit(fail?1:0);
+})().catch(e=>{console.error(e);process.exit(2)});

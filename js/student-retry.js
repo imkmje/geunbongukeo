@@ -4,6 +4,9 @@
    - 결과 공개(정답·해설 공개 전): 점수·문항별 맞음/틀림·영역·세트·반 통계만. 정답·해설은 서버가 보내지 않는다.
    - 다시 풀기: 그 사이에 틀렸거나 비운 문항만 한 번 다시 마킹해서 낸다. 맞았는지는 정답·해설 공개 뒤에 보인다.
    - 정답·해설 공개 뒤: 다시 풀기 결과(실수형/개념형)와 선생님 한마디가 결과 화면에 붙는다. */
+/* 다른 창에서 쓰던 답을 덮지 않게 이 시험 것만 바꿔 저장하고, 다른 창에서 고른 답은 이 창에도 맞춘다 */
+function saveRtDraft(k){const o=lsGet('gb-rt-draft',{})||{};if(RT.draft[k])o[k]=RT.draft[k];else delete o[k];lsSet('gb-rt-draft',o)}
+window.addEventListener('storage',e=>{if(e.key!=='gb-rt-draft'||RT.busy)return;RT.draft=lsGet('gb-rt-draft',{})||{};if(T.me&&T.view==='retry')render()});
 const RT={draft:lsGet('gb-rt-draft',{})||{},confirm:false,busy:false,note:undefined};
 const rtKey=tid=>(T.me?.sid||'')+':'+tid;
 
@@ -109,7 +112,7 @@ document.addEventListener('click',async e=>{
   try{switch(act){
     case 'rt-start':T.cur=b.dataset.v;T.view='retry';T.sendErr='';RT.confirm=false;render();window.scrollTo(0,0);break;
     case 'rt-mark':{if(RT.busy)break;const row=(T.results||[]).find(x=>x.id===T.cur);if(!row)break;const k=rtKey(row.id);const i=+b.dataset.i,v=b.dataset.v;
-      const arr=(RT.draft[k]||'0'.repeat(row.items.length)).split('');arr[i]=arr[i]===v?'0':v;RT.draft[k]=arr.join('');lsSet('gb-rt-draft',RT.draft);
+      const arr=(RT.draft[k]||'0'.repeat(row.items.length)).split('');arr[i]=arr[i]===v?'0':v;RT.draft[k]=arr.join('');saveRtDraft(k);
       b.parentElement.querySelectorAll('.bub').forEach(x=>x.setAttribute('aria-pressed',arr[i]===x.dataset.v));
       b.parentElement.classList.toggle('is-blank',arr[i]==='0');if(arr[i]===v)pop(b);
       const left=rtBlanks(row,RT.draft[k]);const el=$('#rtInfo');if(el)el.innerHTML=rtInfoHtml(left);const cf=$('#rtConfirm');if(cf)cf.innerHTML=rtConfirmHtml(left);break}
@@ -118,9 +121,10 @@ document.addEventListener('click',async e=>{
     case 'rt-yes':{RT.confirm=false;const row=(T.results||[]).find(x=>x.id===T.cur);if(!row)break;const k=rtKey(row.id);
       if(RT.busy)break;RT.busy=true;T.sendErr='';render();
       try{const d=await rpc('student_retry_submit',{p_token:T.token,p_test:row.id,p_answers:retryString(row.items.length,retryTargets(row.ox),RT.draft[k])});
-        if(d&&d.ok){toast('다시 푼 답을 냈습니다');T.notice='';delete RT.draft[k];lsSet('gb-rt-draft',RT.draft)}
+        if(d&&d.ok){toast('다시 푼 답을 냈습니다');T.notice='';delete RT.draft[k];saveRtDraft(k)}
         else toast({already:'이미 다시 푼 답을 냈습니다',key_released:'정답이 이미 공개되어 다시 풀 수 없습니다',not_released:'아직 결과가 공개되지 않았습니다',no_submission:'처음 낸 답안이 없습니다',nothing_to_retry:'다시 풀 문항이 없습니다'}[d?.error]||'내지 못했습니다. 새로고침 뒤 다시 시도해 주세요');
-        T.view='result';T.results=null;await openView('result',row.id);
+        if(T.view==='retry'&&T.cur===row.id){T.view='result';T.results=null;await openView('result',row.id)}
+        else if(T.me&&T.view==='home')await goHome();// 기다리는 사이에 다른 화면으로 갔으면 끌고 오지 않는다
       }catch(err){if(errHandled(err))throw err;console.error(err);T.sendErr=SEND_FAIL}
       finally{RT.busy=false;render()}
       break}

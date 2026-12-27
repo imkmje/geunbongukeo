@@ -250,12 +250,12 @@ let pollT;document.addEventListener('visibilitychange',()=>{clearTimeout(pollT);
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const v=b.dataset.v;
   try{switch(b.dataset.act){
-    case 'notice-x':T.notice='';render();break;
+    case 'notice-x':T.notice='';T.noticeOf=null;render();break;
     case 'home':await goHome();break;
     case 'retry-boot':b.disabled=true;b.textContent='연결하는 중…';await enterHome();break;
     case 'take':await openView('take',v);break;
     case 'pw':T.view='pw';T.pwMsg='';render();break;
-    case 'mark':{if(T.busy)break;const dr=T.draft[dkey(T.cur)];const i=+b.dataset.i;const arr=dr.a.split('');arr[i]=arr[i]===v?'0':v;dr.a=arr.join('');b.parentElement.querySelectorAll('.bub').forEach(x=>x.setAttribute('aria-pressed',arr[i]===x.dataset.v));if(arr[i]===v)pop(b);lsSet('gb-draft',T.draft);paintTake();break}
+    case 'mark':{if(T.busy&&T.sending===T.cur)break;const dr=T.draft[dkey(T.cur)];const i=+b.dataset.i;const arr=dr.a.split('');arr[i]=arr[i]===v?'0':v;dr.a=arr.join('');b.parentElement.querySelectorAll('.bub').forEach(x=>x.setAttribute('aria-pressed',arr[i]===x.dataset.v));if(arr[i]===v)pop(b);saveDraft(dkey(T.cur));paintTake();break}
     case 'submit':{const t=(T.me.tests||[]).find(x=>x.id===T.cur);const dr=T.draft[dkey(T.cur)];if(t&&takeBlanks(t,dr).length){T.confirm=true;render();break}await submit();break}
     case 'goto':{const row=document.getElementById(b.dataset.t);if(!row)break;row.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});row.querySelector('.bub')?.focus({preventScroll:true});row.classList.add('flash');setTimeout(()=>row.classList.remove('flash'),1500);break}
     case 'submit-yes':await submit();break;
@@ -265,20 +265,31 @@ document.addEventListener('click',async e=>{
     case 'logout':try{await sb.rpc('student_logout',{p_token:T.token})}catch(_){}signOut('');render();break;
   }}catch(err){console.error(err);if(!errHandled(err))toast('문제가 생겼습니다. 잠시 뒤 다시 시도해 주세요.')}
 });
+/* 임시 답안 저장: 다른 창에서 쓰던 다른 시험의 답을 덮지 않게, 저장소에서 이 시험 것만 바꾼다 */
+function saveDraft(k){const o=lsGet('gb-draft',{})||{};if(T.draft[k])o[k]=T.draft[k];else delete o[k];lsSet('gb-draft',o)}
+/* 같은 기기의 다른 창에서 답을 고르면 이 창도 그 답으로 맞춘다 */
+window.addEventListener('storage',e=>{if(e.key!=='gb-draft'||T.busy)return;T.draft=lsGet('gb-draft',{})||{};if(T.me&&!T.mustChange&&(T.view==='home'||T.view==='take'))render()});
 async function submit(){
-  if(T.busy)return;T.busy=true;T.confirm=false;T.sendErr='';render();
-  const dr=T.draft[dkey(T.cur)];
-  try{const d=await rpc('student_submit',{p_token:T.token,p_test:T.cur,p_answers:dr.a});
-    if(d.ok){delete lostSend[dkey(T.cur)];toast('제출했습니다');T.notice='';delete T.draft[dkey(T.cur)];lsSet('gb-draft',T.draft);T.view='home';try{await refreshHome()}catch(err){if(errHandled(err))throw err;markSubmitted(T.cur,dr.a,d.submitted_at)}}
+  if(T.busy)return;
+  // 답을 기다리는 사이에 다른 시험을 열거나 로그아웃할 수 있으므로, 어느 학생의 어느 시험을 내는지 먼저 적어 둔다
+  const tid=T.cur,k=dkey(tid),sid=T.me.sid,dr=T.draft[k];const here=()=>T.view==='take'&&T.cur===tid,same=()=>T.me?.sid===sid;
+  const name=sessionLabel((T.me.tests||[]).find(x=>x.id===tid)?.title||'',20);
+  T.busy=true;T.sending=tid;T.confirm=false;T.sendErr='';render();
+  try{const d=await rpc('student_submit',{p_token:T.token,p_test:tid,p_answers:dr.a});
+    if(d.ok){delete lostSend[k];delete T.draft[k];saveDraft(k);if(!same())return;
+      toast(here()?'제출했습니다':name+' 답안을 제출했습니다');if(!T.noticeOf||T.noticeOf===tid){T.notice='';T.noticeOf=null}// 다른 시험을 못 냈다는 안내는 지우지 않는다
+      if(here())T.view='home';try{await refreshHome()}catch(err){if(errHandled(err))throw err;markSubmitted(tid,dr.a,d.submitted_at)}}
+    else if(!same())return;
     else if(d.error==='closed'){
       // 쓰는 사이에 응시가 닫힘: 목록으로 돌아가 닫을 때까지 남는 안내를 띄운다. 임시 답안은 지우지 않는다(선생님이 다시 열면 이어서 낼 수 있게).
-      T.notice=lostSend[dkey(T.cur)]?CLOSED_UNSURE:CLOSED_NOTICE;T.view='home';T.confirm=false;
+      T.noticeOf=tid;T.notice=(here()?'':name+': ')+(lostSend[k]?CLOSED_UNSURE:CLOSED_NOTICE);if(here()){T.view='home';T.confirm=false}
       try{await refreshHome()}catch(err){if(!errHandled(err))console.error(err)}
-      window.scrollTo(0,0);
+      if(T.view==='home')window.scrollTo(0,0);
     }
-    else T.sendErr='제출되지 않았습니다. 선생님이 시험을 고쳤을 수 있습니다. 새로고침한 뒤 답안을 확인하고 다시 내 주세요.';
-  }catch(err){if(!errHandled(err)){console.error(err);T.sendErr=SEND_FAIL;lostSend[dkey(T.cur)]=1}}
-  finally{T.busy=false;render()}
+    else if(here())T.sendErr='제출되지 않았습니다. 선생님이 시험을 고쳤을 수 있습니다. 새로고침한 뒤 답안을 확인하고 다시 내 주세요.';
+    else{T.noticeOf=tid;T.notice=name+' 답안이 제출되지 않았습니다. 그 시험을 다시 열어 답안을 확인하고 내 주세요.'}
+  }catch(err){if(!errHandled(err)){lostSend[k]=1;console.error(err);if(here())T.sendErr=SEND_FAIL;else if(same()){T.noticeOf=tid;T.notice=name+' 답안이 제출됐는지 확인하지 못했습니다. 그 시험을 다시 열어 한 번 더 내 주세요.'}}}
+  finally{T.busy=false;T.sending=null;render()}
 }
 /* 제출은 됐는데 목록을 새로 못 읽었을 때: 화면의 목록에만 낸 답을 적어 둔다(다음에 읽으면 서버 것으로 바뀐다) */
 function markSubmitted(tid,a,at){const t=(T.me?.tests||[]).find(x=>x.id===tid);if(t){t.answers=a;t.submitted_at=at||new Date().toISOString()}}
