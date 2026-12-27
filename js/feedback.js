@@ -192,6 +192,8 @@ function fbEditor(tid,sid,o={}){
 
 /* 학생을 바꾸려는데 저장하지 않은 한마디가 있으면 묻는 상자 (window.confirm 대신 화면 안에) */
 function frPendBox(){
+  // 물은 뒤에 시험·탭·학생이 바뀌었으면 그 물음은 끝난 것으로 본다(글은 그대로 남아 있다)
+  const P=FR.pend;if(P&&(P.tid!==S.selTest||P.kind!==(S.tab==='student'?'stu':'open')||P.from!==(P.kind==='stu'?ident(S.selStudent||''):FR.open)))FR.pend=null;
   if(!FR.pend)return '';
   return `<div class="fb-pend" role="alertdialog" aria-label="저장하지 않은 한마디"><p><b>저장하지 않은 한마디가 있습니다. 저장하고 넘어갈까요?</b></p><div class="row" style="gap:6px"><button class="btn small primary" data-act="fr-pend-save">저장하고 넘어가기</button><button class="btn small" data-act="fr-pend-skip">저장하지 않고 넘어가기</button><button class="btn small ghost" data-act="fr-pend-cancel">취소</button></div></div>`;
 }
@@ -200,7 +202,7 @@ const frDirtyKeys=(tid,sid)=>[tid+'|'+sid,'|'+sid].filter(fbDirty);
 /* 학생 바꾸기. 저장 안 된 글이 있으면 먼저 묻는다. kind 'stu'=학생 리포트, 'open'=반 분석 표의 입력 줄 */
 function frSwitch(kind,to){
   const tid=S.selTest;const cur=kind==='stu'?(S.selStudent?ident(S.selStudent):null):FR.open;
-  if(cur&&frDirtyKeys(tid,cur).length){FR.pend={kind,to,from:cur};render();
+  if(cur&&frDirtyKeys(tid,cur).length){FR.pend={kind,to,from:cur,tid};render();
     setTimeout(()=>document.querySelector('.fb-pend [data-act="fr-pend-save"]')?.focus(),20);return}
   frGo(kind,to);
 }
@@ -299,6 +301,13 @@ async function frStage(act,v){
 }
 
 /* ----- 이벤트 ----- */
+/* 저장하지 않은 한마디를 둔 채 시험·반·탭을 옮기면, 어디에 남아 있는지 알린다(글은 지우지 않는다) */
+document.addEventListener('click',e=>{
+  const b=e.target.closest?.('[data-act="tab"],[data-act="sel-test"],[data-act="cf"]');if(!b)return;
+  const keys=()=>[...document.querySelectorAll('.fb-text')].map(x=>x.dataset.fbk).filter(k=>k&&fbDirty(k));const was=keys();if(!was.length)return;
+  setTimeout(()=>{const now=keys(),k=was.find(x=>!now.includes(x)&&fbDirty(x));if(!k)return;const [tid,sid]=k.split('|');
+    toast(`저장하지 않은 한마디가 남아 있습니다: ${tid?sessionLabel(D().tests[tid]?.title||''):'누적 코멘트'} · ${S.idx.studentBySid[sid]?.name||sid}`)},60);
+},true);
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const act=b.dataset.act,v=b.dataset.v;
   switch(act){
@@ -306,8 +315,8 @@ document.addEventListener('click',async e=>{
     case 'fb-next':await fbNext(v);break;
     case 'fr-open':frSwitch('open',FR.open===v?null:v);break;
     case 'fr-pick':if(v!==S.selStudent)frSwitch('stu',v);break;
-    case 'fr-pend-save':{const P=FR.pend;if(!P)break;let ok=true;for(const k of frDirtyKeys(S.selTest,P.from))ok=(await fbSave(k))&&ok;if(ok)frGo(P.kind,P.to);else render();break}
-    case 'fr-pend-skip':{const P=FR.pend;if(!P)break;for(const k of frDirtyKeys(S.selTest,P.from)){delete FR.draft[k];delete FR.fail[k]}frGo(P.kind,P.to);break}
+    case 'fr-pend-save':{const P=FR.pend;if(!P)break;let ok=true;for(const k of frDirtyKeys(P.tid,P.from))ok=(await fbSave(k))&&ok;if(ok)frGo(P.kind,P.to);else render();break}
+    case 'fr-pend-skip':{const P=FR.pend;if(!P)break;for(const k of frDirtyKeys(P.tid,P.from)){delete FR.draft[k];delete FR.fail[k]}frGo(P.kind,P.to);break}
     case 'fr-pend-cancel':FR.pend=null;render();break;
     case 'fr-st-exp':FR.stExp=FR.stExp===v?null:v;render();break;
     case 'fr-tmore':FR.tf.n+=FR_PAGE;render();break;

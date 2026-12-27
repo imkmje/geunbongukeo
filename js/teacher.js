@@ -335,7 +335,7 @@ function viewStudentReport(){
   if(!S.selStudent||!recs.find(r=>r.name===S.selStudent)){
     // 보던 학생이 이 시험만 안 봤으면 말없이 다른 학생으로 바꾸지 않는다(한마디를 엉뚱한 학생에게 적지 않게). 다른 반을 골랐을 때는 그 반 첫 학생으로.
     const mine=Object.values(allRecords()[S.selStudent]||{});
-    if(mine.some(r=>!S.cf||r.cls===S.cf))return h+`<div class="card"><div class="stu-pick">${stuPicker(recs,{name:S.selStudent})}</div></div><div class="card empty" role="status"><h2>${esc(S.selStudent)}: 이 시험에 낸 답안이 없습니다</h2><p>위에서 다른 시험을 고르면 이 학생을 이어서 볼 수 있습니다. 종이로 냈다면 시험 관리에서 답안을 입력해 주세요.</p></div></div>`;
+    if(mine.some(r=>!S.cf||r.cls===S.cf))return h+`<div class="card"><div class="stu-pick">${stuPicker(recs,{name:S.selStudent})}</div>${frPendBox()}</div><div class="card empty" role="status"><h2>${esc(S.selStudent)}: 이 시험에 낸 답안이 없습니다</h2><p>위에서 다른 시험을 고르면 이 학생을 이어서 볼 수 있습니다. 종이로 냈다면 시험 관리에서 답안을 입력해 주세요.</p></div></div>`;
     S.selStudent=recs[0].name}
   const key=keyOf(t.id),nat=natOf(t.id);
   const an=analyze(t,key,recs);const cls=classFromAn(an,nat);

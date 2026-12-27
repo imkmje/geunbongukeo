@@ -52,5 +52,11 @@ const sql=q=>execFileSync('psql',['-h','127.0.0.1','-p','54329','-U','postgres',
   const rep=(t,cf)=>p.evaluate(([t,cf])=>{S.tab='student';S.cf=cf;S.selTest=t;render();return [S.selStudent,document.querySelector('#app').innerText.includes('이 시험에 낸 답안이 없습니다'),!!document.querySelector('#fbText')].join()},[t,cf]);
   await p.evaluate(async()=>{await freshLoad();S.selStudent=Object.keys(allRecords()).find(n=>n.startsWith('10134'))});
   const me=await rep(T2,'가상1반'),ab=await rep(T,'가상1반'),oth=await rep(T,'가상2반');ok(/^10134.*,false,true$/.test(me)&&/^10134.*,true,false$/.test(ab),'학생 리포트: 안 본 시험에서도 보던 학생 그대로');ok(/^10201.*,false,true$/.test(oth),'학생 리포트: 다른 반을 고르면 그 반 학생');
+  // 자: 저장하지 않은 한마디. 안 본 시험 화면에서도 묻고, 물은 뒤 시험을 바꾸면 물음을 거두고 글은 남긴다.
+  const box=()=>p.locator('.fb-pend').count(),stu=async sid=>{const v=await p.locator('#stuSel option',{hasText:sid}).getAttribute('value');await p.selectOption('#stuSel',v);await p.waitForTimeout(200)};
+  await rep(T2,'가상1반');await stu('10134');await p.locator('.fb-text').nth(1).fill('누적 메모');await rep(T,'가상1반');await stu('10103');ok(await box()===1,'한마디: 안 본 시험 화면에서도 저장할지 물음');
+  await p.click('[data-act=fr-pend-save]');await p.waitForTimeout(700);ok(sql(`select body from feedback f join students s on s.id=f.student_id where sid='10134' and test_id is null`)==='누적 메모'&&/^10103/.test(await p.evaluate(()=>S.selStudent)),'한마디: 저장하고 넘어감');
+  await p.locator('.fb-text').nth(0).fill('적던 글');await stu('10104');const b1=await box();await p.locator('.tp-chip',{hasText:'2차시'}).first().click();await p.waitForTimeout(200);const b2=await box(),t2=await toast();
+  await p.locator('.tp-chip',{hasText:'1차시'}).first().click();await p.waitForTimeout(200);ok(b1===1&&b2===0&&/저장하지 않은 한마디가 남아 있습니다: 1차시/.test(t2)&&await p.locator('.fb-text').nth(0).inputValue()==='적던 글','한마디: 시험을 바꾸면 알리고, 돌아오면 글이 남아 있음');
   ok(!errs.length,'화면 오류 없음 '+errs.slice(0,3).join(' | '));console.log(`\n${pass} ok, ${fail} fail`);await br.close();process.exit(fail?1:0);
 })().catch(e=>{console.error(e);process.exit(2)});

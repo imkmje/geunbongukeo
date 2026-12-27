@@ -207,6 +207,7 @@ body:has(.proj){overflow:hidden}
 /* 학생 고르기·학생별 표 거르기 */
 .stu-pick{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end}
 .stu-pick select{max-width:min(320px,100%)}
+.stu-pick+.fb-pend{margin-top:12px}
 .fr-tf{align-items:flex-end}
 @media (max-width:560px){#app .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .stage-mini-go{font-size:15px}
