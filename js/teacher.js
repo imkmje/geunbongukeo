@@ -296,7 +296,6 @@ function viewClass(){
     </div>${frStagePanel(t,keyMissing)}
     ${classes().length&&(t.releasedFor||[]).length&&effClasses().some(c=>!isRel(t,c))?`<p class="note" style="margin-top:12px"><b>일부 반에만 공개되어 있습니다.</b> 공개하지 않은 반에는 정답·해설이 보이지 않습니다. 다만 공개한 반 학생이 친구에게 알려 줄 수는 있으니, 같은 시험지를 쓰는 반이 모두 푼 뒤에 공개하는 편이 좋습니다.</p>`:''}
     ${keyMissing?`<p class="note" style="margin-top:12px"><b>정답이 비어 있는 문항이 있습니다.</b> 시험 관리에서 정답을 모두 입력해야 정답률이 맞게 계산됩니다.</p>`:''}
-    ${relEdited(t,recs)?`<p class="note" style="margin-top:12px"><b>공개한 뒤에 바뀐 답안이 있습니다.</b> 학생 화면의 반 평균과 정답률을 지금 답안으로 맞추려면 <button class="btn small" data-act="release" data-v="${t.id}">공개 자료 갱신</button></p>`:''}
 </div>`;
   const whoL=L=>L.map(p=>esc(sidName(p))+(S.cf?'':' ('+esc(p.cls)+')')).join(', ');
   if(SS.m||extra.length)h+=`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">제출 현황 ${SS.n}/${SS.m}명</h3>${SS.m&&SS.n===SS.m?'<span class="pill rel">명단 전원 제출</span>':''}</div>${SS.miss.length?`<p class="sub" style="margin-top:6px">아직 답안이 없는 학생: ${whoL(SS.miss)}</p>`:''}${SS.late.length?`<p class="sub" style="margin-top:6px">공개 전에 못 냄(결과를 공개해서 더 낼 수 없음, 종이 답안으로만 넣을 수 있음): ${whoL(SS.late)}</p>`:''}${extra.length?`<p class="sub" style="margin-top:6px;color:var(--warn)">명단에 없는 학번·이름으로 낸 답안: ${extra.map(r=>esc(r.name)).join(', ')} · 학번 오타인지 확인하세요.</p>`:''}</div>`;
@@ -591,7 +590,6 @@ document.addEventListener('click',async e=>{
     case 'demo-off':S.demo=null;S.selTest=null;S.edit=null;render();break;
     case 'copy-fb':copy($('#fbText').value,$('#fbText'));break;
     // '공개 자료 갱신': 이미 결과를 공개한 반의 학생용 반 통계만 다시 계산한다(공개하지 않은 반은 건드리지 않는다).
-    case 'release':{const t=D().tests[v];if(!t)break;const tg=(S.cf?[S.cf]:allClasses()).filter(c=>isRel(t,c));if(!tg.length){toast('결과를 공개한 반이 없습니다');break}await api(()=>saveRelStats(v,tg),'공개 자료를 갱신했습니다');break}
     case 'open-ask':S.confirm='open:'+v;render();break;
     case 'bulk-ask':{const [id,a]=v.split('|');b.disabled=true;if(!(await freshLoad())){render();break}S.bulk={tid:id,act:a,sel:bulkStart({id,...D().tests[id]},a)};S.confirm=null;render();break}
     case 'bulk-cancel':S.bulk=null;render();break;
@@ -751,11 +749,6 @@ async function saveImport(){
   let extra='';if(rel.length)extra=(await api(async()=>{for(const [tid,cs] of rel)await saveRelStats(tid,cs)}))?'공개 자료도 갱신했습니다':'공개 자료는 갱신하지 못했습니다';
   if(S.importText===src)S.importText='';if(S.importPreview===pv)S.importPreview=null;// 기다리는 사이 새로 적은 줄은 남긴다
   S.impResult=importResultMsg(rows.length,skipped,extra);render();toast(S.impResult);
-}
-/* 공개한 뒤에 낸 답이 고쳐졌는데 인원은 그대로인 반이 있는가(인원이 달라진 반은 js/feedback.js frStaleStats가 따로 알린다: 같은 안내가 두 번 뜨지 않게) */
-function relEdited(t,recs){
-  const more=new Set(frStaleStats(t,allClasses()));const st=D().stats[t.id]?.byClass||{};
-  return recs.some(r=>isRel(t,r.cls)&&!more.has(r.cls)&&r.at>(st[r.cls]?.at||0));
 }
 /* 이미 결과를 공개한 반의 학생용 반 통계(반 평균·문항 정답률)를 지금 답안으로 다시 계산해 저장한다. 공개 여부·공개 시각은 그대로 둔다. */
 async function saveRelStats(tid,cs){

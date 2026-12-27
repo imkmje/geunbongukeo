@@ -27,10 +27,10 @@ const sql=q=>execFileSync('psql',['-h','127.0.0.1','-p','54329','-U','postgres',
   await p.evaluate(async()=>{await freshLoad();render()});
   const act=(a,v)=>p.evaluate(([a,v])=>{const x=document.createElement('button');x.dataset.act=a;x.dataset.v=v;document.querySelector('#app').appendChild(x);x.click()},[a,v]);
   await act('fr-release',T+'|가상1반');await dlg();await yes();
-  const notes=async()=>{await p.evaluate(id=>{S.tab='class';S.cf='가상1반';S.selTest=id;render()},T);const t=await p.locator('#app').innerText();return [/학생 화면의 반 평균이 지금 답안과 다릅니다/,/공개한 뒤에 바뀐 답안이 있습니다/].map(x=>x.test(t)?1:0).join('')};
+  const notes=async()=>{await p.evaluate(id=>{S.tab='class';S.cf='가상1반';S.selTest=id;render()},T);const t=await p.locator('#app').innerText();return [/학생 화면의 반 평균이 지금 답안과 다릅니다/,/정답이나 답안이 바뀐 뒤/].map(x=>x.test(t)?1:0).join('')};
   ok(await notes()==='00','공개 직후: 안내 없음');
   const imp=async line=>{await p.evaluate(id=>{S.tab='manage';S.cf='';S.importTest=id;S.importPreview=null;render()},T);await p.fill('#impText',line);await p.click('[data-act=imp-parse]');await p.waitForSelector('[data-act=imp-save]');const b=await p.locator('[data-act=imp-save]').innerText();await p.click('[data-act=imp-save]');await dlg();await p.click('#gbDlgAlt');await p.waitForTimeout(700);return b};
-  ok(await imp('10101 3152413524')==='1차시에 1명 저장','종이 답안: 버튼에 차시 이름');ok(await notes()==='01','답만 고침: 바뀐 답안 안내 하나');
+  ok(await imp('10101 3152413524')==='1차시에 1명 저장','종이 답안: 버튼에 차시 이름');ok(await notes()==='11','답만 고침: 안내가 뜨고 까닭을 적음');
   await imp('10133 3152413524');ok(await notes()==='10','인원이 다름: 인원 안내 하나');await p.click('[data-act=fr-restat]');await p.waitForTimeout(700);ok(await notes()==='00','다시 계산하면 안내가 사라짐');
   // 라: 답안 지우기
   const cnt=()=>sql(`select count(*) from submissions where test_id='${T}'`);await p.evaluate(id=>{S.tab='manage';S.cf='';S.importTest=id;render()},T);

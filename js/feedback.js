@@ -28,19 +28,20 @@ function frRetrySplit(key,answers,first){const o=retryOutcome(key,answers,first)
 /* 한 반(또는 목록)의 다시 풀기 진행: due=다시 풀 문항이 있는 학생, done=다시 푼 학생 */
 function frProgress(tid,key,recs){let due=0,done=0;for(const r of recs){if(!frTargets(key,r.a).length)continue;due++;if(FR.rt[tid+'|'+frSid(r)])done++}return {due,done}}
 
-/* 저장된 반 평균·문항 정답률이 지금 정답·답안으로 계산한 값과 같은가(정답을 고친 뒤 다시 계산이 끊긴 경우를 찾는다) */
+/* 저장된 반 평균·문항 정답률·선지 비율이 지금 정답·답안으로 계산한 값과 같은가. 시각을 견주지 않으므로 교사 컴퓨터 시계가 틀려도 맞다 */
 function frStatsSame(t,st,recs){
   if(typeof st.avgPct!=='number'||!Array.isArray(st.ir))return true;
-  const an=analyze(t,keyOf(t.id),recs),eq=(a,b)=>(a==null&&b==null)||Math.abs((a??-1)-(b??-1))<1e-6;
-  return eq(st.avgPct,an.avgPct)&&st.ir.length===an.items.length&&an.items.every((it,i)=>eq(it.rate,st.ir[i]));
+  const an=toStats(analyze(t,keyOf(t.id),recs)),eq=(a,b)=>(a==null&&b==null)||Math.abs((a??-1)-(b??-1))<1e-6;
+  return eq(st.avgPct,an.avgPct)&&st.ir.length===an.ir.length&&an.ir.every((x,i)=>eq(x,st.ir[i]))
+    &&(!Array.isArray(st.dist)||an.dist.every((d,i)=>d.every((x,j)=>eq(x,st.dist[i]?.[j]))));
 }
-/* 공개한 반 가운데, 저장된 반 평균이 지금 답안과 다른 반: 인원이 다르거나, 인원은 같은데 정답·배점이 바뀐 반.
-   (공개 뒤에 답이 고쳐진 반은 js/teacher.js relEdited가 따로 알린다) */
+/* 공개한 반 가운데, 저장된 반 평균이 지금 답안과 다른 반: 인원이 다르거나, 인원은 같은데 정답·배점·답안이 바뀐 반 */
 function frStaleStats(t,cs){
   if(S.demo)return [];
-  return cs.filter(c=>{const st=isRel(t,c)&&D().stats[t.id]?.byClass?.[c];if(!st||typeof st.n!=='number')return false;
-    const recs=recordsFor(t.id,c,true);if(st.n!==recs.length)return true;
-    return !!recs.length&&!recs.some(r=>r.at>(st.at||0))&&!frStatsSame(t,st,recs)});
+  return cs.filter(c=>{if(!isRel(t,c))return false;const st=D().stats[t.id]?.byClass?.[c],recs=recordsFor(t.id,c,true);
+    if(!st)return !!recs.length;// 공개한 반의 답안을 모두 지웠다가 다시 넣은 때: 저장된 반 평균이 없다
+    if(typeof st.n!=='number')return false;if(st.n!==recs.length)return true;
+    return !!recs.length&&!frStatsSame(t,st,recs)});
 }
 
 /* ----- 반 분석: 4단계 표시와 버튼 (반마다 한 줄) ----- */
@@ -69,7 +70,7 @@ function frStagePanel(t,keyMissing){
     return `<div class="stage-row">${c?`<b class="stage-cls">${esc(c)}</b>`:''}<ol class="stage">${steps.map((s,i)=>`<li class="st-${s.state}"><span class="st-n">${s.state==='done'?'✓':i+1}</span>${esc(s.label)}</li>`).join('')}</ol><div class="row stage-btns">${btns}</div></div>`};
   // 학생 화면의 반 평균은 공개할 때 저장한 값이다. 그 뒤 답안이 늘거나 줄어 인원이 다르면 알려 주고 다시 계산하게 한다.
   const stale=frStaleStats(t,cs);
-  const staleNote=stale.length?`<p class="note fr-stale" role="status" style="margin-top:12px"><b>학생 화면의 반 평균이 지금 답안과 다릅니다.</b> ${stale.map(c=>{const a=D().stats[t.id].byClass[c].n,b=recordsFor(t.id,c,true).length;return `${esc(c)}: ${a!==b?`${a}명으로 계산됨, 지금 답안 ${b}명`:'정답이나 배점을 고친 뒤 아직 다시 계산하지 않음'}`}).join(' · ')} <button class="btn small primary" data-act="fr-restat" data-v="${esc(t.id)}">반 평균 다시 계산</button></p>`:'';
+  const staleNote=stale.length?`<p class="note fr-stale" role="status" style="margin-top:12px"><b>학생 화면의 반 평균이 지금 답안과 다릅니다.</b> ${stale.map(c=>{const a=D().stats[t.id]?.byClass?.[c]?.n,b=recordsFor(t.id,c,true).length;return `${esc(c)}: ${a==null?'아직 계산하지 않음':a!==b?`${a}명으로 계산됨, 지금 답안 ${b}명`:'정답이나 답안이 바뀐 뒤 아직 다시 계산하지 않음'}`}).join(' · ')} <button class="btn small primary" data-act="fr-restat" data-v="${esc(t.id)}">반 평균 다시 계산</button></p>`:'';
   if(compact)return `${staleNote}${frNowLine(t)}<div class="stage-compact">${bulkBar(t)}<div class="stage-minis" role="group" aria-label="반마다 단계">${cs.map(c=>mini(c)+(FR.stExp===c?full(c):'')).join('')}</div></div>${frMissing()}`;
   return `${staleNote}<div class="stage-list">${cs.map(full).join('')}</div>${frNowLine(t)}${frMissing()}`;
 }
