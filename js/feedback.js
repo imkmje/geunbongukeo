@@ -2,8 +2,8 @@
 /* 근본국어 교사 화면: 선생님 한마디 · 틀린 문항 다시 풀기 · 정답·해설 공개 단계.
    teacher.js보다 먼저 불러온다. S·sb·api 같은 teacher.js 값은 함수 안에서만 쓴다.
    수업 흐름(반마다): 응시 → 결과 공개(점수·O/X) → 학생 다시 풀기 → 설명 수업 → 정답·해설 공개 */
-const FR_PAGE=30;
-const FR={stExp:null,tf:{cls:'',q:'',n:30},fb:{},rt:{},kr:new Set(),draft:{},saving:{},done:{},fail:{},flash:null,pend:null,open:null,err:null,auto:{tid:null,at:0,busy:false,sig:'',err:''}};
+const FR_PAGE=40;// 한 반(30명대)은 한 번에 다 보이게
+const FR={stExp:null,tf:{cls:'',q:'',n:FR_PAGE},fb:{},rt:{},kr:new Set(),draft:{},saving:{},done:{},fail:{},flash:null,pend:null,open:null,err:null,auto:{tid:null,at:0,busy:false,sig:'',err:''}};
 // 열쇠: 한마디 (시험id|학번), 누적 코멘트는 (|학번). 다시 풀기 (시험id|학번). 정답 공개 (시험id|반 이름)
 
 /* load()가 부른다: feedback·retries·정답 공개 여부를 읽는다. 표가 아직 없으면(스키마를 다시 실행하기 전) 안내만 한다. */
@@ -152,17 +152,21 @@ function frClassCards(t,recs,key){
   return h;
 }
 
-/* 학생별 표 거르기: 반(전체일 때만) + 학번·이름 찾기 + 30명씩 '더 보기'. 입력 칸을 연 학생은 늘 보이게 한다. */
+/* 인쇄할 때는 '더 보기'로 접힌 학생까지 모두 찍는다(종이에서는 더 누를 수 없다) */
+window.addEventListener('beforeprint',()=>{if(S.tab==='class'&&document.querySelector('[data-act="fr-tmore"]')){FR.printAll=true;renderKeep()}});
+window.addEventListener('afterprint',()=>{if(FR.printAll){FR.printAll=false;renderKeep()}});
+/* 학생별 표 거르기: 반(전체일 때만) + 학번·이름 찾기 + FR_PAGE명씩 '더 보기'. 입력 칸을 연 학생은 늘 보이게 한다. */
 function frTblRows(recs){
   const F=FR.tf;const q=F.q.trim();
   const L=recs.filter(r=>(!F.cls||S.cf||r.cls===F.cls)&&(!q||r.name.includes(q)));
   let n=Math.max(FR_PAGE,F.n);const oi=FR.open?L.findIndex(r=>frSid(r)===FR.open):-1;if(oi>=n)n=oi+1;
+  if(FR.printAll)n=L.length;
   return {all:L,shown:L.slice(0,n),rest:Math.max(0,L.length-n)};
 }
 function frTblFilter(recs){
-  if(recs.length<=FR_PAGE&&!FR.tf.q&&!FR.tf.cls)return '';
+  if(recs.length<=30&&!FR.tf.q&&!FR.tf.cls)return '';
   const cs=[...new Set(recs.map(r=>r.cls).filter(Boolean))];const T=frTblRows(recs);
-  return `<div class="row fr-tf" style="margin-bottom:8px">${!S.cf&&cs.length>1?`<label class="f">반<select id="frTcls"><option value="">모든 반</option>${cs.map(c=>`<option ${c===FR.tf.cls?'selected':''}>${esc(c)}</option>`).join('')}</select></label>`:''}<label class="f" style="flex:1;min-width:160px;max-width:280px">학번·이름 찾기<input type="search" id="frTq" value="${esc(FR.tf.q)}" placeholder="예: 20315 또는 김하늘" autocomplete="off"></label><span class="sub" style="align-self:flex-end">${T.all.length}명 중 ${T.shown.length}명 보임</span></div>`;
+  return `<div class="row fr-tf no-print" style="margin-bottom:8px">${!S.cf&&cs.length>1?`<label class="f">반<select id="frTcls"><option value="">모든 반</option>${cs.map(c=>`<option ${c===FR.tf.cls?'selected':''}>${esc(c)}</option>`).join('')}</select></label>`:''}<label class="f" style="flex:1;min-width:160px;max-width:280px">학번·이름 찾기<input type="search" id="frTq" value="${esc(FR.tf.q)}" placeholder="예: 20315 또는 김하늘" autocomplete="off"></label><span class="sub" style="align-self:flex-end">${T.all.length}명 중 ${T.shown.length}명 보임</span></div>`;
 }
 
 /* ----- 한마디 입력 칸 ----- */

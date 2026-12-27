@@ -181,7 +181,7 @@ function barRows(rows,{a='반',b=null}={}){
 }
 const exBlock=t=>t?`<details class="ex"><summary>해설 보기</summary><div>${esc(t)}</div></details>`:'';
 function distBar(it){
-  const segs=[1,2,3,4,5,0].map(o=>{const v=it.dist[o]||0;if(o===0&&!v)return '';const cls=o===0?'blank':String(o)===it.ans?'ans':(o===it.lure.opt&&it.lure.share>=.2?'lure':'');return `<span class="${cls}" style="flex:${Math.max(v,0.0001)} 1 0" data-tip="${esc((o?CIR[o]:'무응답')+' '+pct(v)+(String(o)===it.ans?' (정답)':''))}"></span>`}).join('');
+  const segs=[1,2,3,4,5,0].map(o=>{const v=it.dist[o]||0;if(o===0&&!v)return '';const cls=o===0?'blank':String(o)===it.ans?'ans':(o===it.lure.opt&&it.lure.share>=.2?'lure':'');return `<span class="${cls}" style="flex:${Math.max(v,0.0001)} 1 0" data-tip="${esc((o?CIR[o]:'비움')+' '+pct(v)+(String(o)===it.ans?' (정답)':''))}"></span>`}).join('');
   const lab=[1,2,3,4,5].map(o=>`${CIR[o]}${Math.round((it.dist[o]||0)*100)}`).join(' ')+(it.dist[0]?` 비움${Math.round(it.dist[0]*100)}`:'');
   return `<div class="dist" aria-hidden="true">${segs}</div><div class="distlab">${lab}</div>`;
 }

@@ -52,6 +52,10 @@ const near=(a,b)=>Math.abs(a-b)<1e-9;const OUT=process.env.SHOTS;
     ok(q&&q.right<=q.wrap+1,"휴대폰에서 한마디 '쓰기' 단추가 화면 안에 있음 "+JSON.stringify(q));await p.setViewportSize(vp)}
   {await p.click('[data-act=tab][data-v=class]');await p.waitForTimeout(400);const r=await p.evaluate(()=>{const d=[...document.querySelectorAll('details')];d.forEach(x=>x.open=true);scrollTo(0,300);schedule();return [d.length,[...document.querySelectorAll('details')].filter(x=>x.open).length,scrollY]});ok(r[0]>0&&r[0]===r[1]&&r[2]===300,'저절로 다시 그려도 펼친 것과 보던 위치가 그대로 '+r)}
   {const r=await p.evaluate(()=>{S.cf='';S.tab='manage';render();scrollTo(0,250);const a=scrollY;startEdit(testList()[0].id);render();const b=scrollY;S.edit=null;render();const c=scrollY;S.tab='class';render();return [a,b,c]});ok(r[0]>0&&r[1]===0&&r[2]===r[0],'편집은 맨 위부터, 나오면 보던 자리 '+r)}
+  // 인쇄: '더 보기'로 접힌 학생도 모두 찍고, 끝나면 화면은 접힌 채로 돌아온다
+  {const r=await p.evaluate(()=>{const keep=[S.tab,S.cf];const t=testList().map(t=>[recordsFor(t.id).length,t.id]).sort((a,b)=>b[0]-a[0])[0];S.tab='class';S.cf='';S.selTest=t[1];render();
+      const cnt=()=>document.querySelectorAll('.fb-tbl tbody tr').length;const a=cnt();dispatchEvent(new Event('beforeprint'));const b=cnt();dispatchEvent(new Event('afterprint'));const c=cnt();[S.tab,S.cf]=keep;render();return {all:t[0],a,b,c}});
+    ok(r.b===r.all&&r.c===r.a&&(r.all<=40||r.a===40),`인쇄에 학생이 모두 나옴 (${r.a} → ${r.b}/${r.all})`)}
   // 자동 피드백 초안: 통째로 놓친 지문의 문항에는 '아는 내용인데 놓쳤다'고 하지 않고, 학번은 넣지 않는다
   {const r=await p.evaluate(()=>{const t={title:'가상',items:[1,2,3,4,5,6].map(i=>({no:String(i),pts:2,area:'독서',type:i<4?'가':'나',set:i<6?'ㄱ':'ㄴ'}))};const cls={n:20,avgPct:.7,ir:[.8,.8,.8,.8,.8,.8],dist:[1,2,3,4,5,6].map(()=>[0,.8,.2,0,0,0]),area:{독서:.7},type:{가:.7,나:.7},nat:null};const f=a=>feedbackText('10101 홍길동',t,report(t,'111111',{a},cls),cls);return [f('222211'),f('111112'),f('000000')]});
     ok(/절반 이상 놓친/.test(r[0])&&!/아는 내용인데/.test(r[0]),'통째로 놓친 지문에 어긋난 진단 없음');ok(/아는 내용인데/.test(r[1])&&/^홍길동 학생/.test(r[1]),'쉬운 문항 하나만 놓치면 근거 확인을 권하고 학번은 뺌');ok(/비워 둔 문항: 전체/.test(r[2]),'모두 비우면 전체라고 씀')}
