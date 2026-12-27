@@ -1,12 +1,13 @@
 name: keepalive
 
 # 무료 Supabase 프로젝트는 오래 접속이 없으면 자동으로 멈춘다.
-# 매일 한 번 접속 확인용 함수(keepalive)를 불러 멈추지 않게 한다.
+# 매일 세 번 접속 확인용 함수(keepalive)를 불러 멈추지 않게 한다(Supabase 문서: 하루 몇 번의 요청이면 보통 멈추지 않는다).
+# 주의: 공개 저장소에 60일 동안 활동이 없으면 GitHub가 이 예약을 끈다. 그때는 Actions 탭 → keepalive → Enable workflow.
 # 아래 URL과 키는 공개해도 되는 값(Project URL, publishable key)이라 비밀 설정이 필요 없다.
 
 on:
   schedule:
-    - cron: "23 18 * * *" # 매일 한국 시간 새벽 3시 23분
+    - cron: "23 2,10,18 * * *" # 매일 한국 시간 오전 11시 23분, 저녁 7시 23분, 새벽 3시 23분
   workflow_dispatch: # Actions 탭에서 수동 실행도 가능
 
 jobs:
