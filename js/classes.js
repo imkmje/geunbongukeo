@@ -21,7 +21,7 @@ async function unlockStu(uid){
   const s=stu(uid);const done=waitNote();
   try{
   const r=await sb.rpc('teacher_unlock_student',{p_student:uid});
-  if(r.error){const missing=r.error.code==='PGRST202'||/teacher_unlock_student|function|schema cache/i.test(r.error.message||'');
+  if(r.error){const missing=fnMissing(r.error);
     toast(missing?UNLOCK_MISSING:'잠금을 풀지 못했습니다: '+errKo(r.error));return}
   if(!r.data?.ok){toast('잠금을 풀지 못했습니다: 명단에서 학생을 찾지 못했습니다');return}
   await afterSave((s?who(s):'학생')+'의 잠금을 풀었습니다. 비밀번호는 그대로입니다');
@@ -39,7 +39,7 @@ async function unlockAll(c){
   for(let i=0;i<L.length&&!missing;i+=4){
     await Promise.all(L.slice(i,i+4).map(async s=>{
       try{const r=await sb.rpc('teacher_unlock_student',{p_student:s.uid});
-        if(r.error){if(r.error.code==='PGRST202'||/teacher_unlock_student|function|schema cache/i.test(r.error.message||''))missing=true;else fail.push(s)}
+        if(r.error){if(fnMissing(r.error))missing=true;else fail.push(s)}
         else if(r.data?.ok)ok++;else fail.push(s)}catch(e){fail.push(s)}
       M.unlockBusy.done++;const el=document.getElementById('mgUnlockProg');if(el)el.textContent=`잠금 푸는 중 ${M.unlockBusy.done}/${L.length}명…`}));
   }

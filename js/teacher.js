@@ -142,9 +142,9 @@ async function releaseClasses(tid,cs){
     throw new Error('응시는 닫혔지만 결과는 아직 공개되지 않았습니다. 인터넷 연결을 확인하고 결과 공개를 다시 눌러 주세요');
   }
 }
-/* 서버는 처리했는데 응답만 끊겼는지: 인터넷 오류일 때만 다시 읽어, done()이 실제로 그렇게 됐다고 하면 true */
+/* 서버는 처리했는데 응답만 끊겼는지: 인터넷 오류거나 서버가 바쁠 때만 다시 읽어, done()이 실제로 그렇게 됐다고 하면 true */
 async function lostOk(e,done){
-  if(!done||errKo(e)!==errKo('failed to fetch'))return false;
+  if(!done||(errKo(e)!==errKo('failed to fetch')&&!serverBusy(e)))return false;
   try{await load();return !!done()}catch(x){console.error(x);return false}
 }
 /* done: 바라던 상태가 됐는지 보는 함수(있으면 응답이 끊겼을 때 확인한다) */

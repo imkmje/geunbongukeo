@@ -183,3 +183,13 @@ test('typeGap: 본 시험의 문항끼리만 반 정답률과 견준다',()=>{
   const a=r.stu['가'].by['추론'];assert.equal(r.stu['가'].sat,1);assert.equal(Math.round((a.c-a.e)/a.n*100),10,'안 본 어려운 시험 때문에 부풀지 않는다');
   const b=r.stu['나'].by['추론'];assert.equal(r.stu['나'].sat,2);assert.equal(b.n,3);assert.equal(Math.round(b.e*10)/10,2.1);assert.equal(r.tot['추론'],5);assert.equal(r.tot['(미지정)'],1);
 });
+
+test('errKo·serverBusy·fnMissing: 서버 오류를 영어나 HTML 그대로 내보내지 않는다',()=>{
+  const {errKo,serverBusy,fnMissing}=require('../js/logic.js');
+  const busy=[{message:'<html><h1>502 Bad Gateway</h1></html>'},{code:'PGRST002',message:'Could not query the database for the schema cache. Retrying.'},{code:'PGRST003',message:'Timed out acquiring connection from connection pool.'},{code:'57014',message:'canceling statement due to statement timeout'},{message:'Too many requests'}];
+  for(const e of busy){assert.ok(serverBusy(e),e.message);assert.match(errKo(e),/서버가 잠시/);assert.equal(fnMissing(e),false)}
+  assert.match(errKo({code:'PGRST303',message:'JWT expired'}),/로그인을 확인하지/);assert.match(errKo({code:'42501',message:'permission denied for function x'}),/선생님 아이디로/);
+  assert.match(errKo({message:''}),/까닭을 알 수 없습니다/);assert.doesNotMatch(errKo({}),/object/);
+  assert.ok(fnMissing({code:'PGRST202',message:'Could not find the function public.x in the schema cache'}));assert.equal(serverBusy({code:'PGRST202',message:'Could not find the function public.x in the schema cache'}),false);
+  assert.equal(serverBusy(new Error('이상한 오류')),false);assert.equal(serverBusy(null),false);
+});

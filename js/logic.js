@@ -322,12 +322,23 @@ function retryKind(x){
   return x.again?['warn','섞임']:['good','실수형'];
 }
 
+/* 서버가 바쁘거나 잠깐 멈춘 오류인지(5xx, 시간 초과, 요청이 너무 많음, 중간 서버가 준 HTML 쪽지). 이때는 저장이 됐을 수도 있다. */
+function serverBusy(e){
+  const m=String((e&&e.message)||(typeof e==='string'?e:'')),c=String((e&&e.code)||'');
+  return /^(PGRST00\d|57\d\d\d|53\d\d\d|08\d\d\d)$/.test(c)||/^\s*<|bad gateway|service unavailable|gateway time-?out|timed? ?out|too many requests|rate limit|schema cache\. retrying/i.test(m);
+}
+/* 서버에 그 함수가 아직 없는지(SQL 파일을 실행해야 하는 경우). 서버가 바쁜 것과 헷갈리지 않게 좁게 본다. */
+function fnMissing(e){return !!e&&(e.code==='PGRST202'||e.code==='42883'||/could not find the function/i.test(String(e.message||'')))}
+
 /* 저장 오류의 까닭을 쉬운 말로: 인터넷이 끊기면 브라우저가 'Failed to fetch' 같은 영어를 준다(기기마다 다름). 모르는 것은 그대로 둔다. */
 function errKo(e){
-  const m=String((e&&e.message)||e||'');
+  const m=String((e&&e.message)||(typeof e==='string'?e:''));const c=(e&&e.code)||'';
   if(/failed to fetch|load failed|networkerror|network request failed|abort/i.test(m))return '인터넷 연결을 확인하고 다시 눌러 주세요';
   if((e&&e.code)==='23505'||/duplicate key/i.test(m))return '같은 것이 이미 있습니다. 새로고침한 뒤 확인해 주세요';
-  return m||'까닭을 알 수 없습니다';
+  if(serverBusy(e))return '서버가 잠시 답하지 못하고 있습니다. 조금 뒤에 다시 눌러 주세요';
+  if(/^PGRST30\d$/.test(c)||/jwt/i.test(m))return '로그인을 확인하지 못했습니다. 조금 뒤에 다시 누르고, 계속 안 되면 로그아웃한 뒤 다시 로그인해 주세요';
+  if(c==='42501'||/permission denied|row-level security/i.test(m))return '이 로그인으로는 할 수 없다고 합니다. 로그아웃한 뒤 선생님 아이디로 다시 로그인해 주세요';
+  return m||'까닭을 알 수 없습니다. 조금 뒤에 다시 눌러 주세요';
 }
 
-if(typeof module!=='undefined'&&module.exports)module.exports={nfc,tidy,toDigits,pasteSession,wrongSession,exMismatch,oddText,exHeads,typeGap,TYPE_MIN,setState,errKo,retryEarly,retryKind,teacherLoginMsg,lockSig,noRange,localDate,fillKey,rosterName,NAME_MAX,sessionLabel,testOrder,visibleClasses,loginErrorMsg,rosterPlan,parseNat,parseEx,parseRanges,pwProblem,PW_MIN,EX_MAX,explainPriority,DISC_MIN_N,discRank,itemDisc};
+if(typeof module!=='undefined'&&module.exports)module.exports={nfc,tidy,toDigits,pasteSession,wrongSession,exMismatch,oddText,exHeads,typeGap,TYPE_MIN,setState,errKo,serverBusy,fnMissing,retryEarly,retryKind,teacherLoginMsg,lockSig,noRange,localDate,fillKey,rosterName,NAME_MAX,sessionLabel,testOrder,visibleClasses,loginErrorMsg,rosterPlan,parseNat,parseEx,parseRanges,pwProblem,PW_MIN,EX_MAX,explainPriority,DISC_MIN_N,discRank,itemDisc};

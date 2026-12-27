@@ -6,18 +6,22 @@ const FR_PAGE=40;// 한 반(30명대)은 한 번에 다 보이게
 const FR={stExp:null,tf:{cls:'',q:'',n:FR_PAGE},fb:{},rt:{},kr:new Set(),draft:{},saving:{},done:{},fail:{},flash:null,pend:null,open:null,err:null,auto:{tid:null,at:0,busy:false,sig:'',err:''}};
 // 열쇠: 한마디 (시험id|학번), 누적 코멘트는 (|학번). 다시 풀기 (시험id|학번). 정답 공개 (시험id|반 이름)
 
-/* load()가 부른다: feedback·retries·정답 공개 여부를 읽는다. 표가 아직 없으면(스키마를 다시 실행하기 전) 안내만 한다. */
+/* load()가 부른다: feedback·retries·정답 공개 여부를 읽는다. 표가 아직 없으면(스키마를 다시 실행하기 전) 안내만 한다.
+   다 읽은 뒤에 한꺼번에 바꾼다: 읽는 동안이나 인터넷·서버가 잠깐 멈췄을 때 있던 한마디가 사라진 것처럼 보이지 않게. */
 async function frLoad(){
-  FR.fb={};FR.rt={};FR.kr=new Set();FR.err=null;
+  const N={fb:{},rt:{},kr:new Set(),err:null};
   const all=async(t,cols,ord)=>{const out=[];for(let from=0;;from+=1000){let q=sb.from(t).select(cols);for(const c of ord)q=q.order(c);const r=await q.range(from,from+999);if(r.error)throw r.error;out.push(...r.data);if(r.data.length<1000)return out}};
   try{
     const [fb,rt,tc]=await Promise.all([all('feedback','id,test_id,student_id,body,updated_at',['id']),all('retries','test_id,student_id,answers,submitted_at',['test_id','student_id']),all('test_class','test_id,class_id,key_released',['test_id','class_id'])]);
     const cName={};for(const [n,id] of Object.entries(S.idx.classByName))cName[id]=n;
     const sidOf=id=>S.idx.studentById[id]?.sid;
-    for(const x of fb){const sid=sidOf(x.student_id);if(sid)FR.fb[(x.test_id||'')+'|'+sid]={body:x.body,at:x.updated_at}}
-    for(const x of rt){const sid=sidOf(x.student_id);if(sid)FR.rt[x.test_id+'|'+sid]={answers:x.answers,at:x.submitted_at}}
-    for(const x of tc)if(x.key_released&&cName[x.class_id])FR.kr.add(x.test_id+'|'+cName[x.class_id]);
-  }catch(e){console.error(e);FR.err=e?.message||String(e)}
+    for(const x of fb){const sid=sidOf(x.student_id);if(sid)N.fb[(x.test_id||'')+'|'+sid]={body:x.body,at:x.updated_at}}
+    for(const x of rt){const sid=sidOf(x.student_id);if(sid)N.rt[x.test_id+'|'+sid]={answers:x.answers,at:x.submitted_at}}
+    for(const x of tc)if(x.key_released&&cName[x.class_id])N.kr.add(x.test_id+'|'+cName[x.class_id]);
+  }catch(e){
+    console.error(e);if(serverBusy(e)||errKo(e)===errKo('failed to fetch'))throw e;// 잠깐의 문제: 예전 내용을 두고, 부른 쪽이 '읽지 못했다'고 알린다
+    N.err=e?.message||String(e)}
+  Object.assign(FR,N);
 }
 const frMissing=()=>FR.err?`<p class="note" style="margin-top:10px"><b>한마디·다시 풀기 자료를 읽지 못했습니다.</b> Supabase SQL Editor에서 최신 <span class="mono">supabase/schema.sql</span>을 다시 실행해 주세요. (${esc(FR.err)})</p>`:'';
 const frSid=rec=>ident(rec.name);
