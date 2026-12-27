@@ -159,3 +159,16 @@ test('parseNat: 번호가 밀렸거나 숫자가 빠진 줄을 알려 준다',()
   assert.match(oddText(run('1 40 5 10 40 8 5')),/합이 100%가 아님/);
   assert.match(oddText(run('1 72\n1 40')),/두 줄/);assert.match(oddText(run('1 720')),/100%가 넘는/);
 });
+
+test('다른 차시 파일을 잘못 붙였다가 다시 붙이면 앞 파일의 값이 남지 않는다',()=>{
+  const L=require('../js/logic.js');const f=(k,key,nat,set,type)=>`# 근본국어 ${k}차시 · 출처: 가상\n# 정답: ${key}\n# 세트: ${set}\n# 유형: ${type}\n${nat}`;
+  const E=newEdit(5);const a=f(3,'12345','1 58 58 20 10 6 6\n2 60 20 60 10 5 5','1~5 셋째 지문','1 추론 / 2 추론'),b=f(1,'14321','5 40 40 30 10 10 10','2~5 첫째 지문','3 어휘');
+  parseNat(E,a);const r=parseNat(E,b);
+  assert.deepEqual(Array.from(E.nat,x=>x?x.r:null),[null,null,null,null,.4]);
+  assert.equal(E.items[0].set,'');assert.equal(E.items[0].type,'');assert.equal(E.items[2].type,'어휘');
+  assert.match(r.meta,/이미 있던 정답이 바뀐 문항: 2, 4~5번|이미 있던 정답이 바뀐 문항: 2, 4, 5번/);
+  // 전국 정답률 줄만 따로 붙이면 있던 것에 더한다
+  parseNat(E,'1 70');assert.equal(E.nat[4].r,.4);assert.equal(E.nat[0].r,.7);
+  assert.deepEqual(L.wrongSession('근본국어 1차시 · 독서',a),{file:3,test:1});assert.equal(L.wrongSession('근본국어 3차시',a),null);assert.equal(L.wrongSession('3월 학평',a),null);assert.equal(L.wrongSession('1차시','1 58 3차시'),null);
+  E.ex=['정답 ① 가상','정답 ② 가상'];assert.deepEqual(L.exMismatch(E),['2']);
+});

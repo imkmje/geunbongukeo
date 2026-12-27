@@ -573,10 +573,10 @@ document.addEventListener('click',async e=>{
     case 'key':{const i=+b.dataset.i;S.edit.key[i]=S.edit.key[i]===v?'0':v;b.parentElement.querySelectorAll('.bub').forEach(x=>x.setAttribute('aria-pressed',S.edit.key[i]===x.dataset.v));break}
     case 'pts':{const i=+b.dataset.i;const it=S.edit.items[i];it.pts=it.pts===3?2:3;render();break}
     case 'bulk':{const E=S.edit;let n=0;const off=[];for(const g of ['','화작','언매']){const el=$('#bulk-'+(g||'c'));if(!el||!el.value.trim())continue;const F=fillKey(E.items,E.key,el.value,g);n+=F.n;if(F.got!==F.need)off.push(`${g?g+' ':''}읽은 정답 ${F.got}개, 문항 ${F.need}개`)}render();toast(n+'문항 정답을 채웠습니다'+(off.length?`. 개수가 다릅니다(${off.join(' · ')}). 빠지거나 더 적은 숫자가 없는지 확인해 주세요`:''));break}
-    case 'nat-apply':{S.natText=$('#natText').value;const res=parseNat(S.edit,S.natText);render();toast(res.ok+'문항 적용'+(res.meta?' · '+res.meta:'')+(res.bad.length?`, 읽지 못한 줄 ${res.bad.length}개(${res.bad.slice(0,3).join(', ')})`:'')+(res.odd.length?`. 확인이 필요한 문항이 있습니다 - ${oddText(res.odd)}`:''));break}
+    case 'nat-apply':{S.natText=$('#natText').value;if(!await sessionOk(S.natText))break;const res=parseNat(S.edit,S.natText);render();toast(res.ok+'문항 적용'+(res.meta?' · '+res.meta:'')+(res.bad.length?`, 읽지 못한 줄 ${res.bad.length}개(${res.bad.slice(0,3).join(', ')})`:'')+(res.odd.length?`. 확인이 필요한 문항이 있습니다 - ${oddText(res.odd)}`:'')+exWarn(exMismatch(S.edit)));break}
     case 'nat-clear':S.edit.nat=[];render();break;
     case 'range':{const E=S.edit;const a=+$('#rgFrom').value,z=+$('#rgTo').value,ar=$('#rgArea').value,ty=$('#rgType').value.trim(),se=$('#rgSet').value.trim();let n=0;E.items.forEach(it=>{const no=parseInt(it.no,10);if(no>=Math.min(a,z)&&no<=Math.max(a,z)){it.area=ar;if(ty)it.type=ty;if(se)it.set=se;n++}});render();toast(n+'문항을 '+ar+'(으)로 지정했습니다');break}
-    case 'ex-apply':{S.exText=$('#exText').value;const r=parseEx(S.edit,S.exText);render();toast(r.n?r.n+'문항에 해설을 넣었습니다'+(r.none.length?` · 해설이 없는 문항: ${r.none.length>8?r.none.length+'개':r.none.join(', ')+'번'}`:'')+(r.mismatch.length?` · 해설의 정답이 입력한 정답과 다른 문항: ${r.mismatch.join(', ')}번`:'')+(r.cut.length?` · 너무 길어 뒷부분을 자른 문항: ${r.cut.join(', ')}번`:''):'문항 번호를 찾지 못해 해설을 넣지 않았습니다. 각 문항을 [1] 또는 1.처럼 번호로 시작해 주세요');break}
+    case 'ex-apply':{S.exText=$('#exText').value;if(!await sessionOk(S.exText))break;const r=parseEx(S.edit,S.exText);render();toast(r.n?r.n+'문항에 해설을 넣었습니다'+(r.none.length?` · 해설이 없는 문항: ${r.none.length>8?r.none.length+'개':r.none.join(', ')+'번'}`:'')+exWarn(r.mismatch)+(r.cut.length?` · 너무 길어 뒷부분을 자른 문항: ${r.cut.join(', ')}번`:''):'문항 번호를 찾지 못해 해설을 넣지 않았습니다. 각 문항을 [1] 또는 1.처럼 번호로 시작해 주세요');break}
     case 'ex-clear':S.edit.ex=[];render();break;
     case 'tag-apply':{S.tagText=$('#tagText').value;const r=parseTags(S.edit,S.tagText);render();toast(r.n+'문항에 꼬리표를 넣었습니다'+(r.onKey.length?` · 정답 선지라서 뺀 꼬리표: ${noRange(r.onKey)}. 번호나 정답이 맞는지 확인해 주세요`:'')+(r.bad.length?` · 읽지 못한 줄 ${r.bad.length}개(${r.bad.slice(0,3).join(', ')})`:''));break}
     case 'tag-clear':S.edit.tags=[];render();break;
@@ -625,6 +625,9 @@ function afterRender(){
   document.addEventListener('contextmenu',e=>{if(e.target.closest?.('.tp-chip'))e.preventDefault()});}
 
 /* ---------- 저장 동작 ---------- */
+/* 다른 차시 파일을 붙이려 하면 먼저 묻는다(파일 첫 줄의 차시와 시험 이름의 차시를 견줌) */
+async function sessionOk(text){const w=wrongSession(S.edit?.title,text);return !w||await ask({title:'다른 차시 파일 같습니다',msg:`붙여넣은 글은 ${w.file}차시 자료인데, 지금 고치는 시험은 ${w.test}차시입니다. 그래도 넣을까요?`,ok:'그래도 넣기',danger:true})}
+const exWarn=nos=>nos.length?` · 해설의 정답이 입력한 정답과 다른 문항: ${noRange(nos)}${nos.length>=3?'. 해설과 정답이 같은 차시 자료인지 확인해 주세요':''}`:'';
 async function saveEdit(){
   const E=S.edit;if(!E.title.trim()){toast('시험 이름을 적어 주세요');$('#edTitle')?.focus();return}
   if(S.editSaving)return;S.editSaving=true;

@@ -49,6 +49,11 @@ function noRange(nos){
 }
 const blankItem=no=>({no:String(no),area:'독서',type:'',pts:2,el:''});
 
+/* 붙여넣은 글 첫머리의 '# 근본국어 3차시 · …'에서 차시를 읽는다(없으면 0). 시험 이름의 차시와 다르면 다른 차시 파일을 잘못 붙인 것이다. */
+function pasteSession(text){const m=String(text||'').replace(/^\uFEFF/,'').match(/^\s*[#＃][^\n]*?(\d{1,2})\s*차시/);return m?+m[1]:0}
+function wrongSession(title,text){const a=pasteSession(text),m=String(title||'').match(/(\d+)\s*차시/);return a&&m&&+m[1]!==a?{file:a,test:+m[1]}:null}
+/* 해설 첫 줄의 '정답 ③'이 입력한 정답과 다른 문항 번호 */
+function exMismatch(E){return E.items.filter((it,i)=>{const a=E.ex?.[i]&&toDigits(E.ex[i].split('\n')[0]).match(/정답\s*[:：]?\s*([1-5])/);return a&&E.key?.[i]&&E.key[i]!=='0'&&E.key[i]!==a[1]}).map(it=>it.no)}
 /* E: 편집 중인 시험 {items,key,nat,ex,tags}. 붙여넣은 글을 읽어 E를 고친다. */
 function parseNat(E,text){
   let ok=0;const bad=[];const meta=[];
@@ -62,13 +67,18 @@ function parseNat(E,text){
   if(H['정답']!=null){const ds=toDigits(H['정답'].replace(/\(.*?\)/g,'')).replace(/[^1-5]/g,'');
     if(ds.length){
       const hasEl=E.items.some(it=>it.el);
+      // 정답 줄이 있는 글은 그 시험의 자료 전체다: 먼저 붙였던 다른 파일의 값이, 이 글에 없는 문항에 남지 않게 비우고 채운다
+      if(pasteSession(text)||lines.some(l=>/^\s*\d+\s*[번.]?\s+\d/.test(l)))E.nat=(E.nat||[]).map((x,i)=>E.items[i]?.el?x:null);
+      for(const [k,f] of [['세트','set'],['유형','type']])if(H[k]!=null&&parseRanges(H[k]).length)E.items.forEach(it=>{if(!it.el)it[f]=''});
+      const old=(E.key||[]).slice();
       if(!hasEl&&ds.length!==E.items.length){const before=E.items.length;
         E.items=Array.from({length:ds.length},(_,i)=>E.items[i]||blankItem(i+1));
         for(const f of ['nat','ex','tags'])if(Array.isArray(E[f]))E[f]=E[f].slice(0,ds.length);
         meta.push(`문항 수 ${before}→${ds.length}`)}
       E.key=Array.from({length:E.items.length},(_,i)=>E.key?.[i]||'0');
       const ci=common();ds.split('').forEach((d,k)=>{if(k<ci.length)E.key[ci[k]]=d});
-      meta.push('정답 '+ds.length+'개')}}
+      const chg=ci.filter(i=>old[i]&&old[i]!=='0'&&old[i]!==E.key[i]).map(i=>E.items[i].no);
+      meta.push('정답 '+ds.length+'개'+(chg.length?`(이미 있던 정답이 바뀐 문항: ${noRange(chg)})`:''))}}
   if(H['3점']!=null){const ns=H['3점'].match(/\d+/g)||[];if(ns.length){E.items.forEach(it=>{if(!it.el)it.pts=2});let c=0;ns.forEach(n=>{const i=byNo(n);if(i>=0){E.items[i].pts=3;c++}});meta.push('3점 '+c+'문항')}}
   for(const [k,f,lab] of [['영역','area','영역'],['세트','set','세트'],['유형','type','유형']]){if(H[k]==null)continue;let c=0;
     for(const r of parseRanges(H[k]))E.items.forEach(it=>{const no=parseInt(it.no,10);if(!it.el&&no>=r.a&&no<=r.z){it[f]=r.name;c++}});
@@ -317,4 +327,4 @@ function errKo(e){
   return m||'까닭을 알 수 없습니다';
 }
 
-if(typeof module!=='undefined'&&module.exports)module.exports={oddText,exHeads,typeGap,TYPE_MIN,setState,errKo,retryEarly,retryKind,teacherLoginMsg,lockSig,noRange,localDate,fillKey,rosterName,NAME_MAX,sessionLabel,testOrder,visibleClasses,loginErrorMsg,rosterPlan,parseNat,parseEx,parseRanges,pwProblem,PW_MIN,EX_MAX,explainPriority,DISC_MIN_N,discRank,itemDisc};
+if(typeof module!=='undefined'&&module.exports)module.exports={pasteSession,wrongSession,exMismatch,oddText,exHeads,typeGap,TYPE_MIN,setState,errKo,retryEarly,retryKind,teacherLoginMsg,lockSig,noRange,localDate,fillKey,rosterName,NAME_MAX,sessionLabel,testOrder,visibleClasses,loginErrorMsg,rosterPlan,parseNat,parseEx,parseRanges,pwProblem,PW_MIN,EX_MAX,explainPriority,DISC_MIN_N,discRank,itemDisc};
