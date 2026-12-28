@@ -36,6 +36,8 @@ test('종이 답안: 답을 띄어 적어도 이어 읽고, 학번은 답으로 
   const it=Array.from({length:10},(_,i)=>({no:String(i+1)})),o={tid:'x',tests:{x:{title:'가상',items:it}},roster:{'10105':{name:'가나다',cls:'가반'}},now:1};
   for(const s of ['10105 31524 13524','10105 가나다 31524 13524','10105 3 1 5 2 4 1 3 5 2 4','가나다 10105 31524 13524','10105 3152413524']){const r=T.importPlan(s,o);assert.equal(r.ok.length,1,s);assert.equal(r.ok[0].a,'3152413524',s);assert.equal(r.ok[0].sid,'10105',s)}
   assert.equal(T.importPlan('10105 31524',o).ok.length,0,'모자라면 저장하지 않음');
+  for(const l of ['10105 3152413526','10105 31526 13524','10105 3 1 6 2 4 1 3 5 2 4','가나다 10105 31524 1352.6'])assert.equal(T.importPlan(l,o).bad[0]?.msg,'답안에 1~5가 아닌 숫자(6)가 있습니다',l);
+  o.roster['10116']={name:'마바사',cls:'가반'};assert.equal(T.importPlan('마바사 10116 3152413524',o).ok.length,1,'학번 속의 6은 답이 아님');assert.match(T.importPlan('10116',o).bad[0].msg,/답안 숫자가 필요/);
 });
 
 const elecItems=[{no:'1'},{no:'2'},{no:'3',el:'화작'},{no:'3',el:'언매'}];

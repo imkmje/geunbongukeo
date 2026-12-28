@@ -300,6 +300,9 @@ function importPlan(text,o){
       let ans=toks.pop()||'';
       // '31524 13524'처럼 답을 띄어 적은 줄: 앞에 학번이 남아 있는 동안 숫자 묶음을 이어 붙인다
       while(toks.length>1&&/^[0-5.]+$/.test(ans)&&/^[0-5.]+$/.test(toks[toks.length-1])&&toks.slice(0,-1).some(x=>/(?:^|\D)\d{5}(?!\d)/.test(x)))ans=toks.pop()+ans;
+      // 6~9가 섞인 답: 개수가 모자란다거나 숫자가 없다고 하지 않고 어느 숫자가 잘못인지 알린다
+      const bd=[ans,toks[toks.length-1]].find((x,j)=>/^[\d.]+$/.test(x||'')&&/[6-9]/.test(x)&&toks.slice(0,j?-1:undefined).some(y=>/(?:^|\D)\d{5}(?!\d)/.test(y)));
+      if(bd){bad(`답안에 1~5가 아닌 숫자(${[...new Set(bd.match(/[6-9]/g))].join(', ')})가 있습니다`,{sid:(toks.join(' ').match(/\d{5}/)||[])[0]||''});return}
       typed=toks.join(' ').trim();
       if(!typed||!/^[0-5.]+$/.test(ans)){bad('학번 뒤에 답안 숫자가 필요합니다');return}
       const ap=tlApplicable(t.items,el);const hasEl=t.items.some(it=>it.el);
