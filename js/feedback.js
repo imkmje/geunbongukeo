@@ -93,8 +93,8 @@ function frNowLine(t){
   const pendNote=wait.length?` · <b>${wait.map(esc).join(', ')}</b> 결과 공개 전`:'';
   // 응시 중(결과 공개 전) 반이 있으면 제출 현황. 수는 반 분석 '제출 현황'·실시간 현황과 같은 함수로 센다(teacher.js subStatus).
   const SS=subStatus(t,cs);
-  if(SS.openClasses.length){const allIn=!SS.openMiss.length;
-    return line(`제출 ${SS.n}/${SS.m}명 · ${allIn?(SS.openClasses.length<SS.classes.length?'응시 중인 반은 모두 냈습니다. 응시를 닫으세요':'모두 냈습니다. 응시를 닫으세요'):'다 내면 응시를 닫으세요'}`,pendNote)+frAutoNote()}
+  if(SS.openClasses.length){const allIn=!SS.openMiss.length;const at=S.cf||liveClasses().length<2?'실시간 현황 탭에서 ':'';// 한 반만 볼 때는 이 화면에 '응시 닫기'가 없다
+    return line(`제출 ${SS.n}/${SS.m}명 · ${allIn?(SS.openClasses.length<SS.classes.length?`응시 중인 반은 모두 냈습니다. ${at}응시를 닫으세요`:`모두 냈습니다. ${at}응시를 닫으세요`):`다 내면 ${at}응시를 닫으세요`}`,pendNote)+frAutoNote()}
   const retryCs=cs.filter(c=>isRel(t,c)&&!frKeyRel(t.id,c));
   if(retryCs.length){const recs=retryCs.flatMap(c=>recordsFor(t.id,c));const pg=frProgress(t.id,key,recs);
     const rts=recs.map(r=>retryStill(key,FR.rt[t.id+'|'+frSid(r)]?.answers,r.a)).filter(Boolean);
@@ -102,6 +102,9 @@ function frNowLine(t){
     const all=recs.length&&pg.done>=pg.due;// 모두 다시 풀었으면 다음 할 일(정답·해설 공개)도 알려 준다
     return line(`다시 풀기 ${pg.done}/${pg.due}명${all&&pg.due?' · 모두 냈습니다':''}`,(top.length?` · <button class="link-btn" data-act="fr-jump" data-v="frExplain">설명은 ${top.map(x=>esc(x.no)+'번').join(' → ')} 순서로 ↓</button>`:'')+(all?' · 설명을 마치면 정답·해설 공개를 누르세요':'')+pendNote)+frAutoNote()}
   if(wait.length){const paper=wait.every(c=>!clsClosed(t,c));const n=wait.reduce((a,c)=>a+recordsFor(t.id,c).length,0);
+    // 정답이 비어 있으면 결과 공개가 막혀 있으므로 정답부터 넣으라고 한다
+    const no=t.items.filter((_,i)=>!key[i]||key[i]==='0').map(x=>x.no);
+    if(no.length)return line(`${who}정답이 비어 있는 문항이 있어 결과를 공개할 수 없습니다 · 시험 관리에서 ${esc(no.slice(0,5).join('·'))}번${no.length>5?` 등 ${no.length}문항`:''} 정답을 먼저 넣으세요`);
     return line(paper?`${who}응시를 열지 않고 답안 ${n}개를 입력했습니다 · 다 넣었으면 결과 공개를 누르세요. 학생이 점수와 O/X를 보고 틀린 문항을 다시 풉니다`
       :`${who}응시를 닫았습니다 · 결과 공개를 누르면 학생이 점수와 O/X를 보고 틀린 문항을 다시 풉니다`)}
   const krCs=cs.filter(c=>isRel(t,c)&&frKeyRel(t.id,c));

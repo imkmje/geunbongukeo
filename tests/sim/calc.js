@@ -49,7 +49,10 @@ const near=(a,b)=>Math.abs(a-b)<1e-9;const OUT=process.env.SHOTS;
   // 종이 답안만 넣은 반(응시를 연 적 없음)과, 앞서 간 반 뒤에 남은 반: '지금 할 일' 문구
   const now=await p.evaluate(()=>{const keep=[S.cf,S.selTest];const t=testList().find(x=>effClasses().some(c=>recordsFor(x.id,c).length));const cs=effClasses().filter(c=>recordsFor(t.id,c).length);const c=cs[0];const T=D().tests[t.id];
     const old=[T.openFor,T.closedFor,T.releasedFor];const say=(o,cl,r,cf)=>{T.openFor=o;T.closedFor=cl;T.releasedFor=r;S.cf=cf;const d=document.createElement('div');d.innerHTML=frNowLine({id:t.id,...T});return d.textContent};
-    const out={paper:say([],[],[],c),closed:say([],[c],[],c),n:recordsFor(t.id,c).length};[T.openFor,T.closedFor,T.releasedFor]=old;[S.cf,S.selTest]=keep;return out});
+    const blank=()=>{const f=keyOf;keyOf=id=>{const a=[...f(id)];if(id===t.id)a[3]='0';return a};try{return say([],[c],[],c)}finally{keyOf=f}};
+    const out={blank:blank(),open:say([c],[],[],c),openAll:say([c],[],[],''),paper:say([],[],[],c),closed:say([],[c],[],c),n:recordsFor(t.id,c).length};[T.openFor,T.closedFor,T.releasedFor]=old;[S.cf,S.selTest]=keep;return out});
+  ok(/4번 정답을 먼저 넣으세요/.test(now.blank)&&!/결과 공개를 누르/.test(now.blank),"'지금 할 일': 정답이 비었으면 막힌 단추를 누르라고 하지 않음 "+now.blank);
+  ok(/실시간 현황 탭에서 응시를 닫으세요/.test(now.open)&&!/실시간 현황/.test(now.openAll),"'지금 할 일': 한 반만 볼 때 응시 닫는 곳을 알림");
   ok(now.paper.includes('응시를 열지 않고 답안 '+now.n+'개')&&!now.paper.includes('닫았습니다')&&now.closed.includes('응시를 닫았습니다'),"'지금 할 일': 종이 답안만 넣은 반 "+JSON.stringify(now));
   {const w=await p.evaluate(()=>{const L=testList();const f=t=>{const d=document.createElement('div');d.innerHTML=delWarn(t);return d.textContent};const a=L.find(t=>recordsFor(t.id,'',true).length);return {n:recordsFor(a.id,'',true).length,a:f(a),z:f({id:'none',items:[]})}});ok(w.a.includes(`낸 답안 ${w.n}개`)&&w.z.includes('낸 답안이 없는'),'시험 삭제 확인: 답안 수 '+JSON.stringify(w))}
   {const q=await p.evaluate(()=>[toastMs('저장했습니다'),toastMs('가'.repeat(80)),toastMs('가'.repeat(400))]);ok(q[0]===2600&&q[1]>7000&&q[2]===12000,'안내를 띄우는 시간이 글 길이를 따름 '+q)}
