@@ -208,10 +208,10 @@ let dirty=false;
 /* 찾기 칸·체크 칸·다 고른 고르기 칸은 커서만 남아 있고 FIELD_MS 동안 건드리지 않으면 쓰는 중으로 보지 않는다
    (커서를 둔 채 화면을 보고만 있으면 제출 수가 옛것에 멈춰 있던 것). 글을 쓰는 칸은 언제나 기다린다. render()가 커서 자리를 되돌린다. */
 const FIELD_MS=5000;let fieldAt=0,selOpen=false;
-for(const k of ['keydown','input','pointerdown'])document.addEventListener(k,e=>{fieldAt=Date.now();if(k!=='input')selOpen=e.target.tagName==='SELECT'},true);
+for(const k of ['keydown','input','pointerdown'])document.addEventListener(k,e=>{fieldAt=Date.now();if(k!=='input')selOpen=e.target.tagName==='SELECT'&&!/^(Escape|Tab)$/.test(e.key)},true);// Esc로 닫으면 펼친 것이 아니다
 document.addEventListener('change',()=>{selOpen=false},true);
 function busy(){const a=document.activeElement;if(!a||!$('#app').contains(a))return false;const quiet=Date.now()-fieldAt>=FIELD_MS;
-  if(a.tagName==='SELECT')return selOpen||!quiet;if(a.tagName==='INPUT')return a.type!=='button'&&!(/^(search|checkbox|radio)$/.test(a.type)&&quiet);return a.tagName==='TEXTAREA'}
+  if(a.tagName==='SELECT'){if(!quiet)return true;try{return a.matches(':open')}catch(_){return selOpen&&Date.now()-fieldAt<60000}}/* 펼쳤는지 물어볼 수 없는 옛 브라우저는 1분까지만 기다린다 */if(a.tagName==='INPUT')return a.type!=='button'&&!(/^(search|checkbox|radio)$/.test(a.type)&&quiet);return a.tagName==='TEXTAREA'}
 setInterval(()=>{if(dirty&&!busy()){dirty=false;renderKeep()}},2000);
 function schedule(){if(busy()){dirty=true;return}renderKeep()}
 /* 저절로 다시 그릴 때: 교사가 보던 자리(해설 화면을 내린 위치, 옆으로 민 표, 펼쳐 둔 해설)를 그대로 되살린다 */
