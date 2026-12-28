@@ -35,7 +35,7 @@ const sql=q=>execFileSync('psql',['-h','127.0.0.1','-p','54329','-U','postgres',
   ok(/10301[^\n]*학생 직접/.test(csv),'내보내기: 화면을 연 뒤에 낸 학생도 들어감');
   await t.click('[data-act=tab][data-v=class]');await t.click('[data-act=cf][data-v="가상1반"]');
   const avg=()=>+sql(`select stats->>'avgPct' from test_class x join classes c on c.id=x.class_id where c.name='가상1반' and released`);const a0=avg();
-  await t.click('[data-act=tab][data-v=manage]');await t.locator('[data-act=edit]').first().click();
+  await t.click('[data-act=tab][data-v=manage]');await t.locator('.mt-row',{hasText:'국어 1차시'}).locator('[data-act=edit]').click();
   await t.fill('#bulk-c','③①⑤②④1111');await t.click('[data-act=bulk]');ok(await has(/읽은 정답 9개, 문항 10개/),'정답 개수가 모자라면 알려 줌(동그라미 숫자도 읽음)');
   await t.click('[data-act=edit-cancel]');ok(await has('저장하지 않고 나가기'),'고친 채 취소하면 먼저 물음');await t.keyboard.press('Escape');
   sql(`insert into retries(test_id,student_id,answers) select x.test_id,s.student_id,repeat('-',10) from test_class x join classes c on c.id=x.class_id and c.name='가상1반' join students u on u.class_id=c.id join submissions s on s.student_id=u.id and s.test_id=x.test_id where x.released and s.answers<>'3152411111' order by u.sid limit 1`);

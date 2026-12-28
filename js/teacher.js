@@ -564,8 +564,8 @@ function mtRow(t){
 function viewManage(){
   if(S.edit)return viewEditor();
   if(S.reg)return viewRegister();// js/register.js
-  const ts=testList();
-  let h=`<div class="stack"><div class="card"><div class="row" style="justify-content:space-between"><div><h2>시험 회차</h2><p class="sub">회차를 만들고 정답을 넣은 뒤 응시를 열면, 학생 화면에 답안지가 나타납니다.</p></div><div class="row"><button class="btn primary" data-act="new-test">새 시험 만들기</button><button class="btn" data-act="reg-open">파일로 새 시험 만들기</button>${S.demo?'':'<button class="btn" data-act="demo-on">예시 데이터로 둘러보기</button>'}</div></div>`;
+  const lc=liveClasses(),ts=recentFirst(testList().map(t=>({...t,used:lc.some(c=>!neverOpened(t,c)||recordsFor(t.id,c).length>0),rel:lc.some(c=>isRel(t,c))})));// js/tools-logic.js
+  let h=`<div class="stack"><div class="card"><div class="row" style="justify-content:space-between"><div><h2>시험 회차</h2><p class="sub">회차를 만들고 정답을 넣은 뒤 응시를 열면, 학생 화면에 답안지가 나타납니다. 지금 쓰는 차시가 맨 위에 보입니다.</p></div><div class="row"><button class="btn primary" data-act="new-test">새 시험 만들기</button><button class="btn" data-act="reg-open">파일로 새 시험 만들기</button>${S.demo?'':'<button class="btn" data-act="demo-on">예시 데이터로 둘러보기</button>'}</div></div>`;
   if(!ts.length)h+=`<p class="note" style="margin-top:14px">아직 시험이 없습니다. <b>새 시험 만들기</b>를 누르면 45문항 틀이 미리 채워집니다. 영역 구분은 실제 시험지를 보고 맞춰 주세요.</p>`;
   else{
     if(classes().length>1)h+=`<p class="note" style="margin-top:14px">${S.cf?`<b>${esc(S.cf)}</b>의 상태와 버튼만 보입니다. 다른 반은 위의 반 칩에서 고르세요.`:`<b>반을 고르면</b> 그 반의 응시를 줄마다 버튼 하나로 열고 닫을 수 있습니다. '전체'에서는 시험마다 <b>반별 열기·닫기</b>를 눌러 반을 고릅니다.`}</p>`;

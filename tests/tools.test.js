@@ -216,3 +216,13 @@ test('맥에서 풀린 파일 이름, 전각 숫자·동그라미 숫자로 적�
   const w=T.importPlan('10101 312',o);assert.equal(w.rows?.length??w.ok.length,1);
   for(const s of ['１０１０１ ３１２','10101 ③①②']){const p=T.importPlan(s,o);assert.deepEqual(p.ok.map(x=>x.a),w.ok.map(x=>x.a));assert.equal(p.ok.length,1)}
 });
+
+test('시험 관리 순서: 지금 쓰는 차시가 맨 위, 지난 차시는 최근 것부터, 남은 차시는 아래에 차례대로',()=>{
+  const f=(used,rel)=>T.recentFirst([1,2,3,4,5].map(n=>({n,used:used.includes(n),rel:rel.includes(n)}))).map(x=>x.n).join('');
+  assert.equal(f([],[]),'12345');// 첫 수업 전
+  assert.equal(f([1],[]),'12345');assert.equal(f([1],[1]),'21345');
+  assert.equal(f([1,2,3],[1,2]),'32145');// 3차시 응시 중
+  assert.equal(f([1,2,3],[1,2,3]),'43215');// 3차시 결과까지 공개
+  assert.equal(f([1,3],[1,3]),'43215');// 건너뛴 차시도 제자리에
+  assert.equal(f([1,2,3,4,5],[1,2,3,4,5]),'54321');assert.deepEqual(T.recentFirst([]),[]);
+});
