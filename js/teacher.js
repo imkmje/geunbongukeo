@@ -723,6 +723,7 @@ async function sessionOk(text){const w=wrongSession(S.edit?.title,text);return !
 const exWarn=nos=>nos.length?` · 해설의 정답이 입력한 정답과 다른 문항: ${noRange(nos)}${nos.length>=3?'. 해설과 정답이 같은 차시 자료인지 확인해 주세요':''}`:'';
 async function saveEdit(){
   const E=S.edit;if(!E.title.trim()){toast('시험 이름을 적어 주세요');$('#edTitle')?.focus();return}
+  if(E.title.trim().length>100){toast(`시험 이름은 100자까지 적을 수 있습니다(지금 ${E.title.trim().length}자). 조금 줄여 주세요`);$('#edTitle')?.focus();return}
   const left=pasteLeft();
   if(left.length&&!await ask({title:'아직 넣지 않은 글이 있습니다',msg:`${left.map(x=>`'${x[0]}'`).join(', ')} 칸에 적은 글이 아직 문항에 들어가지 않았습니다. 이대로 저장하면 그 글은 빠집니다. 넣으려면 취소하고 ${left.map(x=>`'${x[1]}'`).join(', ')} 단추를 먼저 누르세요.`,ok:'빼고 저장',danger:true}))return;
   // 번호가 비었거나 겹치면 학생 답안지에 '?'번·같은 번호가 둘 나오고, 해설·전국 자료도 앞의 문항에만 붙는다

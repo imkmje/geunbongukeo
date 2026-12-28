@@ -189,6 +189,7 @@ test('errKo·serverBusy·fnMissing: 서버 오류를 영어나 HTML 그대로 �
   const busy=[{message:'<html><h1>502 Bad Gateway</h1></html>'},{code:'PGRST002',message:'Could not query the database for the schema cache. Retrying.'},{code:'PGRST003',message:'Timed out acquiring connection from connection pool.'},{code:'57014',message:'canceling statement due to statement timeout'},{message:'Too many requests'}];
   for(const e of busy){assert.ok(serverBusy(e),e.message);assert.match(errKo(e),/서버가 잠시/);assert.equal(fnMissing(e),false)}
   assert.match(errKo({code:'PGRST303',message:'JWT expired'}),/로그인을 확인하지/);assert.match(errKo({code:'42501',message:'permission denied for function x'}),/선생님 아이디로/);
+  assert.match(errKo({code:'23514',message:'new row for relation "tests" violates check constraint "tests_title_check"'}),/100자까지/);assert.match(errKo({message:'violates check constraint "x"'}),/너무 길거나/);
   assert.match(errKo({message:''}),/까닭을 알 수 없습니다/);assert.doesNotMatch(errKo({}),/object/);
   assert.ok(fnMissing({code:'PGRST202',message:'Could not find the function public.x in the schema cache'}));assert.equal(serverBusy({code:'PGRST202',message:'Could not find the function public.x in the schema cache'}),false);
   assert.equal(serverBusy(new Error('이상한 오류')),false);assert.equal(serverBusy(null),false);

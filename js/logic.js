@@ -365,6 +365,8 @@ function errKo(e){
   if(serverBusy(e))return '서버가 잠시 답하지 못하고 있습니다. 조금 뒤에 다시 눌러 주세요';
   if(/^PGRST30\d$/.test(c)||/jwt/i.test(m))return '로그인을 확인하지 못했습니다. 조금 뒤에 다시 누르고, 계속 안 되면 로그아웃한 뒤 다시 로그인해 주세요';
   if(c==='42501'||/permission denied|row-level security/i.test(m))return '이 로그인으로는 할 수 없다고 합니다. 로그아웃한 뒤 선생님 아이디로 다시 로그인해 주세요';
+  if(/tests_title_check/.test(m))return '시험 이름은 1자에서 100자까지 적을 수 있습니다. 이름을 줄여 주세요';
+  if(c==='23514'||/violates check constraint/i.test(m))return '적은 내용이 너무 길거나 모양이 맞지 않습니다. 내용을 확인해 주세요';
   return m||'까닭을 알 수 없습니다. 조금 뒤에 다시 눌러 주세요';
 }
 
