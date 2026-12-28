@@ -49,7 +49,7 @@ function viewLive(){
       <span class="sub">${S.demo?'예시 데이터라 자동으로 바뀌지 않습니다.':`마지막 확인 ${esc(lvTime(L.at)||'–')} · 이 탭을 보고 있는 동안 10초마다 자동으로 다시 확인합니다.`}${L.err?` <span style="color:var(--bad)">${esc(L.err)}</span>`:''}</span>
       <div class="row" style="gap:6px"><button class="btn" data-act="lv-refresh" ${L.busy?'disabled':''}>${L.busy?'확인하는 중…':'지금 새로고침'}</button><span class="lv-proj-wrap">${stillOpen.length?'<span class="sub lv-proj-why" id="lvProjWhy">응시를 닫은 뒤에 열 수 있습니다</span>':''}<button class="btn primary" data-act="lv-proj" ${stillOpen.length?'disabled aria-describedby="lvProjWhy"':''}>해설 화면 열기</button></span></div></div></div>`;
   if(!M)h+=R.classes.length?`<div class="card empty"><h3>${S.cf?esc(S.cf)+'에 ':''}학생 명단이 없습니다</h3><p>반 관리에서 명단을 넣으면 누가 냈는지 여기에 보입니다.</p></div>`
-    :`<div class="card empty"><h3>${S.cf?esc(S.cf)+'에서 ':''}이 시험의 응시를 연 적이 없습니다</h3><p>${R.recs.length?'종이 답안만 입력되어 있습니다. 해설 화면은 이대로 열 수 있고, 결과 공개는 반 분석에서 합니다.':'위에서 <b>응시 열기</b>를 누르면, 그 반 명단으로 누가 냈는지 여기에 보입니다.'}</p></div>`;
+    :`<div class="card empty"><h3>${S.cf?esc(S.cf)+'에서 ':''}이 시험의 응시를 연 적이 없습니다</h3><p>${R.recs.length&&lvClasses().filter(c=>recordsFor(t.id,c).length).every(c=>notYet(t,c))?`지금 있는 답안 ${R.recs.length}개는 종이로 넣었거나 다른 반에서 옮겨 온 학생의 것입니다. 이 반이 시험을 볼 차례면 위에서 <b>응시 열기</b>를 누르세요.`:R.recs.length?'종이 답안만 입력되어 있습니다. 해설 화면은 이대로 열 수 있고, 결과 공개는 반 분석에서 합니다.':'위에서 <b>응시 열기</b>를 누르면, 그 반 명단으로 누가 냈는지 여기에 보입니다.'}</p></div>`;
   else{
     const miss=R.miss,late=R.late;
     h+=`<div class="card"><h3>아직 안 낸 학생 ${miss.length}명</h3>${miss.length?`<div class="lv-miss">${miss.map(r=>`<span class="badge warn">${esc(r.sid+' '+r.name)}${S.cf?'':' · '+esc(r.cls)}</span>`).join('')}</div>`:late.length?'':'<p class="sub" style="color:var(--good)"><b>명단 전원이 냈습니다.</b></p>'}
@@ -77,12 +77,12 @@ function viewProjector(t,key,R){
       <div class="pj-dist" aria-label="선지별 비율">${dist}</div></div>`;
   };
   return `<div class="proj" tabindex="-1" role="dialog" aria-modal="true" aria-label="해설 화면">
-   <div class="pj-bar-top"><div class="pj-title"><h2>${esc(t.title)}</h2><span class="pj-sub">${R.done}/${R.rows.length}명 제출 · 답안 ${B.n}개${B.avgWrong!=null?` · 평균 오답률 ${rate(B.avgWrong)}`:''}${S.demo||!L.at?'':' · '+esc(lvTime(L.at))+' 확인'}</span></div>
+   <div class="pj-bar-top"><div class="pj-title"><h2>${esc(t.title)}</h2><span class="pj-sub">${R.rows.length?`${R.done}/${R.rows.length}명 제출 · `:''}답안 ${B.n}개${B.avgWrong!=null?` · 평균 오답률 ${rate(B.avgWrong)}`:''}${S.demo||!L.at?'':' · '+esc(lvTime(L.at))+' 확인'}</span></div>
      <div class="row pj-ctrl"><div class="seg" role="group" aria-label="정렬"><button data-act="lv-sort" data-v="no" aria-pressed="${L.sort==='no'}">번호순</button><button data-act="lv-sort" data-v="wrong" aria-pressed="${L.sort==='wrong'}">오답률 높은 순</button></div>
        <button class="btn" data-act="lv-key" aria-pressed="${L.showKey}">${L.showKey?'정답 가리기':'정답 보이기'}</button><button class="btn" data-act="lv-full">전체 화면</button><button class="btn" data-act="lv-refresh">새로고침</button><button class="btn primary" data-act="lv-proj-off">닫기 (Esc)</button></div></div>
    ${!keyOk?'<p class="pj-note">정답이 비어 있는 문항은 오답률을 계산하지 않습니다.</p>':''}
    ${B.sets.length||B.loose?.length?`<div class="pj-sets">${B.sets.map(s=>`<div class="pj-set"><span class="pj-set-n" title="${esc(s.name)}">${esc(s.name)}</span><span class="pj-set-q">${esc(noRange(s.nos))}</span><span class="pj-set-v ${tone(s.wrongRate)}"><small>오답률</small> ${rate(s.wrongRate)}</span></div>`).join('')}${(B.loose||[]).map(s=>`<div class="pj-set pj-loose"><span class="pj-set-n">${esc(s.name)}(${esc(s.nos.join(', '))}번)</span><span class="pj-set-q">지문 없는 문항</span><span class="pj-set-v ${tone(s.wrongRate)}"><small>오답률</small> ${rate(s.wrongRate)}</span></div>`).join('')}</div>`:''}
-   ${B.n?`<div class="pj-items">${rows.map(item).join('')}</div>`:'<div class="pj-empty">아직 들어온 답안이 없습니다. 학생이 내면 10초 안에 나타납니다.</div>'}
+   ${B.n?`<div class="pj-items">${rows.map(item).join('')}</div>`:'<div class="pj-empty">아직 들어온 답안이 없습니다. 닫고 나가서 응시를 열어 답안을 받은 뒤 다시 여세요.</div>'}
   </div>`;
 }
 
