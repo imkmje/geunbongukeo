@@ -28,7 +28,7 @@ const isClosed=(t,c)=>clsClosed(t,c);
 const isAnonCls=c=>!!c&&(D().config?.main?.anon||[]).includes(c);
 /* 지금 고른 반(들): 반 칩에서 고른 반, '전체'면 보이는 모든 반 */
 function scopeClasses(){return S.cf?[S.cf]:effClasses()}
-/* 기본으로 고를 시험 id (js/tools-logic.js pickDefaultTest): 응시 중 → 최근 공개·제출 → 목록 마지막 */
+/* 기본으로 고를 시험 id (js/tools-logic.js pickDefaultTest): 응시 중 → 최근 공개·제출 → 목록 처음 */
 function defaultTestId(cs){
   cs=cs||scopeClasses();const all=allRecords();
   const last=tid=>{let m=0;for(const per of Object.values(all)){const r=per[tid];if(r&&(!cs.length||cs.includes(r.cls)||cs.includes('')))m=Math.max(m,r.at||0)}return m};
@@ -564,7 +564,10 @@ function mtRow(t){
 function viewManage(){
   if(S.edit)return viewEditor();
   if(S.reg)return viewRegister();// js/register.js
-  const lc=liveClasses(),ts=recentFirst(testList().map(t=>({...t,used:lc.some(c=>!neverOpened(t,c)||recordsFor(t.id,c).length>0),rel:lc.some(c=>isRel(t,c))})));// js/tools-logic.js
+  // 순서는 고른 반의 진도로 정한다. '전체'에서는 학생이 있는 반이 모두 결과를 공개했을 때만 다음 차시를 위로 올린다
+  // (앞 반이 끝났다고 다음 차시가 올라오면, 아직 이 차시를 하지 않은 뒤 반에서 다음 차시를 잘못 열기 쉽다)
+  const lc=S.cf?[S.cf]:liveClasses(),rc=S.cf?lc:lc.filter(c=>(rosterLists()[c]||[]).length);
+  const ts=recentFirst(testList().map(t=>({...t,used:lc.some(c=>!neverOpened(t,c)||recordsFor(t.id,c).length>0),rel:rc.length>0&&rc.every(c=>isRel(t,c))})));// js/tools-logic.js
   let h=`<div class="stack"><div class="card"><div class="row" style="justify-content:space-between"><div><h2>시험 회차</h2><p class="sub">회차를 만들고 정답을 넣은 뒤 응시를 열면, 학생 화면에 답안지가 나타납니다. 지금 쓰는 차시가 맨 위에 보입니다.</p></div><div class="row"><button class="btn primary" data-act="new-test">새 시험 만들기</button><button class="btn" data-act="reg-open">파일로 새 시험 만들기</button>${S.demo?'':'<button class="btn" data-act="demo-on">예시 데이터로 둘러보기</button>'}</div></div>`;
   if(!ts.length)h+=`<p class="note" style="margin-top:14px">아직 시험이 없습니다. <b>새 시험 만들기</b>를 누르면 45문항 틀이 미리 채워집니다. 영역 구분은 실제 시험지를 보고 맞춰 주세요.</p>`;
   else{

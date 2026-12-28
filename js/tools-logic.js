@@ -235,7 +235,7 @@ function splitTestChips(tests,classes,hasRecs){
   }
   return {main,more};
 }
-/* 기본으로 고를 시험: 지금 응시 중인 시험 → 가장 최근에 결과를 공개했거나 답안이 들어온 시험 → (아무 활동이 없으면) 목록의 마지막.
+/* 기본으로 고를 시험: 지금 응시 중인 시험 → 가장 최근에 결과를 공개했거나 답안이 들어온 시험 → (아무 활동이 없으면) 목록의 처음: 첫 수업 전에는 1차시다.
    rows [{id,open:bool,relAt:ms,lastAt:ms}] (목록 순서). 같으면 목록에서 뒤에 있는 것. */
 function pickDefaultTest(rows){
   const L=rows||[];if(!L.length)return null;
@@ -246,7 +246,7 @@ function pickDefaultTest(rows){
     const a=[r.open?1:0,act(r)],b=[best.open?1:0,act(best)];
     if(a[0]>b[0]||(a[0]===b[0]&&a[1]>=b[1]))best=r;
   }
-  if(!best.open&&!act(best))best=L[L.length-1];
+  if(!best.open&&!act(best))best=L[0];
   return best.id;
 }
 /* 정답 미리 보기: 5개씩 띄어 쓴다 '5254234515' → '52542 34515' */

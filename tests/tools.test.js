@@ -166,13 +166,13 @@ test('시험 칩: 고른 반에서 열었거나 공개했거나 답안이 있는
   assert.deepEqual(T.splitTestChips([],['A반']),{main:[],more:[]});
 });
 
-test('기본 시험: 응시 중 → 최근 공개·제출 → 목록 마지막',()=>{
+test('기본 시험: 응시 중 → 최근 공개·제출 → 목록 처음',()=>{
   const r=(id,o={})=>({id,open:false,relAt:0,lastAt:0,...o});
   assert.equal(T.pickDefaultTest([r('1차',{relAt:100}),r('2차',{open:true}),r('3차')]),'2차','응시 중인 시험이 먼저');
   assert.equal(T.pickDefaultTest([r('1차',{relAt:300}),r('2차',{lastAt:200}),r('15차')]),'1차','준비 중인 마지막 시험이 아니라 가장 최근 활동');
   assert.equal(T.pickDefaultTest([r('1차',{relAt:100}),r('2차',{relAt:50,lastAt:400})]),'2차','답안이 늦게 들어온 시험');
   assert.equal(T.pickDefaultTest([r('1차',{open:true,lastAt:500}),r('2차',{open:true,lastAt:100})]),'1차','둘 다 응시 중이면 최근 제출');
-  assert.equal(T.pickDefaultTest([r('1차'),r('2차')]),'2차','활동이 없으면 목록 마지막');
+  assert.equal(T.pickDefaultTest([r('1차'),r('2차')]),'1차','활동이 없으면 목록 처음(첫 수업 전에는 1차시)');
   assert.equal(T.pickDefaultTest([]),null);
 });
 
