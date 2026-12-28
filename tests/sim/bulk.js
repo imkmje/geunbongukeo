@@ -41,5 +41,9 @@ let pass=0,fail=0;const ok=(c,m)=>{c?pass++:fail++;console.log(c?'  ok ':'FAIL '
   // 앞 수업의 반이 골라진 채: 다른 반이 응시 중이면 실시간 현황에서 알리고, 해설 화면에는 반 이름을 적는다
   {const t=Ts[5];q(`insert into test_class(test_id,class_id,is_open) select '${t}',id,true from classes where name='가상2반' on conflict(test_id,class_id) do update set is_open=true`);q(`update test_class set is_open=false where class_id=(select id from classes where name='가상1반')`);await p.reload();await p.waitForSelector('.tabs-main');
     const r=await p.evaluate(t=>{S.tab='live';S.cf='가상1반';render();S.lv.tid=t;render();const a=document.querySelector('#app').innerText;S.lv.proj=true;render();const b=document.querySelector('.pj-sub')?.innerText||'';S.lv.proj=false;S.cf='';render();return [/가상1반에서 지금 응시가 열린 시험이 없습니다/.test(a),/응시 중인 다른 반: 가상2반/.test(a),b.slice(0,5),!!document.querySelector('#lvAway')]},t);ok(r[0]&&r[1]&&r[2]==='가상1반 '&&!r[3],'앞 반이 골라진 채: 응시 중인 다른 반을 알리고 해설 화면에 반 이름 '+JSON.stringify(r))}
+  // 반마다 진도가 다를 때: 반을 바꾸면 그 반이 응시 중인 시험으로 옮기고, 응시 중인 시험이 없으면 고른 시험을 그대로 둔다
+  {q('delete from test_class');q('delete from submissions');q(`insert into test_class(test_id,class_id,is_open) select '${Ts[5]}',id,true from classes where name='가상1반'`);q(`insert into test_class(test_id,class_id,is_open) select '${Ts[4]}',id,true from classes where name='가상2반'`);await p.evaluate(()=>load());
+    const go=async c=>{await p.evaluate(t=>{S.tab='live';S.cf='가상1반';S.selTest=t;render();S.lv.tid=t;render()},Ts[5]);await p.click(`[data-act=cf][data-v="${c}"]`);return p.evaluate(()=>[S.selTest,S.lv.tid])};
+    const two=await go('가상2반'),small=await go('소수반');ok(two.every(x=>x===Ts[4])&&small.every(x=>x===Ts[5]),'반을 바꾸면 그 반이 응시 중인 시험을 보임 '+JSON.stringify([two,small].map(l=>l.map(x=>Ts.indexOf(x)+1))))}
   ok(!errs.length,'화면 오류 없음 '+errs.slice(0,3).join(' | '));console.log(`\n${pass} ok, ${fail} fail`);await b.close();process.exit(fail?1:0);
 })().catch(e=>{console.error(e);process.exit(2)});
