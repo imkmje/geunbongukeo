@@ -201,6 +201,12 @@ test('파일로 덮어쓰기: 해설 파일이 없으면 있던 해설을 두고
   const f=TL.overwriteEntry(TL.sessionEntry(1,stat,'[1] 정답 ① 새 해설'),{...old,key:'12345'});
   assert.equal(f.ex[0],'정답 ① 새 해설');assert.equal(f.ex[1],null);assert.ok(!f.warn.some(w=>/바뀌는/.test(w)));
   assert.deepEqual(e.risk,[]);// 정답이 다른 번호로 바뀌는 것은 경고만 한다
+  // 영역 줄이 없는 파일이면 있던 영역·유형이 '독서'·빈칸이 된다: 있던 것이 바뀐다고 알린다. 그대로면 말이 없다
+  {const its=['독서','독서','문학','문학','언어'].map((x,i)=>({no:String(i+1),area:x,type:i<4?'추론':'',pts:2,set:''}));
+  const g=TL.overwriteEntry(TL.sessionEntry(1,stat,null),{...old,items:its});
+  assert.ok(g.warn.includes('영역이 바뀌는 문항: 3~5번'));assert.ok(g.warn.includes('파일에 유형이 없어 있던 4문항 유형이 지워짐'));
+  const h=TL.overwriteEntry(TL.sessionEntry(1,stat,null),{...old,items:TL.sessionEntry(1,stat,null).items});
+  assert.ok(!h.warn.some(w=>/영역이 바뀌는|유형이 지워짐/.test(w)));}
   const bare='# 정답: 1234\n# 영역: 독서 1-4',nat=[{r:5},null,null,null,null];
   const g=TL.overwriteEntry(TL.sessionEntry(1,bare,null),{...old,nat});
   assert.deepEqual(g.risk,['문항 수가 5개에서 4개로 바뀜']);assert.ok(g.warn.includes('파일에 전국 자료가 없어 있던 1문항 자료가 지워짐'));

@@ -17,7 +17,7 @@ function regRebuild(){
   R.other=P.other;R.dup=P.dup;
   R.entries=P.pairs.map(p=>{const e=sessionEntry(p.n,p.stat?R.files[p.stat]:null,p.ex?R.files[p.ex]:null);e.statName=p.stat;e.exName=p.ex;
     const ex=regExisting(e);e.existing=ex?{id:ex.id,title:ex.title,subs:recordsFor(ex.id,'',true).length,len:ex.items.length,on:liveClasses().filter(c=>isOpen(ex,c))}:null;
-    if(e.existing&&e.statName){const k=D().keys[ex.id]||{};overwriteEntry(e,{key:k.a||'',ex:k.ex,nat:k.nat,len:e.existing.len,subs:e.existing.subs,on:e.existing.on})}
+    if(e.existing&&e.statName){const k=D().keys[ex.id]||{};overwriteEntry(e,{key:k.a||'',ex:k.ex,nat:k.nat,items:ex.items,len:e.existing.len,subs:e.existing.subs,on:e.existing.on})}
     if(!(p.n in R.choice))R.choice[p.n]=e.existing?'skip':'new';
     if(!e.existing&&R.choice[p.n]==='over')R.choice[p.n]='new';
     if(e.existing&&R.choice[p.n]==='new')R.choice[p.n]='skip';// 그사이 생긴 시험을 똑같이 하나 더 만들지 않게
