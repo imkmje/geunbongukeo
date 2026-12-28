@@ -134,7 +134,7 @@ document.addEventListener('click',async e=>{
         if(same()&&here()){T.view='result';T.results=null;await openView('result',row.id)}
         else if(same()&&T.view==='home')await goHome();// 기다리는 사이에 다른 화면으로 갔으면 끌고 오지 않는다
       }catch(err){if(errHandled(err))throw err;console.error(err);if(same()){if(here())T.sendErr=SEND_FAIL();else{T.noticeOf=row.id;T.notice=name+' 다시 푼 답이 제출됐는지 확인하지 못했습니다. 그 시험 결과를 다시 열어, 아직 안 냈으면 한 번 더 내 주세요.'}}}
-      finally{RT.busy=false;RT.sending=null;render()}
+      finally{RT.busy=false;RT.sending=null;render();seeSendErr()}
       break}
   }}catch(err){console.error(err);if(!errHandled(err))toast('문제가 생겼습니다. 잠시 뒤 다시 시도해 주세요.')}
 });

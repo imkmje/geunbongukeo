@@ -63,7 +63,9 @@ function reopened(){if(!T.closedOf||T.closedOf!==T.noticeOf||!T.notice)return;co
 /* ---------- 화면 ---------- */
 const pwShow='<label class="pw-show"><input type="checkbox" data-pwshow> 비밀번호 보이기</label>';
 const SEND_FAIL=()=>'제출되지 않았을 수 있습니다. 인터넷 연결을 확인하고 다시 눌러 주세요. 마킹한 답은 '+kept();
-const sendErrBox=()=>T.sendErr?`<p class="send-err" role="alert">${esc(T.sendErr)}</p>`:'';
+const sendErrBox=()=>T.sendErr?`<p class="send-err" id="sendErr" role="alert">${esc(T.sendErr)}</p>`:'';
+/* 못 낸 까닭이 길어 화면 아래로 넘치면 다 보이게 올린다 */
+const seeSendErr=()=>$('#sendErr')?.scrollIntoView({block:'nearest'});
 function viewNetErr(){return `<div class="card empty" style="max-width:460px;margin:32px auto"><h2>서버에 연결하지 못했습니다</h2><p>인터넷 연결을 확인하고 다시 시도해 주세요. 로그인과 쓰던 답안은 그대로 남아 있습니다.</p><div class="row" style="justify-content:center"><button class="btn primary" data-act="retry-boot">다시 시도</button><button class="btn ghost" data-act="logout">로그아웃</button></div></div>`}
 function viewResErr(act){return `<div class="card empty"><h2>결과를 불러오지 못했습니다</h2><p>인터넷 연결을 확인하고 다시 눌러 주세요.</p><button class="btn primary" data-act="${act}" data-v="${esc(T.cur||'')}">다시 불러오기</button></div>`}
 const viewLoading=()=>`<div class="card empty loading"><h2>결과를 불러오는 중입니다</h2></div>`;
@@ -229,9 +231,9 @@ document.addEventListener('submit',async e=>{
   try{r=await callLogin($('#lgSid').value.trim(),$('#lgCode').value.trim())}
   catch(err){r={error:err}}
   finally{loggingIn=false;if(btn){btn.disabled=false;btn.textContent='로그인'}}
-  if(r.error){msg.textContent='서버에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.';return}
+  if(r.error){tell(msg,'서버에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.');return}
   const d=r.data||{};
-  if(!d.ok){msg.textContent=loginErrorMsg(d.error,d.until);return}
+  if(!d.ok){tell(msg,loginErrorMsg(d.error,d.until));return}
   saveToken(d.token,{sid:d.sid,name:d.name});T.msg='';T.pwMsg='';T.view='home';
   if(d.must_change){T.mustChange=true;render();return}
   await enterHome();
@@ -242,17 +244,17 @@ document.addEventListener('submit',async e=>{
   const forced=T.mustChange;const nw=$('#pwNew').value,nw2=$('#pwNew2').value;const msg=$('#pwMsg');
   const sid=(T.me||T.who||{}).sid||'';
   const bad=pwProblem(nw,sid)||(nw!==nw2?'새 비밀번호 두 칸이 서로 다릅니다.':'');
-  if(bad){T.pwMsg=bad;msg.textContent=bad;return}
+  if(bad){T.pwMsg=bad;tell(msg,bad);return}
   msg.textContent='저장하는 중…';const btn=e.target.querySelector('button[type="submit"]');pwSending=tok;if(btn)btn.disabled=true;
   try{
     const d=await rpc('student_change_password',forced?{p_token:T.token,p_new:nw}:{p_token:T.token,p_new:nw,p_old:$('#pwOld').value});
     if(tok!==T.token)return;// 기다리는 사이 로그아웃함: 다음 학생 화면을 건드리지 않는다
     // 처음 정하기인데 '지금 비밀번호가 다르다'는 답은, 앞서 보낸 것이 이미 저장됐는데 답만 못 받았다는 뜻이다(약한 와이파이). 가두지 않고 들여보낸다.
     if(!d.ok&&forced&&d.error==='wrong_old'){T.mustChange=false;T.pwMsg='';T.view='home';T.notice='비밀번호는 처음 저장을 눌렀을 때 이미 바뀌었습니다. 다음에는 그때 적은 비밀번호로 로그인하세요.';await enterHome();return}
-    if(!d.ok){T.pwMsg={wrong_old:'지금 비밀번호가 맞지 않습니다.',too_short:`비밀번호는 ${PW_MIN}자 이상이어야 합니다.`,too_long:'비밀번호가 너무 깁니다. 조금 짧게 정해 주세요.',same_as_sid:'학번과 같은 비밀번호는 쓸 수 없습니다.'}[d.error]||'바꾸지 못했습니다. 다시 시도해 주세요.';msg.textContent=T.pwMsg;return}
+    if(!d.ok){T.pwMsg={wrong_old:'지금 비밀번호가 맞지 않습니다.',too_short:`비밀번호는 ${PW_MIN}자 이상이어야 합니다.`,too_long:'비밀번호가 너무 깁니다. 조금 짧게 정해 주세요.',same_as_sid:'학번과 같은 비밀번호는 쓸 수 없습니다.'}[d.error]||'바꾸지 못했습니다. 다시 시도해 주세요.';tell(msg,T.pwMsg);return}
     T.mustChange=false;T.pwMsg='';T.view='home';toast('새 비밀번호를 저장했습니다');
     await enterHome();
-  }catch(err){if(!errHandled(err))msg.textContent=forced?'서버의 답을 받지 못했습니다. 다시 눌러 주세요. 이미 바뀌었을 수도 있으니 지금 적은 비밀번호를 기억해 두세요.':'서버의 답을 받지 못했습니다. 이미 바뀌었을 수도 있으니, 다시 눌러서 안 되면 새 비밀번호로 로그인해 보세요.'}
+  }catch(err){if(!errHandled(err))tell(msg,forced?'서버의 답을 받지 못했습니다. 다시 눌러 주세요. 이미 바뀌었을 수도 있으니 지금 적은 비밀번호를 기억해 두세요.':'서버의 답을 받지 못했습니다. 이미 바뀌었을 수도 있으니, 다시 눌러서 안 되면 새 비밀번호로 로그인해 보세요.')}
   finally{if(pwSending===tok)pwSending=false;if(btn)btn.disabled=false}
 });
 document.addEventListener('change',e=>{if(e.target.dataset?.pwshow==null)return;e.target.closest('form').querySelectorAll('input[autocomplete$="password"]').forEach(x=>x.type=e.target.checked?'text':'password')});
@@ -332,7 +334,7 @@ async function submit(){
     else if(here())T.sendErr='제출되지 않았습니다. 선생님이 시험을 고쳤을 수 있습니다. 새로고침한 뒤 답안을 확인하고 다시 내 주세요.';
     else{T.closedOf=null;T.noticeOf=tid;T.notice=name+' 답안이 제출되지 않았습니다. 그 시험을 다시 열어 답안을 확인하고 내 주세요.'}
   }catch(err){if(!errHandled(err)){lostSend[k]=1;console.error(err);if(here())T.sendErr=SEND_FAIL();else if(same()){T.noticeOf=tid;T.notice=name+' 답안이 제출됐는지 확인하지 못했습니다. 그 시험을 다시 열어 한 번 더 내 주세요.'}}}
-  finally{T.busy=false;T.sending=null;render()}
+  finally{T.busy=false;T.sending=null;render();seeSendErr()}
 }
 /* 제출은 됐는데 목록을 새로 못 읽었을 때: 화면의 목록에만 낸 답을 적어 둔다(다음에 읽으면 서버 것으로 바뀐다) */
 function markSubmitted(tid,a,at){const t=(T.me?.tests||[]).find(x=>x.id===tid);if(t){t.answers=a;t.submitted_at=at||new Date().toISOString()}}
