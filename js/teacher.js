@@ -742,7 +742,9 @@ async function saveEdit(){
   const nat=E.nat.some(Boolean)?items.map((_,i)=>E.nat[i]||null):null;
   const ex=E.ex.some(Boolean)?items.map((_,i)=>E.ex[i]||null):null;
   const tags=E.tags.some(Boolean)?items.map((_,i)=>E.tags[i]||null):null;
-  if(E.id&&recordsFor(E.id,'',true).length&&D().tests[E.id]?.items?.length!==items.length&&!await ask({title:'답안이 있는 시험의 문항 수',msg:`이미 ${recordsFor(E.id,'',true).length}명이 답을 낸 시험입니다. 문항을 ${D().tests[E.id].items.length}개에서 ${items.length}개로 바꾸면, 낸 답은 1번부터 차례대로 맞춥니다. 중간 문항을 빼면 그 뒤 답이 한 칸씩 밀려 채점됩니다. 저장할까요?`,ok:'문항 수 바꿔 저장',danger:true}))return;
+  // 응시 중이면 아직 아무도 안 냈어도 묻는다: 지금 답을 쓰는 학생은 제출이 한 번 막히고 새로고침해야 낼 수 있다
+  {const old=E.id&&D().tests[E.id],n0=old?.items?.length,had=old?recordsFor(E.id,'',true).length:0,on=old?liveClasses().filter(c=>isOpen(old,c)):[];
+  if(old&&n0!==items.length&&(had||on.length)&&!await ask({title:had?'답안이 있는 시험의 문항 수':'응시 중인 시험의 문항 수',msg:`${had?`이미 ${had}명이 답을 낸 시험입니다. `:''}${on.length?`지금 ${on.join(', ')}에서 응시 중입니다. 답을 쓰던 학생은 새로고침한 뒤 다시 확인하고 내야 합니다. `:''}문항을 ${n0}개에서 ${items.length}개로 바꾸면, ${had?'낸':'쓰던'} 답은 1번부터 차례대로 맞춥니다. 중간 문항을 빼면 그 뒤 답이 한 칸씩 밀려 채점됩니다. 저장할까요?`,ok:'문항 수 바꿔 저장',danger:true}))return}
   // 공개한 시험의 정답이 비면 그 문항은 채점에서 빠지고, 학생에게는 틀린 문항이 없는 것처럼 보인다
   const T0=E.id&&D().tests[E.id],relTo=T0?allClasses().filter(c=>isRel(T0,c)):[],k0=relTo.length?keyOf(E.id):[],gone=relTo.length?items.filter((_,i)=>(E.key[i]||'0')==='0'&&k0[i]&&k0[i]!=='0').map(x=>x.no):[];
   if(gone.length&&!await ask({title:'공개한 시험의 정답이 비었습니다',msg:`이미 결과를 공개한 반(${relTo.join(', ')})이 있는데 ${noRange(gone)}의 정답이 비어 있습니다. 저장하면 이 문항은 맞게 답한 학생도 점수를 받지 못하고, 학생의 맞음·틀림 목록에서도 빠집니다. 그래도 저장할까요?`,ok:'비운 채로 저장',danger:true}))return;
