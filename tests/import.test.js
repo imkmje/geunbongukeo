@@ -172,3 +172,10 @@ test('다른 차시 파일을 잘못 붙였다가 다시 붙이면 앞 파일의
   assert.deepEqual(L.wrongSession('근본국어 1차시 · 독서',a),{file:3,test:1});assert.equal(L.wrongSession('근본국어 3차시',a),null);assert.equal(L.wrongSession('3월 학평',a),null);assert.equal(L.wrongSession('1차시','1 58 3차시'),null);
   E.ex=['정답 ① 가상','정답 ② 가상'];assert.deepEqual(L.exMismatch(E),['2']);
 });
+
+test('통계 파일: 물결표·줄표·번·콜론·쉼표·전각이 섞여도 범위를 읽고, 일부만 못 읽어도 알린다',()=>{
+  const go=h=>{const E={items:Array.from({length:10},(_,i)=>({no:String(i+1),area:'독서',type:'',pts:2,el:''})),key:[],nat:[],ex:[],tags:[]};const r=parseNat(E,'# 정답: 3152413524\n'+h);return {set:E.items.map(x=>x.set||'-').join(''),p3:E.items.filter(x=>x.pts===3).map(x=>x.no).join(),dead:r.dead.join()}};
+  for(const h of ['1~5 가 / 6~10 나','1∼5 가 / 6〜10 나','1—5 가 / 6–10 나','1~5번 가 / 6번~10번 나','1~5: 가 / 6~10： 나','1~5 가, 6~10 나','１～５ 가 / ６～１０ 나'])assert.deepEqual(go('# 세트: '+h),{set:'가가가가가나나나나나',p3:'',dead:''},h);
+  assert.equal(go('# 배점 3점 문항: 2~4, 8').p3,'2,3,4,8');assert.equal(go('# 배점 3점 문항: 2∼4번, ８').p3,'2,3,4,8');assert.equal(go('# 배점 3점 문항: 2 5 8').p3,'2,5,8');
+  assert.deepEqual(go('# 세트: 가 1~5 / 6~10 나'),{set:'-----나나나나나',p3:'',dead:'세트'});
+});

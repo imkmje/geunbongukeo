@@ -19,13 +19,21 @@ const nfc=s=>String(s??'').normalize('NFC');
 const tidy=s=>nfc(s).replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/\u3000/g,' ');
 const CIRC_DIGIT={'①':'1','②':'2','③':'3','④':'4','⑤':'5'};
 const toDigits=s=>String(s).replace(/[①②③④⑤]/g,c=>CIRC_DIGIT[c]);
-/* "1~6 독서 / 7~10 문학" → [{a:1,z:6,name:'독서'},…]. '1 언어'처럼 한 문항만 적어도 읽는다. */
+/* "1~6 독서 / 7~10 문학" → [{a:1,z:6,name:'독서'},…]. '1 언어'처럼 한 문항만 적어도 읽는다.
+   물결표·줄표는 한글(∼)·맥(〜)·전각(～) 모양도 같은 것으로, '1~5번 가'·'1~5: 가'도 읽는다. 쉼표 뒤에 '6~10 …'이 오면 거기서도 나눈다. */
+const DASH=s=>tidy(s).replace(/[∼〜～⁓–—―−‐‑]/g,'~');
+const rangeParts=s=>tidy(s).replace(/←.*$/,'').split(/\s*\/\s*(?=[\d])|\s*,\s*(?=\d+\s*[~\-∼〜～⁓–—―−‐‑]\s*\d+\s*[번:：]?\s)/).map(x=>x.trim()).filter(Boolean);
 function parseRanges(s){
   const out=[];
-  for(const part of String(s).replace(/←.*$/,'').split(/\s*\/\s*(?=\d)/)){
-    const m=part.trim().match(/^(\d+)(?:\s*[~\-–～]\s*(\d+))?\s+(.+)$/);if(!m)continue;
+  for(const part of rangeParts(s)){
+    const m=part.match(/^(\d+)(?:\s*번?\s*[~\-∼〜～⁓–—―−‐‑]\s*(\d+))?\s*(?:번\s*[:：]?|[:：])?\s+(.+)$/);if(!m)continue;
     const a=+m[1],z=m[2]?+m[2]:a;out.push({a:Math.min(a,z),z:Math.max(a,z),name:m[3].trim()});
   }
+  return out;
+}
+/* '2, 5~7번' → [2,5,6,7] */
+function parseNos(s){
+  const out=[];for(const m of DASH(s).matchAll(/(\d+)(?:\s*번?\s*[~\-]\s*(\d+))?/g)){const a=+m[1],z=m[2]?+m[2]:a;for(let n=Math.min(a,z);n<=Math.max(a,z)&&n-Math.min(a,z)<100;n++)if(!out.includes(n))out.push(n)}
   return out;
 }
 /* 오늘 날짜 'YYYY-MM-DD'(이 컴퓨터의 시간대). toISOString은 영국 시각이라 한국에서 아침 9시 전에는 어제가 된다. */
@@ -58,11 +66,11 @@ function wrongSession(title,text){const a=pasteSession(text),m=String(title||'')
 /* 해설 첫 줄의 '정답 ③'이 입력한 정답과 다른 문항 번호 */
 function exMismatch(E){return E.items.filter((it,i)=>{const a=E.ex?.[i]&&toDigits(E.ex[i].split('\n')[0]).match(/정답\s*[:：]?\s*([1-5])/);return a&&E.key?.[i]&&E.key[i]!=='0'&&E.key[i]!==a[1]}).map(it=>it.no)}
 /* parseNat이 돌려준 noArea·dead를 사람에게 알리는 문장(없으면 '') */
-function rangeWarn(r){const L=[];if(r.noArea?.length)L.push(`영역을 읽지 못한 문항: ${noRange(r.noArea)}`);if(r.dead?.length)L.push(`읽지 못한 줄: ${r.dead.map(k=>'# '+k+':').join(', ')}`);return L.length?L.join(', ')+" ('1~5 독서 / 6~10 문학'처럼 번호를 먼저 쓰고 빗금으로 나눠 주세요)":''}
+function rangeWarn(r){const L=[];if(r.noArea?.length)L.push(`영역을 읽지 못한 문항: ${noRange(r.noArea)}`);if(r.dead?.length)L.push(`읽지 못한 곳이 있는 줄: ${r.dead.map(k=>'# '+k+':').join(', ')}`);return L.length?L.join(', ')+" ('1~5 독서 / 6~10 문학'처럼 번호를 먼저 쓰고 빗금으로 나눠 주세요)":''}
 /* E: 편집 중인 시험 {items,key,nat,ex,tags}. 붙여넣은 글을 읽어 E를 고친다. */
 function parseNat(E,text){
   let ok=0;const bad=[];const meta=[];
-  const lines=nfc(text).replace(/^﻿/,'').split(/\r?\n/);
+  const lines=tidy(text).replace(/^﻿/,'').split(/\r?\n/);
   const H={};
   for(const raw of lines){const h=raw.trim().match(/^[#＃]\s*(정답|배점\s*3\s*점(?:\s*문항)?|3\s*점\s*문항|영역|세트|유형)\s*[:：]\s*(.*)$/);if(!h)continue;
     const k=h[1].startsWith('정답')?'정답':h[1].startsWith('영역')?'영역':h[1].startsWith('세트')?'세트':h[1].startsWith('유형')?'유형':'3점';if(!(k in H))H[k]=h[2]}
@@ -84,10 +92,10 @@ function parseNat(E,text){
       const ci=common();ds.split('').forEach((d,k)=>{if(k<ci.length)E.key[ci[k]]=d});
       const chg=ci.filter(i=>old[i]&&old[i]!=='0'&&old[i]!==E.key[i]).map(i=>E.items[i].no);
       meta.push('정답 '+ds.length+'개'+(chg.length?`(이미 있던 정답이 바뀐 문항: ${noRange(chg)})`:''))}}
-  if(H['3점']!=null){const ns=H['3점'].match(/\d+/g)||[];if(ns.length){E.items.forEach(it=>{if(!it.el)it.pts=2});let c=0;ns.forEach(n=>{const i=byNo(n);if(i>=0){E.items[i].pts=3;c++}});meta.push('3점 '+c+'문항')}}
-  // 적었는데 읽지 못한 것: noArea=영역 줄에서 빠진 문항 번호, dead=한 군데도 못 읽은 줄 이름(쉼표로 나누거나 이름을 먼저 쓴 경우)
+  if(H['3점']!=null){const ns=parseNos(H['3점']);if(ns.length){E.items.forEach(it=>{if(!it.el)it.pts=2});let c=0;ns.forEach(n=>{const i=byNo(n);if(i>=0){E.items[i].pts=3;c++}});meta.push('3점 '+c+'문항')}}
+  // 적었는데 읽지 못한 것: noArea=영역 줄에서 빠진 문항 번호, dead=못 읽은 곳이 있는 줄 이름(쉼표로 나누거나 이름을 먼저 쓴 경우)
   const noArea=H['영역']==null?[]:E.items.filter(it=>!it.el&&!parseRanges(H['영역']).some(r=>+it.no>=r.a&&+it.no<=r.z)).map(it=>it.no);
-  const dead=['세트','유형'].filter(k=>H[k]?.trim()&&!parseRanges(H[k]).length);
+  const dead=['세트','유형'].filter(k=>H[k]?.trim()&&parseRanges(H[k]).length<Math.max(1,rangeParts(H[k]).length));
   for(const [k,f,lab] of [['영역','area','영역'],['세트','set','세트'],['유형','type','유형']]){if(H[k]==null)continue;let c=0;
     for(const r of parseRanges(H[k]))E.items.forEach(it=>{const no=parseInt(it.no,10);if(!it.el&&no>=r.a&&no<=r.z){it[f]=r.name;c++}});
     if(c)meta.push(lab+' '+c+'문항')}
@@ -360,4 +368,4 @@ function errKo(e){
   return m||'까닭을 알 수 없습니다. 조금 뒤에 다시 눌러 주세요';
 }
 
-if(typeof module!=='undefined'&&module.exports)module.exports={newUuid,rangeWarn,exShown,rnd,nfc,tidy,toDigits,pasteSession,wrongSession,exMismatch,oddText,exHeads,typeGap,TYPE_MIN,setState,errKo,serverBusy,fnMissing,retryEarly,retryKind,teacherLoginMsg,lockSig,noRange,localDate,fillKey,rosterName,NAME_MAX,sessionLabel,testOrder,visibleClasses,loginErrorMsg,rosterPlan,parseNat,parseEx,parseRanges,pwProblem,PW_MIN,EX_MAX,explainPriority,DISC_MIN_N,discRank,itemDisc};
+if(typeof module!=='undefined'&&module.exports)module.exports={newUuid,parseNos,rangeWarn,exShown,rnd,nfc,tidy,toDigits,pasteSession,wrongSession,exMismatch,oddText,exHeads,typeGap,TYPE_MIN,setState,errKo,serverBusy,fnMissing,retryEarly,retryKind,teacherLoginMsg,lockSig,noRange,localDate,fillKey,rosterName,NAME_MAX,sessionLabel,testOrder,visibleClasses,loginErrorMsg,rosterPlan,parseNat,parseEx,parseRanges,pwProblem,PW_MIN,EX_MAX,explainPriority,DISC_MIN_N,discRank,itemDisc};
