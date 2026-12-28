@@ -107,6 +107,8 @@ function setTip(col,t){
   const lit=x=>t.items.some(it=>it.set===x.name&&it.area==='문학'),n=col.filter(lit).length,p='문단마다 핵심을',m='화자나 인물의 상황과 태도를';
   return (!n?p:n===col.length?m:`독서 지문은 ${p}, 문학 작품은 ${m}`)+' 한 줄로 적어 보는 연습을 해 봅시다.';
 }
+/* 길어서 '…'로 잘린 지문 이름은 문장에 넣을 때 잘린 낱말까지 뺀다('부….'처럼 되지 않게) */
+function setNm(s){const m=String(s).match(/^(.*\S)\s+\S*(…|\.\.\.)$/);return m?m[1]:String(s).replace(/(…|\.\.\.)$/,'')}
 function feedbackText(name,t,r,cls){
   const L=[];const nm=String(name||'').replace(/^\d{5}\s+/,'').trim();// 학생에게 보내는 글이므로 학번은 뺀다
   L.push(`${nm?nm+' 학생, ':''}${t.title} 결과입니다. ${r.score}/${r.max}점(반 평균 ${cls.avgPct!=null?Math.round(cls.avgPct*r.max):'–'}점 수준).`);
@@ -123,8 +125,8 @@ function feedbackText(name,t,r,cls){
     L.push('  함정에 걸린 오답이 아니라 읽기 단계에서 어긋났을 가능성이 큽니다. 발문(적절한 것/적절하지 않은 것)을 거꾸로 읽었는지, 지문 내용을 잘못 이해했는지, 마킹 실수인지 하나씩 확인해 봅시다.');
   }
   const col=(r.sets||[]).filter(x=>x.state==='collapse'),odd=new Set(r.rare.map(x=>t.items[x.i].set)),sl=(r.sets||[]).filter(x=>x.state==='slip'&&!odd.has(x.name));// 그 한 문항이 드문 답이면 위에서 '읽기에서 어긋났다'고 했으므로 '지문은 이해했다'고 하지 않는다
-  if(col.length)L.push(`· 절반 이상 놓친 지문 세트: ${col.map(x=>`${x.name}(${x.n}문항 중 ${x.w}개 오답)`).join(', ')}. 선지보다 지문 이해 단계에서 막힌 것으로 보입니다. ${setTip(col,t)}`);
-  if(sl.length)L.push(`· 한 문항만 놓친 세트: ${sl.map(x=>x.name).join(', ')}. 지문은 대체로 이해한 것으로 보입니다. 선지를 지문과 하나씩 대조하는 단계를 점검해 봅시다.`);
+  if(col.length)L.push(`· 절반 이상 놓친 지문 세트: ${col.map(x=>`${setNm(x.name)}(${x.n}문항 중 ${x.w}개 오답)`).join(', ')}. 선지보다 지문 이해 단계에서 막힌 것으로 보입니다. ${setTip(col,t)}`);
+  if(sl.length)L.push(`· 한 문항만 놓친 세트: ${sl.map(x=>setNm(x.name)).join(', ')}. 지문은 대체로 이해한 것으로 보입니다. 선지를 지문과 하나씩 대조하는 단계를 점검해 봅시다.`);
   if(r.tagCum&&r.tagCum.length>=3){const c=tagCount(r.tagCum);const [top,cnt]=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];if(cnt>=3&&cnt/r.tagCum.length>=.35)L.push(`· 지금까지 고른 오답 ${r.tagCum.length}개 중 ${cnt}개가 '${top}' 선지였습니다${ERR_DESC[top]?'('+ERR_DESC[top]+')':''}. ${ERR_TIP[top]||'이 유형의 선지를 따로 모아 다시 풀어 봅시다.'}`)}
   if(r.weak.length&&(r.weak.length<r.typeCmp.length||r.typeCmp.length<2))L.push(`· 반 평균보다 약한 유형: ${r.weak.slice(0,3).map(w=>`${w.name}(본인 ${pct(w.me)} / 반 ${pct(w.cls)})`).join(', ')}. 이 유형을 따로 모아 풀어 봅시다.`);
   const hn=r.hard.filter(x=>x.nr!=null),hc=r.hard.filter(x=>x.nr==null),nos=a=>a.map(x=>x.no+'번').join(', ');// 어느 정답률로 골랐는지 그대로 적는다
@@ -184,6 +186,8 @@ function natTrendChart(labels,series,opt){
   return `<p class="note">전국 자료가 있는 회차가 쌓이면 선이 그려집니다. (지금 1회차: ${esc(vals)})</p>`;
 }
 /* 색은 선 그래프와 같게: 학생 한 명(나) = 주황, 반·전체 평균 = 파랑 */
+/* 한 학생의 영역별 막대 이름: 한 문항만 맞혀도 100%가 되므로 문항 수를 함께 적는다 */
+const areaLab=x=>`${x.name} (${x.n}문항)`;
 function barRows(rows,{a='반',b=null}={}){
   const me=b||a==='나'?' me':'';
   if(!rows.length)return '<p class="muted">데이터가 없습니다.</p>';

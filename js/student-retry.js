@@ -32,8 +32,8 @@ function scoreTiles(r,cls,third){
 }
 /* 영역별 막대: 반 통계가 있으면 '나'와 '반 평균', 없으면 '나'만(안내는 점수 칸에서 이미 함) */
 function areaBars(r,cls){
-  if(cls.hidden)return `<h3>영역별 정답률</h3>${barRows(r.areaCmp.map(x=>({label:x.name,v:x.me})),{a:'나'})}`;
-  return `<h3>영역별 · 반과 비교</h3>${barRows(r.areaCmp.map(x=>({label:x.name,v:x.me,w:x.cls})),{a:'나',b:'반 평균'})}`;
+  if(cls.hidden)return `<h3>영역별 정답률</h3>${barRows(r.areaCmp.map(x=>({label:areaLab(x),v:x.me})),{a:'나'})}`;
+  return `<h3>영역별 · 반과 비교</h3>${barRows(r.areaCmp.map(x=>({label:areaLab(x),v:x.me,w:x.cls})),{a:'나',b:'반 평균'})}`;
 }
 /* 문항별 O/X 표시: ○ 맞음, ✕ 틀림, 비움 (O를 0으로 잘못 읽지 않게) */
 const OX_LAB={O:'맞음',X:'틀림',B:'비움'},OX_SYM={O:'○',X:'✕',B:'비움'};
