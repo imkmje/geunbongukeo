@@ -78,7 +78,7 @@ function viewClasses(){
   h+=`<p class="sub">반을 고르면 그 반 학생과 비밀번호 상태가 아래에 나옵니다.</p>
    <div class="chips mg-picker" role="group" aria-label="반 고르기" style="margin-top:12px">${cl.map(c=>`<button class="chip${isHiddenCls(c)?' is-hidden':''}" aria-pressed="${M.cls===c}" data-act="mg-cls" data-v="${esc(c)}">${esc(c)} <span class="cnt">${cnt(c)}명</span>${isHiddenCls(c)?' <span class="badge">숨김</span>':''}</button>`).join('')}${none.length?`<button class="chip muted-chip" aria-pressed="${M.cls===NONE}" data-act="mg-cls" data-v="${NONE}">반 없음 <span class="cnt">${none.length}명</span></button>`:''}<button class="btn small" data-act="mg-panel" data-v="new" aria-expanded="${M.panel==='new'}">＋ 새 반</button>${hidToggle()}</div>
    ${M.panel==='new'?newForm:''}</div>`;
-  h+=M.cls===NONE?viewNone(none):M.cls?viewOneClass(M.cls,all.filter(s=>s.cls===M.cls)):`<div class="card empty"><h3>보이는 반이 없습니다</h3><p>모든 반을 숨겼습니다. <b>＋ 새 반</b>으로 반을 만들거나, <b>숨긴 반 보기</b>를 눌러 숨긴 반을 다시 보이게 하세요.</p></div>`;
+  h+=M.cls===NONE?viewNone(none):M.cls?viewOneClass(M.cls,all.filter(s=>s.cls===M.cls)):`<div class="card empty"><h3>보이는 반이 없습니다</h3><p>모든 반을 숨겼습니다. 답안과 결과 기록은 그대로 남아 있습니다. <b>＋ 새 반</b>으로 반을 만들거나, <b>숨긴 반 보기</b>를 눌러 숨긴 반을 다시 보이게 하세요.</p></div>`;
   return h+'</div>';
 }
 

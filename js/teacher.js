@@ -71,7 +71,7 @@ function rosterLists(){return D().roster?.main?.lists||{}}
 function rosterIndex(){const o={};for(const [c,l] of Object.entries(rosterLists()))for(const p of l)o[p.id]={...p,cls:c};return o}
 function buildStats(tid){const t=D().tests[tid];const key=keyOf(tid);const all=toStats(analyze(t,key,recordsFor(tid,'')));const byClass={};for(const c of classes()){const rs=recordsFor(tid,c);if(rs.length)byClass[c]=toStats(analyze(t,key,rs))}const k=D().keys[tid]||{};return {all,byClass,nat:k.nat||null,ex:k.ex||null,tags:k.tags||null,at:Date.now()}}
 /* '숨긴 반 보기 (N)' 켜고 끄기. 숨긴 반이 없으면 아무것도 안 보인다. */
-function hidToggle(){const n=hiddenClasses().length;return n?`<button class="btn small ghost" data-act="hid-toggle" aria-pressed="${!!S.showHidden}">${S.showHidden?'숨긴 반 감추기':`숨긴 반 보기 (${n})`}</button>`:''}
+function hidToggle(k='small ghost'){const n=hiddenClasses().length;return n?`<button class="btn ${k}" data-act="hid-toggle" aria-pressed="${!!S.showHidden}">${S.showHidden?'숨긴 반 감추기':`숨긴 반 보기 (${n})`}</button>`:''}
 function clsBar(){return `<div class="chips cf-bar" style="margin-bottom:14px;align-items:center" role="group" aria-label="반 선택"><span class="sub" style="align-self:center;margin-right:4px">반</span>${['',...classes()].map(c=>`<button class="chip${isHiddenCls(c)?' is-hidden':''}" aria-pressed="${S.cf===c}" data-act="cf" data-v="${esc(c)}">${c?esc(c):'전체'}${isHiddenCls(c)?' <span class="badge">숨김</span>':''}</button>`).join('')}${hidToggle()}</div>`}
 
 /* ---------- Supabase 연결 ---------- */
@@ -268,6 +268,10 @@ function render(){
   SUB.k=k;if(!old){SUB.y=y;SUB.tab=S.tab}
   if(k)scrollTo({top:0,behavior:'instant'});else if(S.tab===SUB.tab)scrollTo({top:SUB.y,behavior:'instant'});
 }
+/* 모든 반을 숨겼을 때(과정이 끝난 뒤): 답안이 0개로 보여 기록이 사라진 것처럼 읽히지 않게 먼저 알린다 */
+const allHidden=()=>allClasses().length>0&&!classes().length&&testList().length>0;
+const ALL_HID='시험·답안·결과 기록은 <b>그대로 남아 있습니다</b>. 숨긴 반의 기록이라 지금 보이지 않을 뿐입니다.';
+function viewAllHidden(){return `<div class="card empty" id="allHid"><h2>모든 반을 숨겨 두었습니다</h2><p>${ALL_HID} 아래 단추를 누르면 다시 볼 수 있습니다. 새 과정을 시작하려면 반 관리에서 새 반을 만드세요.</p><div class="row" style="justify-content:center">${hidToggle('primary')}<button class="btn" data-act="tab" data-v="classes">반 관리로</button></div></div>`}
 function renderView(){
   renderTabs();
   const app=$('#app');
@@ -277,7 +281,7 @@ function renderView(){
   if(!S.session&&!S.demo){app.innerHTML=viewLogin();return}
   if(!S.teacher&&!S.demo&&!S.loadErr){app.innerHTML=`<div class="card empty"><h2>교사로 등록되지 않은 계정입니다</h2><p>Supabase SQL Editor에서 교사 등록 줄(insert into public.teachers …)을 이 계정의 이메일로 실행했는지 확인해 주세요.</p><button class="btn" data-act="logout">로그아웃</button></div>`;return}
   if(S.loadErr&&!S.demo){app.innerHTML=`<div class="card empty" role="alert"><h2>자료를 불러오지 못했습니다</h2><p>시험과 답안이 사라진 것이 아니라 서버에 연결하지 못한 상태입니다. 인터넷 연결을 확인하고 다시 눌러 주세요.</p><p class="sub">${SLEEP_MSG}</p><div class="row" style="justify-content:center"><button class="btn primary" data-act="reload">다시 불러오기</button></div></div>`;return}
-  {if(S.cf&&!classes().includes(S.cf))S.cf='';html+=((!['manage','classes','data'].includes(S.tab)&&allClasses().length)||(S.tab==='manage'&&!S.edit&&!S.reg&&classes().length>1)?clsBar():'')+({class:viewClass,live:viewLive,student:viewStudentReport,trend:viewTrend,manage:viewManage,classes:viewClasses,data:viewData}[S.tab]||viewClass)()}
+  {if(S.cf&&!classes().includes(S.cf))S.cf='';html+=((!['manage','classes','data'].includes(S.tab)&&allClasses().length)||(S.tab==='manage'&&!S.edit&&!S.reg&&classes().length>1)?(allHidden()?'':clsBar()):'')+(S.tab==='manage'&&!S.edit&&!S.reg&&allHidden()?`<p class="note" id="allHid"><b>모든 반을 숨겨 두었습니다.</b> ${ALL_HID} 그래서 아래 표에도 '준비 중'과 답안 0개로 나옵니다. ${hidToggle('small')}</p>`:'')+(['class','live','student','trend'].includes(S.tab)&&allHidden()?viewAllHidden:{class:viewClass,live:viewLive,student:viewStudentReport,trend:viewTrend,manage:viewManage,classes:viewClasses,data:viewData}[S.tab]||viewClass)()}
   app.innerHTML=html;
   afterRender();
 }
@@ -290,7 +294,7 @@ function testChips(sel,act='sel-test',filter=null){
   const ts=testList().filter(filter||(()=>true));
   const {main,more}=splitTestChips(ts,scopeClasses(),t=>recordsFor(t.id).length>0);
   const inMore=more.some(t=>t.id===sel);
-  return `<div class="test-picker">${main.length?tpGrid(main,sel,act,'시험 회차'):'<p class="sub">이 반에서 연 시험이 아직 없습니다.</p>'}${more.length?`<details class="lv-more tp-more" ${inMore||!main.length?'open':''}><summary>준비 중인 시험 ${more.length}개</summary>${tpGrid(more,sel,act,'준비 중인 시험')}</details>`:''}</div>`;
+  return `<div class="test-picker">${main.length?tpGrid(main,sel,act,'시험 회차'):`<p class="sub">${S.cf||classes().length===1?'이 반에서 ':''}응시를 연 시험이 아직 없습니다.</p>`}${more.length?`<details class="lv-more tp-more" ${inMore||!main.length?'open':''}><summary>준비 중인 시험 ${more.length}개</summary>${tpGrid(more,sel,act,'준비 중인 시험')}</details>`:''}</div>`;
 }
 function ensureSel(){const ts=testList();if(!ts.length){S.selTest=null;return null}if(!S.selTest||!D().tests[S.selTest])S.selTest=defaultTestId();return {id:S.selTest,...D().tests[S.selTest]}}
 function noTests(){return `<div class="card empty"><h2>아직 만든 시험이 없습니다</h2><p>시험 관리에서 회차를 만들고 정답을 입력하면, 학생이 답안을 내는 즉시 이곳에 문항별 정답률과 선지 분포가 나타납니다.</p><div class="row" style="justify-content:center"><button class="btn primary" data-act="tab" data-v="manage">시험 만들기</button>${S.demo?'':'<button class="btn" data-act="demo-on">예시 데이터로 둘러보기</button>'}</div></div>`}
