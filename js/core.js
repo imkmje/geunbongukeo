@@ -117,7 +117,7 @@ function feedbackText(name,t,r,cls){
     L.push(`· 다른 응시자가 거의 고르지 않은 선지를 고른 문항: ${r.rare.map(x=>`${x.no}번(${CIR[+x.mine]}, ${x.src}${x.src==='전국'?' '+(Math.round(x.sh*1000)/10)+'%':'에서 혼자 선택'})`).join(', ')}.`);
     L.push('  함정에 걸린 오답이 아니라 읽기 단계에서 어긋났을 가능성이 큽니다. 발문(적절한 것/적절하지 않은 것)을 거꾸로 읽었는지, 지문 내용을 잘못 이해했는지, 마킹 실수인지 하나씩 확인해 봅시다.');
   }
-  const col=(r.sets||[]).filter(x=>x.state==='collapse'),sl=(r.sets||[]).filter(x=>x.state==='slip');
+  const col=(r.sets||[]).filter(x=>x.state==='collapse'),odd=new Set(r.rare.map(x=>t.items[x.i].set)),sl=(r.sets||[]).filter(x=>x.state==='slip'&&!odd.has(x.name));// 그 한 문항이 드문 답이면 위에서 '읽기에서 어긋났다'고 했으므로 '지문은 이해했다'고 하지 않는다
   if(col.length)L.push(`· 절반 이상 놓친 지문 세트: ${col.map(x=>`${x.name}(${x.n}문항 중 ${x.w}개 오답)`).join(', ')}. 선지보다 지문 이해 단계에서 막힌 것으로 보입니다. 문단마다 핵심을 한 줄로 적어 보는 연습을 해 봅시다.`);
   if(sl.length)L.push(`· 한 문항만 놓친 세트: ${sl.map(x=>x.name).join(', ')}. 지문은 대체로 이해한 것으로 보입니다. 선지를 지문과 하나씩 대조하는 단계를 점검해 봅시다.`);
   if(r.tagCum&&r.tagCum.length>=3){const c=tagCount(r.tagCum);const [top,cnt]=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];if(cnt>=3&&cnt/r.tagCum.length>=.35)L.push(`· 지금까지 고른 오답 ${r.tagCum.length}개 중 ${cnt}개가 '${top}' 선지였습니다${ERR_DESC[top]?'('+ERR_DESC[top]+')':''}. ${ERR_TIP[top]||'이 유형의 선지를 따로 모아 다시 풀어 봅시다.'}`)}
