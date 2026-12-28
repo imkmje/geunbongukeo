@@ -130,6 +130,7 @@ function pastePanel(c){
   if(P.errors.length)h+=`<div class="mg-errs" role="alert"><b>아래 줄은 읽지 못해 저장되지 않습니다. 고친 뒤 다시 미리 보기를 누르세요.</b><ul>${P.errors.map(e=>`<li><b>${e.line}번째 줄</b> <span class="mono">${esc(e.text)}</span> → ${esc(e.msg)}</li>`).join('')}</ul></div>`;
   const ch=[...P.add.map(x=>({...x,what:'새로 추가'})),...P.move.map(x=>({...x,what:`${x.from||'반 없음'} → ${c}`+(x.oldName!==x.name?` (이름 ${x.oldName} → ${x.name})`:'')})),...P.rename.map(x=>({...x,what:`이름 ${x.oldName} → ${x.name}`}))].sort((a,b)=>a.line-b.line);
   if(ch.length)h+=`<div class="tbl-wrap" style="margin-top:10px"><table><thead><tr><th class="n">줄</th><th>학번</th><th>이름</th><th>바뀌는 것</th></tr></thead><tbody>${ch.map(x=>`<tr><td class="n muted">${x.line}</td><td class="mono">${esc(x.sid)}</td><td style="white-space:nowrap">${esc(x.name)}</td><td>${esc(x.what)}</td></tr>`).join('')}</tbody></table></div>`;
+  {const w=swapNote(P);if(w.n)h+=`<p class="note" id="mgSwap" style="margin-top:10px">${esc(w.msg)}</p>`}
   if(P.same.length)h+=`<details class="ex"><summary>그대로인 학생 ${P.same.length}명</summary><div>${P.same.map(x=>esc(x.sid+' '+x.name)).join(', ')}</div></details>`;
   if(P.skipped.length)h+=`<details class="ex"><summary>학번이 없어 건너뛴 줄 ${P.skipped.length}개 (머리글 등)</summary><div>${P.skipped.map(x=>`${x.line}번째 줄: ${esc(x.text)}`).join('\n')}</div></details>`;
   if(P.missing.length)h+=`<label class="mg-check"><input type="checkbox" id="mgDrop" ${M.drop?'checked':''}> 붙여넣은 명단에 없는 ${P.missing.length}명(${esc(P.missing.slice(0,5).map(x=>x.name).join(', '))}${P.missing.length>5?' 등':''})을 이 반에서 빼기<br><span class="sub">빼도 답안 기록은 남고, 학생은 '반 없음'으로 옮겨집니다.</span></label>`;
@@ -166,6 +167,14 @@ async function moveTo(uid,c){if(!(await freshLoad())){render();return}const s=st
 /* 저장을 기다리는 사이 다른 반을 눌러도, 확인할 때 보던 반(c)에 저장하고 지금 보는 반 화면은 건드리지 않는다 */
 /* 명단으로 옮겨 오는 학생 가운데 지금 응시 중인 시험을 아직 안 내서, 옮기면 못 내게 되는 학생 수와 차시 */
 function cutMoves(P,c){let n=0;const ts=new Set();for(const x of P.move){const id=S.idx.studentBySid[x.sid]?.id;const t=id?cutTests(x.from,c,id):[];if(t.length){n++;t.forEach(k=>ts.add(k))}}return {n,ts:[...ts].join('·')}}
+/* 학번은 같은데 이름이 다른 학생(해가 바뀌어 같은 학번을 다른 학생이 쓸 때): 저장하면 옛 학생의 답안·한마디·비밀번호가 새 학생 것이 된다.
+   같은 반에서 답안이 있고 한 글자만 다르면 오타를 고친 것으로 본다 */
+const nearName=(a,b)=>a.length===b.length&&[...a].filter((x,i)=>x!==b[i]).length<=1;
+const hasAns=sid=>testList().some(t=>recordsFor(t.id,'',true).some(r=>ident(r.name)===sid));
+function swapNote(P){
+  const l=[...P.move.filter(x=>x.oldName!==x.name),...P.rename.filter(x=>!nearName(x.oldName,x.name)&&hasAns(x.sid))];
+  return {n:l.length,msg:l.length?`학번은 같고 이름이 다른 학생이 ${l.length}명 있습니다(${l.slice(0,3).map(x=>`${x.sid} ${x.oldName} → ${x.name}`).join(', ')}${l.length>3?' 등':''}). 이름만 바뀐 같은 학생이면 저장해도 됩니다. 다른 학생이면 저장하지 마세요. 옛 학생의 답안·한마디·비밀번호가 새 학생 것이 됩니다. 옛 반을 숨기고 '내보내기·정리'에서 기록을 받아 둔 뒤 개인정보를 정리하면, 그 학번을 새 학생에게 쓸 수 있습니다. `:''};
+}
 async function savePlan(P=MG().plan,c=MG().cls,asked){
   const M=MG();if(!P)return;if((P.move.length||(M.drop&&P.missing.length))&&!asked&&!(await freshLoad()))return;const cid=clsId(c);
   const up=[...P.add,...P.move,...P.rename].map(x=>({sid:x.sid,name:x.name,class_id:cid}));
@@ -173,7 +182,9 @@ async function savePlan(P=MG().plan,c=MG().cls,asked){
   // 다른 반 명단을 잘못 붙이면 그 반 학생이 통째로 옮겨 온다: 여러 명이 반을 옮길 때는 한 번 더 묻는다
   const by={};for(const x of P.move)if(x.from)by[x.from]=(by[x.from]||0)+1;const mv=Object.entries(by);
   const cut=asked?{n:0}:cutMoves(P,c);// 응시 중에 옮기면 답안을 못 내게 되는 학생이 있으면 한 명이라도 묻는다
-  if(!asked&&(cut.n||mv.reduce((n,x)=>n+x[1],0)>=3)&&!await ask({title:'다른 반 학생을 옮기기',msg:`${mv.map(([k,n])=>`'${k}' 학생 ${n}명`).join(', ')}이 '${c}'(으)로 옮겨집니다. ${cut.n?`그 가운데 ${cut.n}명은 지금 응시 중인 ${cut.ts} 답안을 아직 내지 않았고, ${c}에서 응시를 열기 전에는 낼 수 없습니다. `:''}옮긴 학생에게는 새 반에 공개한 시험 결과만 보입니다. 붙여넣은 명단이 '${c}' 명단이 맞나요?`,ok:'옮겨서 저장',danger:true}))return;
+  const sw=asked?{n:0,msg:''}:swapNote(P);
+  if(!asked&&!mv.length&&sw.n&&!await ask({title:'학번은 같고 이름이 다른 학생',msg:sw.msg,ok:'같은 학생이니 저장',danger:true}))return;
+  if(!asked&&mv.length&&(sw.n||cut.n||mv.reduce((n,x)=>n+x[1],0)>=3)&&!await ask({title:'다른 반 학생을 옮기기',msg:`${sw.msg}${mv.map(([k,n])=>`'${k}' 학생 ${n}명`).join(', ')}이 '${c}'(으)로 옮겨집니다. ${cut.n?`그 가운데 ${cut.n}명은 지금 응시 중인 ${cut.ts} 답안을 아직 내지 않았고, ${c}에서 응시를 열기 전에는 낼 수 없습니다. `:''}지금까지 낸 답안도 함께 옮겨지고, 옮긴 학생에게는 새 반에 공개한 시험 결과만 보입니다. 붙여넣은 명단이 '${c}' 명단이 맞나요?`,ok:'옮겨서 저장',danger:true}))return;
   const gone=out.length?cutMoves({move:P.missing.map(x=>({sid:x.sid,from:c}))},''):{n:0};// 명단에 없어 빼는 학생도 응시 중이면 알린다('반에서 빼기'와 같다)
   if(gone.n&&!await ask({title:'명단에 없는 학생 빼기',msg:`붙여넣은 명단에 없는 ${out.length}명을 ${c}에서 뺍니다. 그 가운데 ${gone.n}명은 지금 응시 중인 ${gone.ts} 답안을 아직 내지 않았고, 빼면 낼 수 없습니다.`,ok:'빼고 저장',danger:true}))return;
   const ok=await api(async()=>{
@@ -243,7 +254,8 @@ document.addEventListener('submit',async e=>{
     const P=rosterPlan(sid+'\t'+name,c,mgStudents());// 탭으로 이어 '마리아 로페즈'처럼 띄어 쓴 이름도 통째로
     if(P.errors.length||!(P.add.length+P.move.length+P.rename.length+P.same.length)){toast(P.errors[0]?.msg||'학번 5자리와 이름을 적어 주세요');return}
     if(P.same.length){toast('이미 이 반에 있는 학생입니다');return}
-    const m=P.move[0],cut=cutMoves(P,c);if(m&&!await ask({title:'다른 반에 있는 학번',msg:`${m.sid}은(는) 지금 ${m.from||'반 없음'}의 ${m.oldName} 학생입니다. ${cut.n?`지금 응시 중인 ${cut.ts} 답안을 아직 내지 않았고, 옮기면 ${c}에서 응시를 열기 전에는 낼 수 없습니다. `:''}${c}(으)로 옮길까요?`,ok:'옮기기'}))return;
+    const m=P.move[0],cut=cutMoves(P,c),sw=swapNote(P);if(!m&&sw.n&&!await ask({title:'학번은 같고 이름이 다른 학생',msg:sw.msg,ok:'같은 학생이니 저장',danger:true}))return;
+    if(m&&!await ask({title:'다른 반에 있는 학번',msg:`${m.sid}은(는) 지금 ${m.from||'반 없음'}의 ${m.oldName} 학생입니다. ${sw.msg}${cut.n?`지금 응시 중인 ${cut.ts} 답안을 아직 내지 않았고, 옮기면 ${c}에서 응시를 열기 전에는 낼 수 없습니다. `:''}${c}(으)로 옮길까요?`,ok:'옮기기'}))return;
     M.drop=false;await savePlan(P,c,true)}
 });
 

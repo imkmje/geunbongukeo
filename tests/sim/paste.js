@@ -91,5 +91,9 @@ const sql=q=>execFileSync('psql',['-h','127.0.0.1','-p','54329','-U','postgres',
   await p.fill('#tplN',String(k2.length));await tpl();await dlg();await yes();ok(/^0+$/.test(await key()),'문항 틀: 확인하면 새로 만듦');
   await p.locator('[data-act=edit-save]').first().click();ok(/정답이 비어 있습니다/.test(await dlg()),'공개한 시험: 정답이 비면 저장 전에 물음');await no();ok(saved()===k2,'공개한 시험: 취소하면 저장된 정답 그대로');
   await p.evaluate(()=>{S.edit=null;render()});
+  // 해가 바뀌어 같은 학번을 다른 학생이 쓸 때: 한 명이라도 묻고, 옛 반을 정리하면 새 학생으로 들어간다
+  {const P=async()=>{await p.evaluate(()=>{const M=MG();S.tab='classes';M.cls='소수반';M.panel='paste';M.plan=null;M.drop=false;M.text='10105 새학생가';render()});await p.click('[data-act=mg-plan]');await p.waitForSelector('#mgPlan')},own=()=>sql(`select name||'|'||(select count(*) from submissions x where x.student_id=s.id) from students s where sid='10105'`);
+    sql('delete from submissions');sql(`insert into submissions(test_id,student_id,answers) select '${T}',id,'1152413521' from students where sid='10105'`);sql('update classes set hidden=true where name=\'가상1반\'');await p.evaluate(()=>load());const o=own();await P();const note=await p.locator('#mgSwap').innerText().catch(()=>'');await p.click('[data-act=mg-save]');const w=await dlg();await no();ok(/이름이 다른 학생이 1명/.test(note)&&/옛 학생의 답안/.test(w)&&own()===o,'명단: 학번은 같고 이름이 다르면 한 명이라도 묻고, 취소하면 그대로');
+    const an=await p.evaluate(async()=>{const r=await sb.rpc('teacher_anonymize_class',{p_class:clsId('가상1반'),p_confirm:'가상1반'});await load();return !!r.data?.ok});await P();const sw=await p.locator('#mgSwap').count();await p.click('[data-act=mg-save]');for(let k=0;k<60&&own()!=='새학생가|0';k++)await p.waitForTimeout(50);ok(an&&!sw&&own()==='새학생가|0','명단: 옛 반의 개인정보를 정리하면 같은 학번이 새 학생으로 들어감 '+own())}
   ok(!errs.length,'화면 오류 없음 '+errs.slice(0,3).join(' | '));console.log(`\n${pass} ok, ${fail} fail`);await br.close();process.exit(fail?1:0);
 })().catch(e=>{console.error(e);process.exit(2)});
