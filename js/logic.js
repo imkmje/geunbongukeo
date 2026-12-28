@@ -74,18 +74,19 @@ function wrongSession(title,text){const a=pasteSession(text),m=String(title||'')
 /* 해설 첫 줄의 '정답 ③'이 입력한 정답과 다른 문항 번호 */
 function exMismatch(E){return E.items.filter((it,i)=>{const a=E.ex?.[i]&&toDigits(E.ex[i].split('\n')[0]).match(/정답\s*[:：]?\s*([1-5])/);return a&&E.key?.[i]&&E.key[i]!=='0'&&E.key[i]!==a[1]}).map(it=>it.no)}
 /* parseNat이 돌려준 noArea·dead를 사람에게 알리는 문장(없으면 '') */
-function rangeWarn(r){const L=[];if(r.noArea?.length)L.push(`영역을 읽지 못한 문항: ${noRange(r.noArea)}`);if(r.dead?.length)L.push(`읽지 못한 곳이 있는 줄: ${r.dead.map(k=>'# '+k+':').join(', ')}`);return L.length?L.join(', ')+" ('1~5 독서 / 6~10 문학'처럼 번호를 먼저 쓰고 빗금으로 나눠 주세요)":''}
+function rangeWarn(r){const X=[];if(r.keyBad?.length)X.push(`정답 줄에 1~5가 아닌 숫자가 있어 비워 둔 문항: ${noRange(r.keyBad)}`);if(r.lost?.length)X.push(`읽지 못한 줄: ${r.lost.map(k=>'# '+k).join(', ')} (글자나 쌍점이 빠지지 않았는지 보세요)`);const L=[];if(r.noArea?.length)L.push(`영역을 읽지 못한 문항: ${noRange(r.noArea)}`);if(r.dead?.length)L.push(`읽지 못한 곳이 있는 줄: ${r.dead.map(k=>'# '+k+':').join(', ')}`);if(L.length)X.push(L.join(', ')+" ('1~5 독서 / 6~10 문학'처럼 번호를 먼저 쓰고 빗금으로 나눠 주세요)");return X.join('. ')}
 /* E: 편집 중인 시험 {items,key,nat,ex,tags}. 붙여넣은 글을 읽어 E를 고친다. */
 function parseNat(E,text){
   let ok=0;const bad=[];const meta=[];
   const lines=tidy(text).replace(/^﻿/,'').split(/\r?\n/);
-  const H={};
-  for(const raw of lines){const h=raw.trim().match(/^[#＃]\s*(정답|배점\s*3\s*점(?:\s*문항)?|3\s*점\s*문항|영역|세트|유형)\s*[:：]\s*(.*)$/);if(!h)continue;
+  const H={},lost=[];let keyBad=[];
+  for(const raw of lines){const h=raw.trim().match(/^[#＃]\s*(정답|배점\s*3\s*점(?:\s*문항)?|3\s*점\s*문항|영역|세트|유형)\s*[:：]\s*(.*)$/);if(!h){const w=raw.trim().match(/^[#＃]\s*(정답|배점|3\s*점|영역|세트|유형)(?![가-힣])/);if(w)lost.push(w[1]);continue}
     const k=h[1].startsWith('정답')?'정답':h[1].startsWith('영역')?'영역':h[1].startsWith('세트')?'세트':h[1].startsWith('유형')?'유형':'3점';if(!(k in H))H[k]=h[2]}
   const common=()=>E.items.map((it,i)=>it.el?-1:i).filter(i=>i>=0);
   const byNo=no=>E.items.findIndex(it=>String(it.no)===String(no)&&!it.el);
   // 1) 정답 줄이 먼저: 정답 개수가 곧 문항 수이므로, 선택과목이 없는 시험이면 문항표 길이를 맞춘다.
-  if(H['정답']!=null){const ds=toDigits(H['정답'].replace(/\(.*?\)/g,'')).replace(/[^1-5]/g,'');
+  if(H['정답']!=null){// 1~5가 아닌 숫자는 빼지 않고 그 자리를 비운다(빼면 뒤 정답이 모두 한 칸씩 밀린다)
+    const rawK=toDigits(H['정답'].replace(/\(.*?\)/g,'')).replace(/[^0-9]/g,''),ds=rawK.replace(/[^1-5]/g,'0');
     if(ds.length){
       const hasEl=E.items.some(it=>it.el);
       // 정답 줄이 있는 글은 그 시험의 자료 전체다: 먼저 붙였던 다른 파일의 값이, 이 글에 없는 문항에 남지 않게 비우고 채운다
@@ -97,10 +98,10 @@ function parseNat(E,text){
         for(const f of ['nat','ex','tags'])if(Array.isArray(E[f]))E[f]=E[f].slice(0,ds.length);
         meta.push(`문항 수 ${before}→${ds.length}`)}
       E.key=Array.from({length:E.items.length},(_,i)=>E.key?.[i]||'0');
-      const ci=common();ds.split('').forEach((d,k)=>{if(k<ci.length)E.key[ci[k]]=d});
+      const ci=common();ds.split('').forEach((d,k)=>{if(k<ci.length){E.key[ci[k]]=d;if(d==='0')keyBad.push(E.items[ci[k]].no)}});
       const chg=ci.filter(i=>old[i]&&old[i]!=='0'&&old[i]!==E.key[i]).map(i=>E.items[i].no);
       meta.push('정답 '+ds.length+'개'+(chg.length?`(이미 있던 정답이 바뀐 문항: ${noRange(chg)})`:''))}}
-  if(H['3점']!=null){const ns=parseNos(H['3점']);if(ns.length){E.items.forEach(it=>{if(!it.el)it.pts=2});let c=0;ns.forEach(n=>{const i=byNo(n);if(i>=0){E.items[i].pts=3;c++}});meta.push('3점 '+c+'문항')}}
+  if(H['3점']!=null){const ns=parseNos(H['3점']);if(!ns.length&&H['3점'].trim()&&!/없음|^[-–]$/.test(H['3점']))lost.push('배점 3점 문항');if(ns.length){E.items.forEach(it=>{if(!it.el)it.pts=2});let c=0;ns.forEach(n=>{const i=byNo(n);if(i>=0){E.items[i].pts=3;c++}});meta.push('3점 '+c+'문항')}}
   // 적었는데 읽지 못한 것: noArea=영역 줄에서 빠진 문항 번호, dead=못 읽은 곳이 있는 줄 이름(쉼표로 나누거나 이름을 먼저 쓴 경우)
   const noArea=H['영역']==null?[]:E.items.filter(it=>!it.el&&!parseRanges(H['영역']).some(r=>+it.no>=r.a&&+it.no<=r.z)).map(it=>it.no);
   const dead=['세트','유형'].filter(k=>H[k]?.trim()&&parseRanges(H[k]).length<Math.max(1,rangeParts(H[k]).length));
@@ -125,7 +126,7 @@ function parseNat(E,text){
     else if(nums.length>1&&nums.length<6)mark(i,'선지 비율이 다섯 개가 아님');
     else if(N.d&&Math.abs(N.d.reduce((a,b)=>a+b,0)-1)>.05)mark(i,'선지 비율의 합이 100%가 아님');
     else if(N.d&&k&&Math.abs(N.d[k-1]-N.r)>.02)mark(i,'정답 선지 비율과 정답률이 다름')}
-  return {noArea,dead,ok,bad,odd,meta:meta.join(', ')};
+  return {noArea,dead,keyBad,lost,ok,bad,odd,meta:meta.join(', ')};
 }
 
 const EX_MAX=8000;
