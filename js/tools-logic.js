@@ -31,18 +31,19 @@ const SRC_LABEL={student:'학생 직접',teacher:'교사 입력'};
 
 /* (가) 한 시험 × 한 반: 학생마다 한 줄. 아직 안 낸 학생도 넣는다(점수 칸 비움).
    test {title,items}, key ['1'..'5'|'0'], students [{sid,name,cls}], subs {sid:{a,el,at,src}} */
-function testCsvRows(test,key,students,subs){
+/* notYet: 아직 응시를 연 적 없는 반 이름들. 그 반에서 답안이 없는 학생은 '미제출'이 아니라 '응시 전'이다 */
+function testCsvRows(test,key,students,subs,notYet){
   const items=test.items||[];
   const head=['학번','이름','반','제출','제출 시각','점수','만점',...items.map(it=>`${it.el?it.el+' ':''}${it.no}번 답`),...items.map(it=>`${it.el?it.el+' ':''}${it.no}번 정답 여부`)];
   const rows=[head];
   const keyRow=['','(정답)','','','','','',...items.map((_,i)=>ansCell(key[i])),...items.map(()=>'')];
   for(const s of [...students].sort((a,b)=>a.sid.localeCompare(b.sid))){
     const r=subs[s.sid];
-    if(!r){rows.push([s.sid,s.name,s.cls||'','미제출','','',tlGrade(items,key,'','').max,...items.map(()=>''),...items.map(()=>'')]);continue}
+    if(!r){rows.push([s.sid,s.name,s.cls||'',(notYet||[]).includes(s.cls)?'응시 전':'미제출','','',tlGrade(items,key,'','').max,...items.map(()=>''),...items.map(()=>'')]);continue}
     const g=tlGrade(items,key,r.a,r.el);
     rows.push([s.sid,s.name,s.cls||'',SRC_LABEL[r.src]||'제출',fmtAt(r.at),g.score,g.max,
       ...items.map((_,i)=>i in g.res?pickCell(r.a[i]):''),
-      ...items.map((_,i)=>i in g.res?(g.res[i]?'O':'X'):'')]);
+      ...items.map((_,i)=>i in g.res&&ansCell(key[i])?(g.res[i]?'O':'X'):'')]);// 정답이 빈 문항은 맞고 틀림을 적지 않는다
   }
   rows.splice(1,0,keyRow);
   return rows;
@@ -69,7 +70,7 @@ function classAnswerRows(tests,students,subsByTest){
   const rows=[['학번','이름','시험','제출','제출 시각','점수','만점','틀린 문항',...Array.from({length:width},(_,i)=>`${i+1}번째 문항 답`)]];
   for(const s of [...students].sort((a,b)=>a.sid.localeCompare(b.sid)))for(const t of tests){
     const r=subsByTest[t.id]?.[s.sid];if(!r)continue;const g=tlGrade(t.items,t.key,r.a,r.el);
-    const wrong=Object.keys(g.res).filter(i=>!g.res[i]).map(i=>t.items[i].no).join(' ');
+    const wrong=Object.keys(g.res).filter(i=>!g.res[i]&&ansCell(t.key[i])).map(i=>t.items[i].no).join(' ');
     rows.push([s.sid,s.name,t.title,SRC_LABEL[r.src]||'제출',fmtAt(r.at),g.score,g.max,wrong,...Array.from({length:width},(_,i)=>i<t.items.length&&i in g.res?pickCell(r.a[i]):'')]);
   }
   return rows;

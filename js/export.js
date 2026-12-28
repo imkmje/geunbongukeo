@@ -29,13 +29,17 @@ const dxToday=()=>localDate();
 /* 파일을 만들기 전에 최신 답안을 읽는다(화면을 연 뒤에 낸 학생이 '미제출'로 나가지 않게). 못 읽으면 만들지 않는다. */
 async function dxFresh(b,make){b.disabled=true;try{return (await freshLoad())&&make()}catch(e){console.error(e);toast('파일을 만들지 못했습니다. 새로고침한 뒤 다시 눌러 주세요');return false}finally{b.disabled=false}}
 
+/* 정답이 빈 문항이 있으면 점수가 낮게 나가므로 파일을 만든 뒤 알린다 */
+function dxBlankNote(tids){const L=tids.filter(id=>D().tests[id]).map(id=>[id,blankKeys({id,...D().tests[id]})]).filter(x=>x[1]);
+  if(L.length)toast(`파일을 만들었습니다. 정답이 비어 있는 문항이 있어 점수가 실제보다 낮습니다: ${L.map(([id,n])=>`${sessionLabel(D().tests[id].title,12)} ${n}문항`).join(', ')}. 정답을 넣은 뒤 다시 받으세요`)}
+const dxUsed=c=>{const has=new Set(dxStudents(c).map(s=>s.sid));return testList().filter(t=>Object.keys(dxSubs(t.id)).some(s=>has.has(s))).map(t=>t.id)};
 function csvTest(tid,c){
   const t=D().tests[tid];if(!t){toast('시험을 골라 주세요');return false}
   const studs=dxStudents(c||null).filter(s=>c||s.cls);// '모든 반' = 반에 속한 학생 전부
-  dxCsv(`${/^근본국어/.test(t.title)?'':'근본국어_'}${t.title}_${c||'모든 반'}_성적_${dxToday()}`,testCsvRows(t,keyOf(tid),studs,dxSubs(tid)));return true;
+  dxCsv(`${/^근본국어/.test(t.title)?'':'근본국어_'}${t.title}_${c||'모든 반'}_성적_${dxToday()}`,testCsvRows(t,keyOf(tid),studs,dxSubs(tid),allClasses().filter(x=>neverOpened({id:tid,...t},x))));dxBlankNote([tid]);return true;
 }
-function csvCum(c){dxCsv(`근본국어_${c}_누적 점수_${dxToday()}`,classCumRows(dxTests(),dxStudents(c),dxSubsAll()));return true}
-function csvClassAll(c){dxCsv(`근본국어_${c}_전체 답안 기록_${dxToday()}`,classAnswerRows(dxTests(),dxStudents(c),dxSubsAll()));return true}
+function csvCum(c){dxCsv(`근본국어_${c}_누적 점수_${dxToday()}`,classCumRows(dxTests(),dxStudents(c),dxSubsAll()));dxBlankNote(dxUsed(c));return true}
+function csvClassAll(c){dxCsv(`근본국어_${c}_전체 답안 기록_${dxToday()}`,classAnswerRows(dxTests(),dxStudents(c),dxSubsAll()));dxBlankNote(dxUsed(c));return true}
 
 /* 전체 백업(JSON): 교사가 읽을 수 있는 표 전부. students는 비밀번호 칸을 빼고 고른 칸만 읽는다. */
 const BACKUP_COLS={classes:'*',students:'id,sid,name,class_id,must_change_pw,created_at',tests:'*',test_keys:'*',test_class:'*',submissions:'*',feedback:'id,test_id,student_id,body,updated_at',retries:'test_id,student_id,answers,submitted_at'};
@@ -60,7 +64,7 @@ function viewData(){
   if(X.tcls&&!cl.includes(X.tcls))X.tcls='';if(!X.ccls||!cl.includes(X.ccls))X.ccls=cl[0]||'';
   const clsOpt=(sel,all)=>(all?`<option value="" ${sel?'':'selected'}>모든 반</option>`:'')+cl.map(c=>`<option value="${esc(c)}" ${c===sel?'selected':''}>${esc(c)}${isHiddenCls(c)?' (숨김)':''}</option>`).join('');
   let h=`<div class="stack"><div class="card"><h2>자료 내보내기</h2><p class="sub">엑셀에서 바로 열리는 CSV 파일로 내려받습니다. 학생 비밀번호와 로그인 정보는 어떤 파일에도 들어가지 않습니다. 숨긴 반도 고를 수 있습니다.</p></div>
-  <div class="grid2"><div class="card"><h3>시험별 성적</h3><p class="sub" style="margin-bottom:10px">한 시험의 학생별 점수와 문항별 답·정답 여부(O/X)입니다. 답하지 않은 문항은 '비움', 아직 안 낸 학생은 '미제출'로 들어갑니다. 반에서 뺀 학생은 들어가지 않습니다(답안은 전체 백업에 남습니다).</p>
+  <div class="grid2"><div class="card"><h3>시험별 성적</h3><p class="sub" style="margin-bottom:10px">한 시험의 학생별 점수와 문항별 답·정답 여부(O/X)입니다. 답하지 않은 문항은 '비움', 아직 안 낸 학생은 '미제출', 응시를 연 적 없는 반의 학생은 '응시 전'으로 들어갑니다. 반에서 뺀 학생은 들어가지 않습니다(답안은 전체 백업에 남습니다).</p>
     ${ts.length?`<div class="row" style="align-items:flex-end"><label class="f" style="flex:2;min-width:180px">시험<select id="dxTest">${ts.map(t=>`<option value="${t.id}" ${t.id===X.tid?'selected':''}>${esc(t.title)}</option>`).join('')}</select></label><label class="f" style="flex:1;min-width:120px">반<select id="dxTCls">${clsOpt(X.tcls,true)}</select></label><button class="btn primary" data-act="dx-test">CSV 내려받기</button></div>`:'<p class="muted">아직 시험이 없습니다.</p>'}</div>
    <div class="card"><h3>반 누적 점수</h3><p class="sub" style="margin-bottom:10px">한 반 학생 × 회차 점수표입니다. 맨 끝에 응시 횟수와 평균(100점 환산), 맨 아래에 회차별 반 평균이 붙습니다.</p>
     ${cl.length?`<div class="row" style="align-items:flex-end"><label class="f" style="flex:1;min-width:140px">반<select id="dxCCls">${clsOpt(X.ccls,false)}</select></label><button class="btn primary" data-act="dx-cum">CSV 내려받기</button></div>`:'<p class="muted">아직 반이 없습니다.</p>'}</div></div>

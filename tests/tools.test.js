@@ -39,6 +39,8 @@ test('시험 × 반 CSV: 정답 줄, 미제출 학생, 문항별 답·정답 여
   assert.deepEqual(rows[2].slice(0,4),['10101','김예시','가반','학생 직접'],'학번 순서');
   assert.deepEqual(rows[2].slice(5),[5,9,3,1,1,'비움','O','O','X','X'],'점수·만점·답(무응답은 비움)·정답 여부');
   assert.deepEqual(rows[3].slice(0,7),['10102','이예시','가반','미제출','','',9]);
+  const early=T.testCsvRows({title:'예시',items},key,studs,{},['가반']);assert.equal(early[2][3],'응시 전','응시를 연 적 없는 반');
+  const blank=T.testCsvRows({title:'예시',items},['0',...key.slice(1)],studs,{'10101':{a:'3110',at:0,src:'student'}});assert.equal(blank[2][11],'','정답이 빈 문항은 X로 적지 않음');assert.equal(blank[2][12],'O');
   const csv=T.toCsv(rows);assert.ok(!/code_hash|token/.test(csv));
 });
 
