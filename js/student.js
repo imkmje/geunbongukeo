@@ -67,12 +67,13 @@ const sendErrBox=()=>T.sendErr?`<p class="send-err" role="alert">${esc(T.sendErr
 function viewNetErr(){return `<div class="card empty" style="max-width:460px;margin:32px auto"><h2>서버에 연결하지 못했습니다</h2><p>인터넷 연결을 확인하고 다시 시도해 주세요. 로그인과 쓰던 답안은 그대로 남아 있습니다.</p><div class="row" style="justify-content:center"><button class="btn primary" data-act="retry-boot">다시 시도</button><button class="btn ghost" data-act="logout">로그아웃</button></div></div>`}
 function viewResErr(act){return `<div class="card empty"><h2>결과를 불러오지 못했습니다</h2><p>인터넷 연결을 확인하고 다시 눌러 주세요.</p><button class="btn primary" data-act="${act}" data-v="${esc(T.cur||'')}">다시 불러오기</button></div>`}
 const viewLoading=()=>`<div class="card empty loading"><h2>결과를 불러오는 중입니다</h2></div>`;
+/* 로그인이 끊긴 까닭(T.msg)은 작은 휴대폰에서도 바로 보이게 맨 위에, 로그인 실패는 단추 밑(#lgMsg)에 */
 function viewLogin(){
-  return `<div class="card" style="max-width:420px;margin:32px auto"><h2>학생 로그인</h2><p class="sub">학번과 비밀번호를 입력하세요. 처음 로그인할 때 비밀번호는 <b>학번</b>이고, 들어가자마자 새 비밀번호를 정합니다.</p>
+  return `<div class="card" style="max-width:420px;margin:32px auto"><h2>학생 로그인</h2>${T.msg?`<p class="send-err" id="lostMsg" role="alert">${esc(T.msg)}</p>`:''}<p class="sub">학번과 비밀번호를 입력하세요. 처음 로그인할 때 비밀번호는 <b>학번</b>이고, 들어가자마자 새 비밀번호를 정합니다.</p>
   <form id="stuLogin" class="stack" style="margin-top:14px"><label class="f">학번<input type="text" id="lgSid" inputmode="numeric" maxlength="5" autocomplete="username" placeholder="예: 10515" required></label>
   <label class="f">비밀번호<input type="password" id="lgCode" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="처음에는 학번" required></label>
   ${pwShow}
-  <button class="btn primary" type="submit">로그인</button><p class="sub" id="lgMsg" role="status">${esc(T.msg)}</p></form></div>
+  <button class="btn primary" type="submit">로그인</button><p class="sub" id="lgMsg" role="status"></p></form></div>
   <p class="sub" style="text-align:center"><a href="teacher.html" style="color:var(--ink2);display:inline-block;padding:10px 14px">교사 화면</a></p>`;
 }
 function head(){const on=v=>T.view===v?' primary':'';

@@ -36,7 +36,7 @@ let pass=0,fail=0;const ok=(c,m)=>{c?pass++:fail++;console.log(c?'  ok ':'FAIL '
   // 답을 쓰는 사이에 반에서 빠지거나 반이 숨겨지면 '응시가 닫혀'가 아니라 사실대로 말하고, 되돌리면 이어서 낸다
   {q(`update test_class set is_open=true`);const z=await b.newContext({viewport:{width:390,height:844}});await z.route(/fonts\./,r=>r.abort());const s=await z.newPage();s.on('pageerror',e=>errs.push(String(e)));await s.goto('http://127.0.0.1:8099/');await login(s,'10132');await take(s,0);await mark(s,10,'2');
     const c=q("select class_id from students where sid='10132'");q("update students set class_id=null where sid='10132'");await s.click('[data-act=submit]');await s.waitForTimeout(800);const t1=await text(s);q(`update students set class_id='${c}' where sid='10132'`);await s.evaluate(()=>{pollAt=0;return poll()});await take(s,0);const n=await cnt(s);
-    q(`update classes set hidden=true where id='${c}'`);await s.click('[data-act=submit]');await s.waitForTimeout(800);const t2=await text(s);q(`update classes set hidden=false where id='${c}'`);
-    ok(/반이 바뀌어 답안이 제출되지/.test(t1)&&n===10&&/제출되지 않았습니다\. 고른 답은[^]*수업이 끝난 반/.test(t2),'쓰는 사이 반이 바뀌거나 숨겨지면 사실대로 알리고 답을 남김');await z.close()}
+    q(`update classes set hidden=true where id='${c}'`);await s.setViewportSize({width:320,height:568});await s.click('[data-act=submit]');await s.waitForTimeout(800);const t2=await text(s),box=await s.locator('#lostMsg').boundingBox();q(`update classes set hidden=false where id='${c}'`);
+    ok(/반이 바뀌어 답안이 제출되지/.test(t1)&&n===10&&/제출되지 않았습니다\. 고른 답은[^]*수업이 끝난 반/.test(t2),'쓰는 사이 반이 바뀌거나 숨겨지면 사실대로 알리고 답을 남김');ok(box&&box.y>=0&&box.y+box.height<=568,'로그인이 끊긴 까닭이 작은 휴대폰 첫 화면에 보임');await z.close()}
   ok(!errs.length,'화면 오류 없음 '+errs.slice(0,3).join(' | '));console.log(`\n${pass} ok, ${fail} fail`);await b.close();process.exit(fail?1:0);
 })().catch(e=>{console.error(e);process.exit(2)});
