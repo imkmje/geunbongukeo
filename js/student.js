@@ -71,7 +71,7 @@ function viewLogin(){
   <label class="f">비밀번호<input type="password" id="lgCode" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="처음에는 학번" required></label>
   ${pwShow}
   <button class="btn primary" type="submit">로그인</button><p class="sub" id="lgMsg" role="status">${esc(T.msg)}</p></form></div>
-  <p class="sub" style="text-align:center"><a href="teacher.html" style="color:var(--ink2)">교사 화면</a></p>`;
+  <p class="sub" style="text-align:center"><a href="teacher.html" style="color:var(--ink2);display:inline-block;padding:10px 14px">교사 화면</a></p>`;
 }
 function head(){const on=v=>T.view===v?' primary':'';
   return `<div class="card stu-head"><div class="stu-id"><h2>${esc(T.me.name)}</h2><p class="sub">${esc(T.me.sid)}${T.me.class?' · '+esc(T.me.class):''}</p></div>
