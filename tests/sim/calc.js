@@ -90,6 +90,8 @@ const near=(a,b)=>Math.abs(a-b)<1e-9;const OUT=process.env.SHOTS;
   // 문법 문항만 놓쳤으면 지문을 찾으라고 하지 않고, 40% 문항은 전국·반 가운데 무엇으로 골랐는지 적는다
   {const r=await p.evaluate(()=>{const t={title:'가상',items:[1,2,3,4].map(i=>({no:String(i),pts:2,area:i<2?'언어':'독서',type:'가',set:i<2?'':'ㄱ'}))};const mk=ir=>({n:20,avgPct:.7,ir,dist:ir.map(()=>[0,.8,.2,0,0,0]),area:{},type:{},nat:[null,{r:.3,d:null}]});const f=(a,ir)=>feedbackText('홍길동',t,report(t,'1111',{a},mk(ir)),mk(ir));return [f('2111',[.8,.8,.8,.8]),f('2112',[.8,.8,.8,.8]),f('1221',[.8,.8,.3,.8])]});
     ok(/문법 개념/.test(r[0])&&!/지문에서/.test(r[0])&&/지문에서.*문법 문항은/.test(r[1]),'문법 문항에는 지문을 찾으라고 하지 않음');ok(/전국 정답률이 40%보다 낮은 문항\(2번\)과 반 정답률이 40%보다 낮은 문항\(3번\)은/.test(r[2]),'어려운 문항을 무엇으로 골랐는지 적음')}
+  {const r=await p.evaluate(()=>{const t={items:[{set:'가',area:'독서'},{set:'나',area:'문학'}]};return [['가'],['나'],['가','나']].map(L=>setTip(L.map(name=>({name})),t))});
+    ok(/^문단마다/.test(r[0])&&!/문단/.test(r[1])&&/독서 지문은 문단.*문학 작품은 화자/.test(r[2]),'문학 작품을 놓쳤을 때는 문단 이야기를 하지 않음')}
   // 결과 한꺼번에 공개: 아직 풀고 있는 반은 처음에 체크가 빠져 있고, 닫은 반은 체크되어 있다
   const bk=await p.evaluate(()=>{const t=testList().find(x=>effClasses().filter(c=>recordsFor(x.id,c).length).length>1);const cs=effClasses().filter(c=>recordsFor(t.id,c).length);const T=D().tests[t.id];const old=[T.openFor,T.closedFor,T.releasedFor];
     const one=recordsFor(t.id,cs[0])[0];const all=allRecords();const keep=all[one.name][t.id];delete all[one.name][t.id];T.openFor=[cs[0]];T.closedFor=[cs[1]];T.releasedFor=[];
