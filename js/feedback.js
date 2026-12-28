@@ -344,7 +344,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const act=b.dataset.act,v=b.dataset.v;
   switch(act){
-    case 'fb-save':FR.flash=null;await fbSave(v);render();break;
+    case 'fb-save':FR.flash=null;await fbSave(v);renderKeep();break;
     case 'fb-next':await fbNext(v);break;
     case 'fr-open':frSwitch('open',FR.open===v?null:v);break;
     case 'fr-pick':if(v!==S.selStudent)frSwitch('stu',v);break;

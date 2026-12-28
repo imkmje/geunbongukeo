@@ -185,9 +185,9 @@ async function api(fn,okMsg,done1,sure){
 }
 /* 저장이 끝난 뒤 화면을 새로 읽는다. 여기서 끊긴 것은 저장 실패가 아니므로 '저장하지 못했다'고 하지 않는다(다시 누르면 두 번 저장될 수 있다). */
 /* 오류가 없어도 바뀐 것이 없을 수 있다(다른 화면에서 시험·반을 먼저 지웠거나 공개를 취소했을 때). 바라던 상태(done1)가 아니면 됐다고 하지 않는다. */
-async function afterSave(okMsg,done1){
+async function afterSave(okMsg,done1,keep){// keep: 옆 칸에 적어 둔 글과 상관없는 일이라 그 글을 남긴다
   try{await load();let ok=true;if(done1)try{ok=!!done1()}catch(x){ok=false}
-    render();if(!ok)toast('바꾸지 못했습니다. 다른 화면에서 먼저 지웠거나 바꾼 것 같습니다. 지금 화면이 최신 상태이니 확인하고 다시 해 주세요');else if(okMsg)toast(okMsg);return ok}
+    keep?renderKeep():render();if(!ok)toast('바꾸지 못했습니다. 다른 화면에서 먼저 지웠거나 바꾼 것 같습니다. 지금 화면이 최신 상태이니 확인하고 다시 해 주세요');else if(okMsg)toast(okMsg);return ok}
   catch(e){console.error(e);if(await loginGone())return true;render();toast('저장은 되었습니다. 다만 인터넷이 끊겨 화면이 예전 상태일 수 있으니, 잠시 뒤 새로고침해 주세요');return true}
 }
 async function resetPw(uid){
@@ -197,7 +197,7 @@ async function resetPw(uid){
   try{
   const r=await sb.rpc('teacher_reset_password',{p_student:uid});
   if(r.error||!r.data?.ok){toast('초기화하지 못했습니다: '+(r.error?errKo(r.error):'명단에서 학생을 찾지 못했습니다'));return}
-  await afterSave((st?st.sid+' '+st.name:'학생')+'의 비밀번호를 학번으로 되돌렸습니다');
+  await afterSave((st?st.sid+' '+st.name:'학생')+'의 비밀번호를 학번으로 되돌렸습니다',null,true);
   }finally{done()}
 }
 /* 무료 요금제는 일주일쯤 쓰임이 적으면 서버(Supabase 프로젝트)가 쉬는 상태가 된다. 다시 켜는 일은 교사만 할 수 있어 교사 화면에만 알린다. */
@@ -220,13 +220,15 @@ function keepKeys(){
   return {tb:[...app.querySelectorAll('.tbl-wrap')].map(e=>[key('t'+(e.querySelector('thead')?.textContent||'')),e]),
     dt:[...app.querySelectorAll('details')].map(e=>[key('d'+(e.querySelector('summary')?.textContent||'').replace(/\d+/g,'')+(e.classList.contains('ex')?e.textContent.slice(0,120):'')),e])};
 }
-function renderKeep(){
+function renderKeep(...not){
   const pj=document.querySelector('.proj'),py=pj?pj.scrollTop:0,y=scrollY,K=keepKeys(),sm=K.dt.find(([,e])=>e.querySelector('summary')===document.activeElement)?.[0];
   const tb=new Map(K.tb.filter(([,e])=>e.scrollLeft).map(([k,e])=>[k,e.scrollLeft])),dt=new Map(K.dt.map(([k,e])=>[k,e.open]));
   // 적어 두고 아직 누르지 않은 글(학생 추가의 학번·이름, 새 반 이름, 화면 제목)은 저절로 다시 그릴 때 지워지지 않게 옮긴다. 서버 값이 바뀐 칸은 새 값을 따른다
-  const T='#app input[id],#app textarea[id]',ed=el=>/^(textarea|text|search|number|)$/.test(el.type),ty=[...document.querySelectorAll(T)].filter(e=>ed(e)&&e.value!==e.defaultValue).map(e=>[e.id,e.defaultValue,e.value]);
+  // not: 방금 쓰인 칸(정답 채우기를 누른 뒤의 정답 칸처럼 비워져야 하는 칸)의 id 앞부분
+  const T='#app input[id],#app textarea[id],#app select[id]',ed=el=>/^(textarea|text|search|number|select-one|)$/.test(el.type),df=e=>e.tagName==='SELECT'?([...e.options].find(o=>o.defaultSelected)||e.options[0]||{}).value:e.defaultValue;
+  const ty=[...document.querySelectorAll(T)].filter(e=>ed(e)&&e.value!==df(e)&&!not.some(x=>e.id.startsWith(x))).map(e=>[e.id,df(e),e.value]);
   render();
-  for(const [id,d,v] of ty){const e=document.getElementById(id);if(e&&ed(e)&&e.defaultValue===d&&e.value===d){e.value=v}}
+  for(const [id,d,v] of ty){const e=document.getElementById(id);if(e&&ed(e)&&df(e)===d&&e.value===d)e.value=v}
   const N=keepKeys();for(const [k,e] of N.dt)if(dt.has(k)&&e.open!==dt.get(k))e.open=dt.get(k);
   if(sm&&document.activeElement===document.body)N.dt.find(([k])=>k===sm)?.[1].querySelector('summary')?.focus({preventScroll:true});
   for(const [k,e] of N.tb)if(tb.has(k))e.scrollLeft=tb.get(k);
@@ -697,15 +699,15 @@ document.addEventListener('click',async e=>{
       if(had.length&&!await ask({title:'문항 틀 새로 만들기',msg:`문항을 새로 만들면 이 편집 화면에 넣어 둔 ${had.join('·')}·영역·유형이 모두 비워집니다. 저장하기 전에 '취소'로 편집을 닫으면 되돌릴 수 있습니다.`,ok:'비우고 새로 만들기',danger:true}))break;
       if(S.edit!==E)break;S.edit.items=newItems(v,Math.min(80,Math.max(1,n)));S.edit.key=Array(S.edit.items.length).fill('0');S.edit.nat=[];S.edit.ex=[];S.edit.tags=[];render();break}
     case 'key':{const i=+b.dataset.i;S.edit.key[i]=S.edit.key[i]===v?'0':v;b.parentElement.querySelectorAll('.bub').forEach(x=>x.setAttribute('aria-pressed',S.edit.key[i]===x.dataset.v));break}
-    case 'pts':{const i=+b.dataset.i;const it=S.edit.items[i];it.pts=it.pts===3?2:3;render();break}
-    case 'bulk':{const E=S.edit;let n=0;const off=[];for(const g of ['','화작','언매']){const el=$('#bulk-'+(g||'c'));if(!el||!el.value.trim())continue;const F=fillKey(E.items,E.key,el.value,g);n+=F.n;if(F.got!==F.need)off.push(`${g?g+' ':''}읽은 정답 ${F.got}개, 문항 ${F.need}개`)}render();toast(n+'문항 정답을 채웠습니다'+(off.length?`. 개수가 다릅니다(${off.join(' · ')}). 빠뜨리거나 잘못 더 넣은 숫자가 없는지 확인해 주세요`:''));break}
-    case 'nat-apply':{S.natText=$('#natText').value;if(!await sessionOk(S.natText))break;const res=parseNat(S.edit,S.natText);if(res.ok||res.meta)pasteUsed('nat','natText');render();toast(res.ok+'문항 적용'+(res.meta?' · '+res.meta:'')+(res.bad.length?`, 읽지 못한 줄 ${res.bad.length}개(${res.bad.slice(0,3).join(', ')})`:'')+(res.odd.length?`. 확인이 필요한 문항이 있습니다 - ${oddText(res.odd)}`:'')+(rangeWarn(res)?'. '+rangeWarn(res):'')+exWarn(exMismatch(S.edit)));break}
-    case 'nat-clear':S.edit.nat=[];render();break;
-    case 'range':{const E=S.edit;const a=+$('#rgFrom').value,z=+$('#rgTo').value,ar=$('#rgArea').value,ty=$('#rgType').value.trim(),se=$('#rgSet').value.trim();let n=0;E.items.forEach(it=>{const no=parseInt(it.no,10);if(no>=Math.min(a,z)&&no<=Math.max(a,z)){it.area=ar;if(ty)it.type=ty;if(se)it.set=se;n++}});render();toast(n+'문항을 '+ar+josa(ar,'으로/로')+' 지정했습니다');break}
-    case 'ex-apply':{S.exText=$('#exText').value;if(!await sessionOk(S.exText))break;const r=parseEx(S.edit,S.exText);if(r.n)pasteUsed('ex','exText');render();toast(r.n?r.n+'문항에 해설을 넣었습니다'+(r.none.length?` · 해설이 없는 문항: ${r.none.length>8?r.none.length+'개':r.none.join(', ')+'번'}`:'')+exWarn(r.mismatch)+(r.cut.length?` · 너무 길어 뒷부분을 자른 문항: ${r.cut.join(', ')}번`:'')+(r.stray.length?` · 번호가 두 번 나오거나 시험에 없어 앞 문항 해설에 붙은 글: ${r.stray.join(', ')}번`:''):'문항 번호를 찾지 못해 해설을 넣지 않았습니다. 각 문항을 [1] 또는 1.처럼 번호로 시작해 주세요');break}
-    case 'ex-clear':S.edit.ex=[];render();break;
-    case 'tag-apply':{S.tagText=$('#tagText').value;const r=parseTags(S.edit,S.tagText);if(r.n)pasteUsed('tag','tagText');render();toast(r.n+'문항에 꼬리표를 넣었습니다'+(r.onKey.length?` · 정답 선지라서 뺀 꼬리표: ${noRange(r.onKey)}. 번호나 정답이 맞는지 확인해 주세요`:'')+(r.bad.length?` · 읽지 못한 줄 ${r.bad.length}개(${r.bad.slice(0,3).join(', ')})`:''));break}
-    case 'tag-clear':S.edit.tags=[];render();break;
+    case 'pts':{const i=+b.dataset.i;const it=S.edit.items[i];it.pts=it.pts===3?2:3;renderKeep();break}
+    case 'bulk':{const E=S.edit;let n=0;const off=[];for(const g of ['','화작','언매']){const el=$('#bulk-'+(g||'c'));if(!el||!el.value.trim())continue;const F=fillKey(E.items,E.key,el.value,g);n+=F.n;if(F.got!==F.need)off.push(`${g?g+' ':''}읽은 정답 ${F.got}개, 문항 ${F.need}개`)}renderKeep('bulk-');toast(n+'문항 정답을 채웠습니다'+(off.length?`. 개수가 다릅니다(${off.join(' · ')}). 빠뜨리거나 잘못 더 넣은 숫자가 없는지 확인해 주세요`:''));break}
+    case 'nat-apply':{S.natText=$('#natText').value;if(!await sessionOk(S.natText))break;const res=parseNat(S.edit,S.natText);if(res.ok||res.meta)pasteUsed('nat','natText');renderKeep('natText');toast(res.ok+'문항 적용'+(res.meta?' · '+res.meta:'')+(res.bad.length?`, 읽지 못한 줄 ${res.bad.length}개(${res.bad.slice(0,3).join(', ')})`:'')+(res.odd.length?`. 확인이 필요한 문항이 있습니다 - ${oddText(res.odd)}`:'')+(rangeWarn(res)?'. '+rangeWarn(res):'')+exWarn(exMismatch(S.edit)));break}
+    case 'nat-clear':S.edit.nat=[];renderKeep();break;
+    case 'range':{const E=S.edit;const a=+$('#rgFrom').value,z=+$('#rgTo').value,ar=$('#rgArea').value,ty=$('#rgType').value.trim(),se=$('#rgSet').value.trim();let n=0;E.items.forEach(it=>{const no=parseInt(it.no,10);if(no>=Math.min(a,z)&&no<=Math.max(a,z)){it.area=ar;if(ty)it.type=ty;if(se)it.set=se;n++}});renderKeep('rg');toast(n+'문항을 '+ar+josa(ar,'으로/로')+' 지정했습니다');break}
+    case 'ex-apply':{S.exText=$('#exText').value;if(!await sessionOk(S.exText))break;const r=parseEx(S.edit,S.exText);if(r.n)pasteUsed('ex','exText');renderKeep('exText');toast(r.n?r.n+'문항에 해설을 넣었습니다'+(r.none.length?` · 해설이 없는 문항: ${r.none.length>8?r.none.length+'개':r.none.join(', ')+'번'}`:'')+exWarn(r.mismatch)+(r.cut.length?` · 너무 길어 뒷부분을 자른 문항: ${r.cut.join(', ')}번`:'')+(r.stray.length?` · 번호가 두 번 나오거나 시험에 없어 앞 문항 해설에 붙은 글: ${r.stray.join(', ')}번`:''):'문항 번호를 찾지 못해 해설을 넣지 않았습니다. 각 문항을 [1] 또는 1.처럼 번호로 시작해 주세요');break}
+    case 'ex-clear':S.edit.ex=[];renderKeep();break;
+    case 'tag-apply':{S.tagText=$('#tagText').value;const r=parseTags(S.edit,S.tagText);if(r.n)pasteUsed('tag','tagText');renderKeep('tagText');toast(r.n+'문항에 꼬리표를 넣었습니다'+(r.onKey.length?` · 정답 선지라서 뺀 꼬리표: ${noRange(r.onKey)}. 번호나 정답이 맞는지 확인해 주세요`:'')+(r.bad.length?` · 읽지 못한 줄 ${r.bad.length}개(${r.bad.slice(0,3).join(', ')})`:''));break}
+    case 'tag-clear':S.edit.tags=[];renderKeep();break;
     case 'hid-toggle':S.showHidden=!S.showHidden;lsSet('gb-show-hidden',S.showHidden);render();break;
     case 'cf':{const was=S.cf;S.cf=v;lsSet('omr-cf',v);followOpen(v,was)}S.selStudent=null;S.bulk=null;S.confirm=null;/* 안 보이는 물음이 남으면 저절로 새로 읽기(stageOk)도 멈춘다 */if(S.stuF)S.stuF.cls=S.stuF.q='';FR.tf.cls=FR.tf.q='';FR.tf.n=FR_PAGE;render();break;// 앞 반에서 찾던 말이 남아 새 반 표가 텅 비지 않게
     case 'site-save':{const v2={title:normName($('#siteTitle').value),student_subtitle:normName($('#siteStu').value),teacher_subtitle:normName($('#siteTch').value)};if(!v2.title){toast('제목을 적어 주세요');break}await api(async()=>chk(await sb.from('site_settings').update({...v2,updated_at:nowIso()}).eq('id',1).select()).length||(()=>{throw new Error('설정 표가 없습니다. Supabase에서 최신 schema.sql을 다시 실행해 주세요')})(),'제목을 저장했습니다');break}

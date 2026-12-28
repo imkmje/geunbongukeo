@@ -24,7 +24,7 @@ async function unlockStu(uid){
   if(r.error){const missing=fnMissing(r.error);
     toast(missing?UNLOCK_MISSING:'잠금을 풀지 못했습니다: '+errKo(r.error));return}
   if(!r.data?.ok){toast('잠금을 풀지 못했습니다: 명단에서 학생을 찾지 못했습니다');return}
-  await afterSave((s?who(s):'학생')+'의 잠금을 풀었습니다. 비밀번호는 그대로입니다');
+  await afterSave((s?who(s):'학생')+'의 잠금을 풀었습니다. 비밀번호는 그대로입니다',null,true);
   }finally{done()}
 }
 const who=s=>`${s.name}(${s.sid})`;
