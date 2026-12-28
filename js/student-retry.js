@@ -115,7 +115,7 @@ document.addEventListener('click',async e=>{
       const arr=(RT.draft[k]||'0'.repeat(row.items.length)).split('');arr[i]=arr[i]===v?'0':v;RT.draft[k]=arr.join('');saveRtDraft(k);
       b.parentElement.querySelectorAll('.bub').forEach(x=>x.setAttribute('aria-pressed',arr[i]===x.dataset.v));
       b.parentElement.classList.toggle('is-blank',arr[i]==='0');if(arr[i]===v)pop(b);
-      const left=rtBlanks(row,RT.draft[k]);const el=$('#rtInfo');if(el)el.innerHTML=rtInfoHtml(left);const cf=$('#rtConfirm');if(cf)cf.innerHTML=rtConfirmHtml(left);break}
+      const left=rtBlanks(row,RT.draft[k]);holdHtml($('#rtInfo'),rtInfoHtml(left));holdHtml($('#rtConfirm'),rtConfirmHtml(left));break}
     case 'rt-submit':RT.confirm=true;render();break;
     case 'rt-no':RT.confirm=false;render();break;
     case 'rt-yes':{RT.confirm=false;const row=(T.results||[]).find(x=>x.id===T.cur);if(!row)break;const k=rtKey(row.id);

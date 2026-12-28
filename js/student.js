@@ -117,12 +117,14 @@ function viewTake(){
 /* 답안지의 빈 문항: 번호 목록(누르면 그 줄로), 빈 줄 번호는 빨간 바탕 */
 const takeBlanks=(t,dr)=>blankList(t.items,dr.a,applicable(t,dr.el));
 const takeInfoHtml=(list,t,dr)=>`<b class="num">${applicable(t,dr.el).length-list.length}/${applicable(t,dr.el).length}문항</b> 마킹 · `+(list.length?`빈 문항: ${blankNos(list,10,blankBtn('omr-r'))}`:'빈 문항 없음');
+/* 빈 문항 안내는 답을 고를수록 짧아진다. 맨 아래까지 내려 보고 있을 때 쪽이 짧아지면 답안지가 한 줄 가까이 밀려 다음 문항을 잘못 누를 수 있어, 한 번 잡은 높이는 줄이지 않는다 */
+function holdHtml(el,html){if(!el)return;const h=el.getBoundingClientRect().height;el.innerHTML=html;if(el.getBoundingClientRect().height<h)el.style.minHeight=h+'px'}
 function paintTake(){
   const t=(T.me?.tests||[]).find(x=>x.id===T.cur);const dr=t&&T.draft[dkey(t.id)];if(!dr)return;
   const list=takeBlanks(t,dr);const bl=new Set(list.map(x=>x.i));
   document.querySelectorAll('.omr-row').forEach(r=>{const b=r.querySelector('.bub[data-i]');if(!b)return;const i=+b.dataset.i;r.id='omr-r'+i;r.classList.toggle('is-blank',bl.has(i))});
-  const el=$('#blankInfo');if(el)el.innerHTML=takeInfoHtml(list,t,dr);
-  const cf=$('#blankConfirm');if(cf)cf.innerHTML=blankSentence(list,10,blankBtn('omr-r'));
+  holdHtml($('#blankInfo'),takeInfoHtml(list,t,dr));
+  holdHtml($('#blankConfirm'),blankSentence(list,10,blankBtn('omr-r')));
   return list;
 }
 /* 반 통계(classStats: js/student-logic.js). 응시 인원이 적으면 hidden=true, 반 숫자는 모두 비어 있다 */
