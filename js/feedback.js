@@ -103,8 +103,8 @@ function frNowLine(t){
     return line(`다시 풀기 ${pg.done}/${pg.due}명${all&&pg.due?' · 모두 냈습니다':''}`,(top.length?` · <button class="link-btn" data-act="fr-jump" data-v="frExplain">설명은 ${top.map(x=>esc(x.no)+'번').join(' → ')} 순서로 ↓</button>`:'')+(all?' · 설명을 마치면 정답·해설 공개를 누르세요':'')+pendNote)+frAutoNote()}
   if(wait.length){const paper=wait.every(c=>!clsClosed(t,c));const n=wait.reduce((a,c)=>a+recordsFor(t.id,c).length,0);
     // 정답이 비어 있으면 결과 공개가 막혀 있으므로 정답부터 넣으라고 한다
-    const no=t.items.filter((_,i)=>!key[i]||key[i]==='0').map(x=>x.no);
-    if(no.length)return line(`${who}정답이 비어 있는 문항이 있어 결과를 공개할 수 없습니다 · 시험 관리에서 ${esc(no.slice(0,5).join('·'))}번${no.length>5?` 등 ${no.length}문항`:''} 정답을 먼저 넣으세요`);
+    const no=t.items.filter((_,i)=>!key[i]||key[i]==='0').map(x=>(x.el?x.el+' ':'')+x.no);
+    if(no.length)return line(`${who}정답이 비어 있는 문항이 있어 결과를 공개할 수 없습니다 · 시험 관리에서 ${no.length>12?no.length+'문항의':esc(noRange(no))} 정답을 먼저 넣으세요`);
     return line(paper?`${who}응시를 열지 않고 답안 ${n}개를 입력했습니다 · 다 넣었으면 결과 공개를 누르세요. 학생이 점수와 O/X를 보고 틀린 문항을 다시 풉니다`
       :`${who}응시를 닫았습니다 · 결과 공개를 누르면 학생이 점수와 O/X를 보고 틀린 문항을 다시 풉니다`)}
   const krCs=cs.filter(c=>isRel(t,c)&&frKeyRel(t.id,c));
