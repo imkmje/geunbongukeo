@@ -157,8 +157,8 @@ async function lostOk(e,done){
   if(!done||(errKo(e)!==errKo('failed to fetch')&&!serverBusy(e)))return false;
   try{await load();return !!done()}catch(x){console.error(x);return false}
 }
-/* done: 바라던 상태가 됐는지 보는 함수(있으면 응답이 끊겼을 때 확인한다) */
-async function api(fn,okMsg,done1){
+/* done1: 바라던 상태가 됐는지 보는 함수(응답이 끊겼을 때, 그리고 저장 뒤에 확인한다). sure: 통째로 넣는 저장이라 오류가 없으면 된 것(뒤에 다시 견주지 않음) */
+async function api(fn,okMsg,done1,sure){
   if(S.demo){toast('예시 데이터에서는 저장되지 않습니다');return false}
   if(working){toast(WAIT_MSG,true);return false}
   working=true;const done=waitNote();
@@ -166,13 +166,15 @@ async function api(fn,okMsg,done1){
     if(await loginGone(true))return false;// 풀린 채로 고치면 오류 없이 아무것도 안 바뀔 수 있다
     try{await fn()}
     catch(e){console.error(e);if(await loginGone(true))return false;if(await lostOk(e,done1)){render();if(okMsg)toast(okMsg);return true}toast('저장하지 못했습니다: '+errKo(e));return false}
-    await afterSave(okMsg);return true;
+    return await afterSave(okMsg,sure?null:done1);
   }finally{working=false;done()}
 }
 /* 저장이 끝난 뒤 화면을 새로 읽는다. 여기서 끊긴 것은 저장 실패가 아니므로 '저장하지 못했다'고 하지 않는다(다시 누르면 두 번 저장될 수 있다). */
-async function afterSave(okMsg){
-  try{await load();render();if(okMsg)toast(okMsg)}
-  catch(e){console.error(e);if(await loginGone())return;render();toast('저장은 되었습니다. 다만 인터넷이 끊겨 화면이 예전 상태일 수 있으니, 잠시 뒤 새로고침해 주세요')}
+/* 오류가 없어도 바뀐 것이 없을 수 있다(다른 화면에서 시험·반을 먼저 지웠거나 공개를 취소했을 때). 바라던 상태(done1)가 아니면 됐다고 하지 않는다. */
+async function afterSave(okMsg,done1){
+  try{await load();let ok=true;if(done1)try{ok=!!done1()}catch(x){ok=false}
+    render();if(!ok)toast('바꾸지 못했습니다. 다른 화면에서 먼저 지웠거나 바꾼 것 같습니다. 지금 화면이 최신 상태이니 확인하고 다시 해 주세요');else if(okMsg)toast(okMsg);return ok}
+  catch(e){console.error(e);if(await loginGone())return true;render();toast('저장은 되었습니다. 다만 인터넷이 끊겨 화면이 예전 상태일 수 있으니, 잠시 뒤 새로고침해 주세요');return true}
 }
 async function resetPw(uid){
   if(S.demo){toast('예시 데이터에서는 바꾸지 않습니다');return}
@@ -746,7 +748,7 @@ async function saveEdit(){
   const ok=await api(async()=>{
     chk(await sb.from('tests').upsert({id,title:E.title.trim(),test_date:E.date||null,items,updated_at:nowIso()}));
     chk(await sb.from('test_keys').upsert({test_id:id,answers:E.key.join(''),nat,ex,tags,updated_at:nowIso()}));
-  },'저장했습니다',()=>savedAll(id,mine));
+  },'저장했습니다',()=>savedAll(id,mine),true);
   if(ok){
     // 저장을 기다리는 사이 더 고쳤으면 편집을 닫지 않는다. 다른 시험 편집을 열었으면 그 편집을 건드리지 않는다.
     if(S.edit===E&&editSig(E)!==sent){E.id=id;E.sig0=sent;if(D().tests[id])E.base=editSig(editFrom(id));toast('저장했습니다. 그 뒤에 고친 내용은 아직 저장되지 않았으니 저장을 한 번 더 눌러 주세요')}
