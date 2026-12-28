@@ -88,7 +88,8 @@ function frNowLine(t){
   const key=keyOf(t.id);
   const line=(msg,extra='')=>`<p class="now-line" role="status"><b>지금 할 일</b> ${msg}${extra}</p>`;
   // 답안은 있는데 결과를 공개하지 않은 반. 다른 반이 더 앞서 있어도 빠뜨리지 않게 함께 알린다.
-  const wait=cs.filter(c=>!isRel(t,c)&&!isOpen(t,c)&&recordsFor(t.id,c).length);const who=cs.length>1&&wait.length<cs.length?`<b>${wait.map(esc).join(', ')}</b> · `:'';
+  const early=cs.filter(c=>notYet(t,c));// 아직 시험을 안 본 반: 공개하라고 하지 않는다
+  const wait=cs.filter(c=>!isRel(t,c)&&!isOpen(t,c)&&recordsFor(t.id,c).length&&!early.includes(c));const who=cs.length>1&&wait.length<cs.length?`<b>${wait.map(esc).join(', ')}</b> · `:'';
   const pendNote=wait.length?` · <b>${wait.map(esc).join(', ')}</b> 결과 공개 전`:'';
   // 응시 중(결과 공개 전) 반이 있으면 제출 현황. 수는 반 분석 '제출 현황'·실시간 현황과 같은 함수로 센다(teacher.js subStatus).
   const SS=subStatus(t,cs);
@@ -106,6 +107,7 @@ function frNowLine(t){
   const krCs=cs.filter(c=>isRel(t,c)&&frKeyRel(t.id,c));
   if(krCs.length){const recs=krCs.flatMap(c=>recordsFor(t.id,c));const k=recs.filter(r=>FR.fb[t.id+'|'+frSid(r)]).length;
     return line('',`<button class="link-btn" data-act="fr-jump" data-v="frStuTbl">한마디 ${k}/${recs.length}명 작성 ↓</button>`)}
+  if(early.length)return line(`${cs.length>1?`<b>${early.map(esc).join(', ')}</b> · `:''}아직 응시를 열지 않았습니다. 지금 있는 답안 ${early.reduce((a,c)=>a+recordsFor(t.id,c).length,0)}개는 종이로 넣었거나 다른 반에서 옮겨 온 학생의 것입니다 · 이 반이 시험을 볼 차례면 시험 관리에서 응시를 여세요(결과를 먼저 공개하면 나머지 학생이 낼 수 없습니다)`);
   return line('시험 관리에서 이 시험의 응시를 여세요');
 }
 function frAutoNote(){
@@ -308,6 +310,7 @@ async function frStage(act,v){
   const t=D().tests[tid];if(!t){render();return}
   const key=keyOf(tid);const pg=frProgress(tid,key,recordsFor(tid,c));const left=pg.due-pg.done;
   const relMsg=()=>{const base='학생에게 점수와 문항별 맞음/틀림만 보이고, 틀린 문항을 한 번 다시 풀 수 있게 됩니다(정답·해설은 아직 숨김).';
+    if(neverOpened(t,c)){const m=noAnswer({id:tid,...t},c);return base+(m?` 이 반은 아직 응시를 연 적이 없습니다. 공개하면 답안이 없는 학생 ${m}명은 이 시험을 낼 수 없습니다.`:'')}
     if(!isOpen(t,c))return base;// 응시가 열려 있을 때만: 공개하면 응시가 닫히고 못 낸 학생은 더 낼 수 없다(서버 student_submit 규칙)
     const miss=subStatus({id:tid,...t},[c]).miss;
     return base+(miss.length?` 이 반은 응시가 닫히고, 아직 못 낸 학생 ${miss.length}명(${miss.map(sidName).join(', ')})은 더 낼 수 없습니다.`:' 이 반은 응시가 닫힙니다(모두 냈습니다).')};

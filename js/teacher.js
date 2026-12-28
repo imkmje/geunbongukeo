@@ -458,6 +458,10 @@ function openCtl(t,c,bare){
 }
 /* ----- 여러 반 한꺼번에: 응시 열기·닫기·결과 공개·정답·해설 공개 (시험 관리 '반별 열기·닫기', 반 분석 '전체') -----
    버튼을 누르면 화면 안 확인 상자 하나: 반마다 체크(할 수 있는 반만 처음부터 체크)·미제출 수 → 한 번에 저장, 결과 한 줄. */
+/* 응시를 연 적이 없는데 답안이 몇 개만 있는 반(명단의 절반이 안 됨): 옮겨 온 학생이나 일찍 넣은 종이 답안뿐이고 반은 아직 시험을 안 봤을 가능성이 크다. 결과 공개를 권하지 않는다 */
+const neverOpened=(t,c)=>!isOpen(t,c)&&!isClosed(t,c)&&!isRel(t,c);
+const noAnswer=(t,c)=>{const has=new Set(recordsFor(t.id,c,true).map(r=>ident(r.name)));return (rosterLists()[c]||[]).filter(x=>!has.has(x.id)).length};// 명단에서 답안이 없는 학생 수(제출 현황은 연 반만 세므로 따로 센다)
+const notYet=(t,c)=>{if(!neverOpened(t,c))return false;const n=recordsFor(t.id,c,true).length;return n>0&&n*2<(rosterLists()[c]||[]).length};
 function bulkRows(t,act){
   const done=new Set(recordsFor(t.id,'',true).map(r=>ident(r.name)));const recs={};for(const c of liveClasses())recs[c]=recordsFor(t.id,c,true).length;
   const keyMissing=t.items.some((_,i)=>{const k=keyOf(t.id)[i];return !k||k==='0'});
@@ -466,11 +470,11 @@ function bulkRows(t,act){
 /* 한꺼번에 확인 상자의 반별 설명. 정답·해설 공개는 다시 풀기를 끝내는 일이라 다시 푼 인원을, 결과 공개는 응시 중인지를 함께 보인다 */
 function bulkInfo(t,act,r){
   if(act==='key'){const pg=frProgress(t.id,keyOf(t.id),recordsFor(t.id,r.cls));return pg.due&&!pg.done?'<b style="color:var(--warn)">아직 아무도 다시 풀지 않음</b>':`다시 풀기 ${pg.done}/${pg.due}명`}
-  return `${act==='release'&&isOpen(t,r.cls)?'<b style="color:var(--warn)">응시 중</b> · ':''}미제출 ${r.miss}명`;
+  return `${act==='release'&&isOpen(t,r.cls)?'<b style="color:var(--warn)">응시 중</b> · ':act==='release'&&notYet(t,r.cls)?'<b style="color:var(--warn)">아직 응시를 연 적 없음</b> · ':''}${neverOpened(t,r.cls)?`답안 없음 ${noAnswer(t,r.cls)}명`:`미제출 ${r.miss}명`}`;
 }
 /* 결과를 한꺼번에 공개할 때, 아직 풀고 있는 반(응시 중이고 안 낸 학생이 있음)은 처음에 체크를 빼 둔다: 공개하면 응시가 닫혀 못 낸다.
    정답·해설을 한꺼번에 공개할 때는 아직 아무도 다시 풀지 않은 반의 체크를 빼 둔다: 공개하면 다시 풀 수 없다 */
-function bulkStart(t,act){const sel={};if(act==='release')for(const r of bulkRows(t,act))if(r.ok&&r.miss&&isOpen(t,r.cls))sel[r.cls]=false;
+function bulkStart(t,act){const sel={};if(act==='release')for(const r of bulkRows(t,act))if(r.ok&&(r.miss&&isOpen(t,r.cls)||notYet(t,r.cls)))sel[r.cls]=false;
   if(act==='key')for(const r of bulkRows(t,act))if(r.ok){const pg=frProgress(t.id,keyOf(t.id),recordsFor(t.id,r.cls));if(pg.due&&!pg.done)sel[r.cls]=false}return sel}
 function bulkBar(t){
   if(liveClasses().length<2)return '';
