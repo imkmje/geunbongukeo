@@ -108,3 +108,8 @@ test('한글 입력기의 가운뎃점(ㆍ)과 닮은 점도 같은 가운뎃점
     assert.deepEqual([P.errors.length,P.add.map(x=>x.name)],[0,['가나·다라']],d+JSON.stringify(sep));
   }
 });
+test('조사: 앞말의 받침에 맞춰 붙는다',()=>{
+  const {josa}=require('../js/logic.js');const ro=w=>w+josa(w,'으로/로');
+  assert.deepEqual(['백운반','화목','토요일','수요 A','1','2','3','10','특강(오후)'].map(ro),['백운반으로','화목으로','토요일로','수요 A로','1로','2로','3으로','10으로','특강(오후)로']);
+  assert.equal('10103'+josa('10103','은/는'),'10103은');assert.equal('10102'+josa('10102','이/가'),'10102가');assert.equal(josa('청반','을/를'),'을');assert.equal(josa('','을/를'),'을(를)');
+});

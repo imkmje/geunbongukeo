@@ -96,7 +96,7 @@ function viewAnon(){
     <p class="sub" style="margin-top:8px">학번도 바꾸는 까닭: 학번은 명부와 맞춰 보면 누구인지 바로 알 수 있고, 내년에 같은 학번을 받은 새 학생의 명단을 넣을 때 옛 기록이 섞이지 않게 하려는 것입니다. 9로 시작하는 학번은 실제로 쓰이지 않습니다.</p></li>`;
   h+=`<li class="${ready?'cur':''}"><h3>④ 확인하고 정리하기</h3>
     <p class="dx-warn"><b>되돌릴 수 없습니다.</b> ${esc(c)} 학생 ${plan.length}명의 이름·학번이 번호로 바뀌고 비밀번호와 선생님 한마디가 지워져 아무도 이 학생들로 로그인할 수 없게 됩니다.</p>
-    <label class="f" style="max-width:320px;margin-top:8px"><span>확인을 위해 반 이름 <b>${esc(c)}</b>을(를) 그대로 적으세요</span><input type="text" id="dxTyped" value="${esc(A.typed)}" autocomplete="off" ${ready?'':'disabled'}></label>
+    <label class="f" style="max-width:320px;margin-top:8px"><span>확인을 위해 반 이름 <b>${esc(c)}</b>${josa(c,'을/를')} 그대로 적으세요</span><input type="text" id="dxTyped" value="${esc(A.typed)}" autocomplete="off" ${ready?'':'disabled'}></label>
     <div class="row" style="margin-top:10px"><button class="btn red" id="dxGo" data-act="dx-anon-go" ${ready&&A.typed.trim()===c&&!full&&!A.busy?'':'disabled'}>${A.busy?'정리하는 중…':`${plan.length}명 개인정보 정리`}</button>${ready?'':'<span class="sub">② 기록을 받거나 건너뛰기를 고르면 진행할 수 있습니다.</span>'}</div></li></ol></div>`;
   return h;
 }

@@ -14,6 +14,12 @@ function pwProblem(pw,sid){
   return '';
 }
 
+/* 앞말의 받침에 맞는 조사: josa('백운반','으로/로') → '으로'. 숫자는 읽는 소리로 본다(1 일, 3 삼). 알 수 없으면 '으로(로)'처럼 둘 다. */
+function josa(w,pair){
+  const [a,b]=pair.split('/'),c=String(w??'').normalize('NFC').replace(/[^가-힣A-Za-z0-9]+$/,'').slice(-1);let k=-1;// 0 받침 없음, 8 ㄹ, 그 밖은 받침 있음
+  if(/[가-힣]/.test(c))k=(c.charCodeAt(0)-0xAC00)%28;else if(/\d/.test(c))k=[21,8,0,16,0,0,1,8,8,0][+c];else if(/[A-Za-z]/.test(c))k=/[LR]/i.test(c)?8:/[MN]/i.test(c)?16:0;
+  return k<0?`${a}(${b})`:k===0||(k===8&&a==='으로')?b:a;
+}
 /* 다른 기기에서 온 글을 고르게 한다: 맥에서 자음·모음이 풀린 한글(NFD)은 합치고, 전각 숫자(１２３)·전각 빈칸은 보통 것으로 */
 const nfc=s=>String(s??'').normalize('NFC');
 const tidy=s=>nfc(s).replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/\u3000/g,' ');
@@ -212,7 +218,7 @@ function rosterPlan(text,cls,students){
     const sid=m[1];const after=line.slice(m.index+m[0].length);
     const nr=rosterName(after,/[\t,|]/.test(line));
     if(nr.err){P.errors.push({line:no,text:short,msg:nr.err});return}
-    if(seen[sid]){P.errors.push({line:no,text:short,msg:`학번 ${sid}이(가) ${seen[sid]}번째 줄에도 있습니다`});return}
+    if(seen[sid]){P.errors.push({line:no,text:short,msg:`학번 ${sid}${josa(sid,'이/가')} ${seen[sid]}번째 줄에도 있습니다`});return}
     seen[sid]=no;
     const name=nr.name;const ex=bySid[sid];const row={line:no,sid,name};
     if(!ex)P.add.push(row);
@@ -370,4 +376,4 @@ function errKo(e){
   return m||'까닭을 알 수 없습니다. 조금 뒤에 다시 눌러 주세요';
 }
 
-if(typeof module!=='undefined'&&module.exports)module.exports={newUuid,parseNos,rangeWarn,exShown,rnd,nfc,tidy,toDigits,pasteSession,wrongSession,exMismatch,oddText,exHeads,typeGap,TYPE_MIN,setState,errKo,serverBusy,fnMissing,retryEarly,retryKind,teacherLoginMsg,lockSig,noRange,localDate,fillKey,rosterName,NAME_MAX,sessionLabel,testOrder,visibleClasses,loginErrorMsg,rosterPlan,parseNat,parseEx,parseRanges,pwProblem,PW_MIN,EX_MAX,explainPriority,DISC_MIN_N,discRank,itemDisc};
+if(typeof module!=='undefined'&&module.exports)module.exports={josa,newUuid,parseNos,rangeWarn,exShown,rnd,nfc,tidy,toDigits,pasteSession,wrongSession,exMismatch,oddText,exHeads,typeGap,TYPE_MIN,setState,errKo,serverBusy,fnMissing,retryEarly,retryKind,teacherLoginMsg,lockSig,noRange,localDate,fillKey,rosterName,NAME_MAX,sessionLabel,testOrder,visibleClasses,loginErrorMsg,rosterPlan,parseNat,parseEx,parseRanges,pwProblem,PW_MIN,EX_MAX,explainPriority,DISC_MIN_N,discRank,itemDisc};

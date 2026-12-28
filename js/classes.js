@@ -121,7 +121,7 @@ function studentTable(rows,total,actions){
 function pastePanel(c){
   const M=MG();const P=M.plan;
   let h=`<div class="mg-panel"><h3>명단 붙여넣기 · ${esc(c)}</h3>
-   <p class="sub">한 줄에 한 명씩, <b>5자리 학번 뒤에 이름</b>을 적습니다. 예: <span class="mono">20315 김하늘</span><br>이름에는 한글·영문·띄어쓰기·가운뎃점(·)·붙임표(-)를 쓸 수 있습니다(30자까지). 띄어 쓴 이름(예: 마리아 로페즈)은 엑셀 표처럼 칸을 나눠 붙여넣거나 '학생 한 명 추가' 버튼으로 넣으세요.<br>수강생 표를 통째로 복사해 붙여넣어도 됩니다. 순번·신청시간·머리글 줄은 알아서 건너뜁니다.</p>
+   <p class="sub">한 줄에 한 명씩, <b>5자리 학번 뒤에 이름</b>을 적습니다. 예: <span class="mono">20315 김하늘</span><br>이름에는 한글·영문·띄어쓰기·가운뎃점(·)·붙임표(-)를 쓸 수 있습니다(30자까지). 띄어 쓴 이름(예: 마리아 로페즈)은 엑셀 표처럼 칸을 나눠 붙여넣거나 '학생 한 명 추가' 단추로 넣으세요.<br>수강생 표를 통째로 복사해 붙여넣어도 됩니다. 순번·신청시간·머리글 줄은 알아서 건너뜁니다.</p>
    <label class="f" style="margin-top:8px"><span class="sr">명단</span><textarea id="rosterText" rows="7" placeholder="20315 김하늘&#10;20316 이바다">${esc(M.text)}</textarea></label>
    <div class="row" style="margin-top:8px"><button class="btn" data-act="mg-plan">미리 보기</button><button class="btn ghost" data-act="mg-panel" data-v="">닫기</button></div>`;
   if(!P)return h+'</div>';
@@ -162,8 +162,8 @@ const stu=uid=>mgStudents().find(s=>s.uid===uid);
 const cutTests=(from,to,uid)=>from&&!isHiddenCls(from)?testList().filter(t=>isOpen(t,from)&&!(to&&isOpen(t,to))&&!(uid&&recordsFor(t.id,from,true).some(r=>ident(r.name)===stu(uid)?.sid))).map(t=>sessionLabel(t.title)):[];
 // 묻기 전에 최신 상태를 읽는다: 화면을 열어 둔 사이 낸 학생에게 '아직 안 냈다'고 하지 않게(빼기·삭제·숨기기도 같다)
 async function moveTo(uid,c){if(!(await freshLoad())){render();return}const s=stu(uid);if(!s){render();return}const cut=cutTests(s.cls,c,uid);
-  if(!await ask({title:s.cls?'다른 반으로 옮기기':'반에 넣기',msg:`${who(s)} 학생을 ${c}(으)로 옮깁니다.${cut.length?` 지금 응시 중인 ${cut.join('·')} 답안을 아직 내지 않았고, ${c}에서 응시를 열기 전에는 낼 수 없습니다.`:''} 답안 기록은 그대로이고, 앞으로 ${c} 시험을 보게 됩니다. 학생 화면에서 지난 결과는 ${c}에 공개한 시험만 보입니다.`,ok:s.cls?'옮기기':'반에 넣기'})){render();return}
-  if(!await api(async()=>chk(await sb.from('students').update({class_id:clsId(c)}).eq('id',uid)),`${s.name} 학생을 ${c}(으)로 옮겼습니다`,()=>S.idx.studentById[uid]?.class_id===clsId(c)))render()}// 못 옮겼으면 고르는 칸을 처음으로 되돌린다
+  if(!await ask({title:s.cls?'다른 반으로 옮기기':'반에 넣기',msg:`${who(s)} 학생을 ${c}${josa(c,'으로/로')} 옮깁니다.${cut.length?` 지금 응시 중인 ${cut.join('·')} 답안을 아직 내지 않았고, ${c}에서 응시를 열기 전에는 낼 수 없습니다.`:''} 답안 기록은 그대로이고, 앞으로 ${c} 시험을 보게 됩니다. 학생 화면에서 지난 결과는 ${c}에 공개한 시험만 보입니다.`,ok:s.cls?'옮기기':'반에 넣기'})){render();return}
+  if(!await api(async()=>chk(await sb.from('students').update({class_id:clsId(c)}).eq('id',uid)),`${s.name} 학생을 ${c}${josa(c,'으로/로')} 옮겼습니다`,()=>S.idx.studentById[uid]?.class_id===clsId(c)))render()}// 못 옮겼으면 고르는 칸을 처음으로 되돌린다
 /* 저장을 기다리는 사이 다른 반을 눌러도, 확인할 때 보던 반(c)에 저장하고 지금 보는 반 화면은 건드리지 않는다 */
 /* 명단으로 옮겨 오는 학생 가운데 지금 응시 중인 시험을 아직 안 내서, 옮기면 못 내게 되는 학생 수와 차시 */
 function cutMoves(P,c){let n=0;const ts=new Set();for(const x of P.move){const id=S.idx.studentBySid[x.sid]?.id;const t=id?cutTests(x.from,c,id):[];if(t.length){n++;t.forEach(k=>ts.add(k))}}return {n,ts:[...ts].join('·')}}
@@ -184,7 +184,7 @@ async function savePlan(P=MG().plan,c=MG().cls,asked){
   const cut=asked?{n:0}:cutMoves(P,c);// 응시 중에 옮기면 답안을 못 내게 되는 학생이 있으면 한 명이라도 묻는다
   const sw=asked?{n:0,msg:''}:swapNote(P);
   if(!asked&&!mv.length&&sw.n&&!await ask({title:'학번은 같고 이름이 다른 학생',msg:sw.msg,ok:'같은 학생이니 저장',danger:true}))return;
-  if(!asked&&mv.length&&(sw.n||cut.n||mv.reduce((n,x)=>n+x[1],0)>=3)&&!await ask({title:'다른 반 학생을 옮기기',msg:`${sw.msg}${mv.map(([k,n])=>`'${k}' 학생 ${n}명`).join(', ')}이 '${c}'(으)로 옮겨집니다. ${cut.n?`그 가운데 ${cut.n}명은 지금 응시 중인 ${cut.ts} 답안을 아직 내지 않았고, ${c}에서 응시를 열기 전에는 낼 수 없습니다. `:''}지금까지 낸 답안도 함께 옮겨지고, 옮긴 학생에게는 새 반에 공개한 시험 결과만 보입니다. 붙여넣은 명단이 '${c}' 명단이 맞나요?`,ok:'옮겨서 저장',danger:true}))return;
+  if(!asked&&mv.length&&(sw.n||cut.n||mv.reduce((n,x)=>n+x[1],0)>=3)&&!await ask({title:'다른 반 학생을 옮기기',msg:`${sw.msg}${mv.map(([k,n])=>`'${k}' 학생 ${n}명`).join(', ')}이 '${c}'${josa(c,'으로/로')} 옮겨집니다. ${cut.n?`그 가운데 ${cut.n}명은 지금 응시 중인 ${cut.ts} 답안을 아직 내지 않았고, ${c}에서 응시를 열기 전에는 낼 수 없습니다. `:''}지금까지 낸 답안도 함께 옮겨지고, 옮긴 학생에게는 새 반에 공개한 시험 결과만 보입니다. 붙여넣은 명단이 '${c}' 명단이 맞나요?`,ok:'옮겨서 저장',danger:true}))return;
   const gone=out.length?cutMoves({move:P.missing.map(x=>({sid:x.sid,from:c}))},''):{n:0};// 명단에 없어 빼는 학생도 응시 중이면 알린다('반에서 빼기'와 같다)
   if(gone.n&&!await ask({title:'명단에 없는 학생 빼기',msg:`붙여넣은 명단에 없는 ${out.length}명을 ${c}에서 뺍니다. 그 가운데 ${gone.n}명은 지금 응시 중인 ${gone.ts} 답안을 아직 내지 않았고, 빼면 낼 수 없습니다.`,ok:'빼고 저장',danger:true}))return;
   const ok=await api(async()=>{
@@ -246,7 +246,7 @@ document.addEventListener('submit',async e=>{
   if(f.id==='mgRenameForm'){e.preventDefault();const old=M.cls;const n=normName($('#mgRename').value);if(!n||n===old){M.panel=null;render();return}
     if(allClasses().includes(n)){toast(isHiddenCls(n)?'숨긴 반 가운데 같은 이름이 있습니다. 다른 이름을 적어 주세요':'이미 있는 반 이름입니다');return}
     M.ren=[old,n];
-    const ok=await api(async()=>chk(await sb.from('classes').update({name:n}).eq('id',clsId(old))),`반 이름을 '${n}'(으)로 바꿨습니다`,()=>allClasses().includes(n));
+    const ok=await api(async()=>chk(await sb.from('classes').update({name:n}).eq('id',clsId(old))),`반 이름을 '${n}'${josa(n,'으로/로')} 바꿨습니다`,()=>allClasses().includes(n));
     if(ok&&!allClasses().includes(n)){M.panel=null;render()}
     else if(ok){M.ren=null;if(M.cls===old||M.cls===n){M.cls=n;M.panel=null;lsSet('gb-mg-cls',n)}if(S.cf===old){S.cf=n;lsSet('omr-cf',n)}render()}}
   if(f.id==='mgAddForm'){e.preventDefault();const c=M.cls,sid=$('#mgAddSid').value.trim(),name=normName($('#mgAddName').value);
@@ -255,7 +255,7 @@ document.addEventListener('submit',async e=>{
     if(P.errors.length||!(P.add.length+P.move.length+P.rename.length+P.same.length)){toast(P.errors[0]?.msg||'학번 5자리와 이름을 적어 주세요');return}
     if(P.same.length){toast('이미 이 반에 있는 학생입니다');return}
     const m=P.move[0],cut=cutMoves(P,c),sw=swapNote(P);if(!m&&sw.n&&!await ask({title:'학번은 같고 이름이 다른 학생',msg:sw.msg,ok:'같은 학생이니 저장',danger:true}))return;
-    if(m&&!await ask({title:'다른 반에 있는 학번',msg:`${m.sid}은(는) 지금 ${m.from||'반 없음'}의 ${m.oldName} 학생입니다. ${sw.msg}${cut.n?`지금 응시 중인 ${cut.ts} 답안을 아직 내지 않았고, 옮기면 ${c}에서 응시를 열기 전에는 낼 수 없습니다. `:''}${c}(으)로 옮길까요?`,ok:'옮기기'}))return;
+    if(m&&!await ask({title:'다른 반에 있는 학번',msg:`${m.sid}${josa(m.sid,'은/는')} 지금 ${m.from||'반 없음'}의 ${m.oldName} 학생입니다. ${sw.msg}${cut.n?`지금 응시 중인 ${cut.ts} 답안을 아직 내지 않았고, 옮기면 ${c}에서 응시를 열기 전에는 낼 수 없습니다. `:''}${c}${josa(c,'으로/로')} 옮길까요?`,ok:'옮기기'}))return;
     M.drop=false;await savePlan(P,c,true)}
 });
 

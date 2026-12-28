@@ -265,7 +265,7 @@ async function openView(v,cur){
   if(v!=='result'&&v!=='history'&&v!=='retry'){render();return}
   render();
   try{const [rows]=await Promise.all([loadResults(),v==='history'?loadNote():null]);if(old())return;T.results=rows}
-  catch(err){if(old()||errHandled(err))return;console.error(err);if(T.results)toast('새 결과를 불러오지 못해 전에 본 결과를 보입니다');else T.resErr=true}
+  catch(err){if(old()||errHandled(err))return;console.error(err);if(T.results)toast('새 결과를 불러오지 못해 전에 본 결과를 보여 드립니다');else T.resErr=true}
   if(T.view!=='take')render();
 }
 /* 시험 목록 저절로 새로 읽기: 목록이나 '정답 공개 전 결과' 화면을 보고 있을 때만, 40~60초마다와 화면을 다시 켰을 때.
