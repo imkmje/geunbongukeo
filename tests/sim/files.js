@@ -27,6 +27,10 @@ const f=(n,t=stat)=>({name:`${n}차시_사이트등록_통계.txt`,mimeType:'tex
     await p.click('[data-act=reg-close]');await p.click('[data-act=reg-open]');await p.setInputFiles('#rgFile',[f(21,'# 영역: 독서 1-3, 문학 4-5\n')]);await p.selectOption('.rg-choice','over');await p.click('[data-act=reg-save]');await p.waitForSelector('#gbDlg[open]',{timeout:4000}).catch(()=>{});
     const d=await p.locator('#gbDlg').innerText().catch(()=>'');ok(/정답이 비게 됨/.test(d),'덮어쓰기: 답안이 있는 시험의 정답이 비게 되면 물음');await p.click('#gbDlg [value=no]').catch(()=>{});await p.waitForTimeout(400);
     ok(k21()==='31524'&&await p.locator('[data-act=reg-save]').isEnabled(),'덮어쓰기: 취소하면 정답이 그대로이고 다시 고를 수 있음')}
+  // 응시 중인데 아직 낸 학생이 없는 시험을 문항 수가 다른 파일로 덮어쓰기: 먼저 묻는다
+  {const id=sql(`select id from tests where title like '근본국어 21차시%'`),len=()=>sql(`select jsonb_array_length(items) from tests where id='${id}'`);sql(`delete from submissions where test_id='${id}'`);sql(`insert into test_class(test_id,class_id,is_open) select '${id}',id,true from classes where name='가상1반'`);
+    await p.click('[data-act=reg-close]');await p.click('[data-act=reg-open]');await p.setInputFiles('#rgFile',[f(21,'# 정답: 3152\n# 영역: 독서 1-4\n')]);await p.selectOption('.rg-choice','over');await p.click('[data-act=reg-save]');await p.waitForSelector('#gbDlg[open]',{timeout:4000}).catch(()=>{});
+    const d=await p.locator('#gbDlg').innerText().catch(()=>'');await p.click('#gbDlg [value=no]').catch(()=>{});await p.waitForTimeout(400);ok(/가상1반 응시 중/.test(d)&&/새로고침/.test(d)&&!/점수가 달라집니다/.test(d)&&len()==='5','덮어쓰기: 응시 중이면 낸 학생이 없어도 문항 수가 바뀔 때 묻고, 취소하면 그대로')}
   // 새 시험 만들기: 정답 저장만 실패한 뒤 다시 저장
   await p.click('[data-act=reg-close]');await p.click('[data-act=new-test]');await p.fill('#edTitle','가상 새 시험');k=1;await p.click('[data-act=edit-save]');await p.getByText(/저장하지 못했습니다/).first().waitFor({timeout:5000});
   await p.click('[data-act=edit-save]');await p.waitForTimeout(900);const m=sql(`select count(*) from tests where title='가상 새 시험'`);ok(m==='1',`새 시험도 두 개가 되지 않음 (${m}개)`);

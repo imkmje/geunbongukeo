@@ -206,6 +206,7 @@ test('파일로 덮어쓰기: 해설 파일이 없으면 있던 해설을 두고
   assert.deepEqual(g.risk,['문항 수가 5개에서 4개로 바뀜']);assert.ok(g.warn.includes('파일에 전국 자료가 없어 있던 1문항 자료가 지워짐'));
   const h=TL.overwriteEntry(TL.sessionEntry(1,'# 영역: 독서 1-5',null),old);assert.ok(h.risk.some(x=>/1~5번 정답이 비게 됨/.test(x)));
   assert.deepEqual(TL.overwriteEntry(TL.sessionEntry(1,bare,null),{...old,subs:0}).risk,[]);// 낸 답안이 없으면 묻지 않는다
+  assert.deepEqual(TL.overwriteEntry(TL.sessionEntry(1,bare,null),{...old,subs:0,on:['가상1반']}).risk,g.risk);// 응시 중이면 문항 수가 바뀔 때 묻는다
 });
 
 test('맥에서 풀린 파일 이름, 전각 숫자·동그라미 숫자로 적은 종이 답안도 읽는다',()=>{

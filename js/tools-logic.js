@@ -175,7 +175,7 @@ function sessionEntry(n,statText,exText){
 }
 
 /* 이미 있는 시험을 파일로 덮어쓸 때 e(sessionEntry)를 고친다: 해설 파일이 없으면 있던 해설을 지우지 않고 그대로 두고, 바뀌는 정답을 경고에 적는다.
-   낸 답안이 있는데 문항 수가 바뀌거나 정답이 비면 e.risk에도 적는다(저장 전에 묻는다). 있던 전국 자료가 지워지는 것도 경고한다.
+   낸 답안이 있는데 문항 수가 바뀌거나 정답이 비면 e.risk에도 적는다(저장 전에 묻는다). 응시 중(old.on)이면 낸 답안이 없어도 문항 수는 묻는다. 있던 전국 자료가 지워지는 것도 경고한다.
    old {key:'3152…', ex:[…]|null, nat:[…]|null, len 문항 수, subs 낸 답안 수} */
 function overwriteEntry(e,old){
   const n=e.items.length,had=(old.ex||[]).filter(Boolean).length;
@@ -186,7 +186,7 @@ function overwriteEntry(e,old){
   const chg=e.items.filter((_,i)=>/[1-5]/.test(old.key?.[i]||'')&&old.key[i]!==e.key[i]).map(it=>it.no);
   const natHad=(old.nat||[]).filter(Boolean).length;if(!e.nat&&natHad)e.warn.push(`파일에 전국 자료가 없어 있던 ${natHad}문항 자료가 지워짐`);
   const lost=e.items.filter((_,i)=>/[1-5]/.test(old.key?.[i]||'')&&!/[1-5]/.test(e.key[i]||'')).map(it=>it.no);
-  e.risk=old.subs?[old.len!==n&&`문항 수가 ${old.len}개에서 ${n}개로 바뀜`,lost.length&&`${TL_LOGIC.noRange(lost)} 정답이 비게 됨`].filter(Boolean):[];
+  e.risk=old.subs||old.on?.length?[old.len!==n&&`문항 수가 ${old.len}개에서 ${n}개로 바뀜`,old.subs&&lost.length&&`${TL_LOGIC.noRange(lost)} 정답이 비게 됨`].filter(Boolean):[];
   if(chg.length)e.warn.push(`정답이 바뀌는 문항: ${TL_LOGIC.noRange(chg)}`+(old.subs?` (이미 낸 답안 ${old.subs}개의 점수도 바뀜)`:''));
   return e;
 }
