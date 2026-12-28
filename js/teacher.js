@@ -198,10 +198,11 @@ function keepKeys(){
     dt:[...app.querySelectorAll('details')].map(e=>[key('d'+(e.querySelector('summary')?.textContent||'').replace(/\d+/g,'')+(e.classList.contains('ex')?e.textContent.slice(0,120):'')),e])};
 }
 function renderKeep(){
-  const pj=document.querySelector('.proj'),py=pj?pj.scrollTop:0,y=scrollY,K=keepKeys();
+  const pj=document.querySelector('.proj'),py=pj?pj.scrollTop:0,y=scrollY,K=keepKeys(),sm=K.dt.find(([,e])=>e.querySelector('summary')===document.activeElement)?.[0];
   const tb=new Map(K.tb.filter(([,e])=>e.scrollLeft).map(([k,e])=>[k,e.scrollLeft])),dt=new Map(K.dt.map(([k,e])=>[k,e.open]));
   render();
   const N=keepKeys();for(const [k,e] of N.dt)if(dt.has(k)&&e.open!==dt.get(k))e.open=dt.get(k);
+  if(sm&&document.activeElement===document.body)N.dt.find(([k])=>k===sm)?.[1].querySelector('summary')?.focus({preventScroll:true});
   for(const [k,e] of N.tb)if(tb.has(k))e.scrollLeft=tb.get(k);
   const p2=document.querySelector('.proj');if(p2&&py)p2.scrollTop=py;
   if(scrollY!==y)scrollTo({top:y,behavior:'instant'});
@@ -246,17 +247,21 @@ const VG=viewGuard();
 const SUB={k:'',tab:'',y:0};
 /* 한글을 조합하는 중(글자에 밑줄이 있을 때)에 칸을 새로 그리면 글자가 겹쳐 적힌다: 조합이 끝난 뒤로 미룬다. 로그아웃된 때는 미루지 않는다. */
 let composing=null,renderLater=false;
+/* 누른 단추가 다음 단계의 단추로 바뀌면(응시 열기 → 닫기, 결과 공개 → 정답·해설 공개) 초점을 그 단추로 잇는다. 키보드로 쓸 때 화면 맨 앞으로 돌아가지 않게 */
+let lastBtn=null;document.addEventListener('focusin',e=>{lastBtn=e.target.closest?.('button[data-act]')||null});// 누른 단추를 잠그면(disabled) 브라우저가 초점을 거둔다
+const NEXT_BTN=[['open','close','open-ask'],['fr-release','fr-key']];
 document.addEventListener('compositionstart',e=>{composing=e.target});
 document.addEventListener('compositionend',()=>{composing=null;if(renderLater)setTimeout(()=>{if(renderLater)render()},0)});
 function render(){
   if(composing&&S.session&&composing.isConnected&&document.activeElement===composing&&$('#app').contains(composing)){renderLater=true;return}
   renderLater=false;
-  const y=scrollY,af=document.activeElement,fa=af&&af.tagName==='BUTTON'&&$('#app').contains(af)&&af.dataset.act?[af.dataset.act,af.dataset.v||'']:null;
+  const y=scrollY,ae=document.activeElement,af=ae===document.body&&lastBtn&&lastBtn.disabled?lastBtn:ae,fa=af&&af.tagName==='BUTTON'&&($('#app').contains(af)||$('#tabs').contains(af))&&af.dataset.act?[af.dataset.act,af.dataset.v||'']:null;
   const ty=af&&(af.tagName==='TEXTAREA'||(af.tagName==='INPUT'&&/^(text|search|)$/.test(af.type)))&&$('#app').contains(af)&&(af.id||af.dataset.fbk),fi=ty?{id:af.id,k:af.dataset.fbk,tag:af.tagName,s:af.selectionStart,e:af.selectionEnd}:null;
   recMemo={};try{renderView()}finally{recMemo=null}enterView($('#app'),VG.next(teacherViewKey(S)));
   // 글을 적던 칸이면 같은 칸의 같은 자리로 초점을 되돌린다(저장이 끝나 다시 그려도 이어서 적을 수 있게)
   if(fi&&!$('#app').contains(document.activeElement)){const n=fi.k?[...document.querySelectorAll('.fb-text')].find(x=>x.dataset.fbk===fi.k):document.getElementById(fi.id);if(n&&n.tagName===fi.tag&&!n.disabled){n.focus({preventScroll:true});try{if(fi.s!=null)n.setSelectionRange(fi.s,fi.e)}catch(_){}}}
-  if(fa&&!$('#app').contains(document.activeElement)){const b=[...$('#app').querySelectorAll('button[data-act]')].find(x=>x.dataset.act===fa[0]&&(x.dataset.v||'')===fa[1]);if(b)b.focus({preventScroll:true})}
+  if(fa&&!$('#app').contains(document.activeElement)){const at=a=>[...document.querySelectorAll('#app button[data-act],#tabs button[data-act]')].find(x=>x.dataset.act===a&&(x.dataset.v||'')===fa[1]&&!x.disabled);
+    const b=(fa[0]==='open-ask'&&document.querySelector('#app .confirm [data-act=cancel-confirm]'))||at(fa[0])||(NEXT_BTN.find(l=>l.includes(fa[0]))||[]).map(at).find(Boolean);if(b)b.focus({preventScroll:true})}
   // 해설 화면: PageDown·화살표(무선 프리젠터의 넘김 단추)로 내려가게 초점을 둔다
   const pj=document.querySelector('.proj');if(pj&&(!document.activeElement||document.activeElement===document.body))pj.focus({preventScroll:true});
   const k=S.edit?'edit':S.reg?'reg':S.tab==='live'&&S.lv?.proj?'proj':'',old=SUB.k;if(k===old)return;
