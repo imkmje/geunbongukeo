@@ -446,7 +446,8 @@ function startEdit(id){
 /* '⋯' 더보기 메뉴(자주 안 쓰는 버튼을 숨겨 둔다) */
 function moreMenu(inner,label,text='⋯'){return `<details class="more-menu"><summary aria-label="${esc(label||'더보기')}" title="더보기">${esc(text)}</summary><div class="more-pop">${inner}</div></details>`}
 /* 응시 열기 확인 문구: '3차시를 test반에 엽니다.' */
-function openMsg(t,c){const n=recordsFor(t.id,c,true).length;const lb=sessionLabel(t.title,40);const m=/차시$/.test(lb)?lb+'를':`'${lb}'을(를)`;return `${m} ${c}에 엽니다. 학생 폰에 바로 답안지가 뜹니다.${n?` 이미 낸 ${n}명도 답을 고쳐 낼 수 있습니다.`:''}`}
+const blankKeys=t=>{const k=keyOf(t.id);return t.items.filter((_,i)=>!k[i]||k[i]==='0').length};
+function openMsg(t,c){const n=recordsFor(t.id,c,true).length;const lb=sessionLabel(t.title,40);const m=/차시$/.test(lb)?lb+'를':`'${lb}'을(를)`;return `${m} ${c}에 엽니다. 학생 폰에 바로 답안지가 뜹니다.${n?` 이미 낸 ${n}명도 답을 고쳐 낼 수 있습니다.`:''}${blankKeys(t)?` 정답이 비어 있는 문항이 ${blankKeys(t)}개 있습니다. 응시는 할 수 있지만, 결과를 공개하기 전에 넣어야 합니다.`:''}`}
 /* 반 하나의 응시 버튼: 숨김 → 표시만, 결과 공개됨 → 표시만(공개를 취소하면 다시 버튼), 응시 중 → 닫기, 아니면 열기(한 번 더 확인) */
 function openCtl(t,c,bare){
   if(!c&&allClasses().length)return '';const nm=c&&!bare?esc(c)+' ':'';const v=`${t.id}|${esc(c)}`;
@@ -479,7 +480,7 @@ function bulkStart(t,act){const sel={};if(act==='release')for(const r of bulkRow
 function bulkBar(t){
   if(liveClasses().length<2)return '';
   const B=S.bulk&&S.bulk.tid===t.id?S.bulk:null;
-  const btn=a=>{const n=bulkRows(t,a).filter(r=>r.ok).length;return `<button class="btn small${a==='release'?' red':a==='key'?' primary':''}" data-act="bulk-ask" data-v="${t.id}|${a}" ${n?'':'disabled'} title="${n?`할 수 있는 반 ${n}개`:'할 수 있는 반이 없습니다'}">${BULK_LABEL[a]}${n?` (${n})`:''}</button>`};
+  const btn=a=>{const R=bulkRows(t,a),n=R.filter(r=>r.ok).length,noKey=a==='release'&&R.some(r=>r.n&&r.why==='정답이 비어 있음');return `<button class="btn small${a==='release'?' red':a==='key'?' primary':''}" data-act="bulk-ask" data-v="${t.id}|${a}" ${n?'':'disabled'} title="${n?`할 수 있는 반 ${n}개`:noKey?'정답이 비어 있는 문항이 있어 공개할 수 없습니다':'할 수 있는 반이 없습니다'}">${BULK_LABEL[a]}${n?` (${n})`:''}</button>`};
   let h=`<div class="bulk-bar"><span class="sub"><b>모든 반 한꺼번에</b></span>${['open','close','release','key'].map(btn).join('')}</div>`;
   if(B){const R=bulkRows(t,B.act);const sel=R.filter(r=>r.ok&&B.sel[r.cls]!==false);
     const note={open:'고른 반 학생 폰에 바로 답안지가 뜹니다. 이미 낸 학생도 답을 고쳐 낼 수 있습니다.',close:'고른 반 학생은 더 낼 수 없습니다(결과 공개 전까지는 다시 열 수 있음).',release:'학생에게 점수와 문항별 맞음/틀림이 보이고 틀린 문항을 다시 풀 수 있습니다. 응시가 닫히고, 아직 안 낸 학생은 더 낼 수 없습니다.',key:'학생에게 정답·해설·한마디가 보이고, 다시 풀기는 더 낼 수 없습니다.'}[B.act];
@@ -531,7 +532,7 @@ function mtRow(t){
   else{const [c2,l2]=statusOf(t,'');stat=`<span class="pill ${c2}">${l2}</span>`;
     const exp=S.mtExp===t.id||String(S.confirm||'').startsWith('open:'+t.id+'|')||S.bulk?.tid===t.id;
     act=`<button class="btn small" data-act="mt-exp" data-v="${t.id}" aria-expanded="${exp}">반별 열기·닫기 ${exp?'▴':'▾'}</button>`;
-    if(exp)extra=`<tr class="mt-cls-row${open?' is-open':''}"><td colspan="6">${bulkBar(t)}<div class="mt-cls-list" role="group" aria-label="${esc(sessionLabel(t.title,20))} 반별 응시">${classes().map(c=>{const [c3,l3]=statusOf(t,c);return `<div class="mt-cls"><b>${esc(c)}</b><span class="pill ${c3}">${l3}</span><span class="mt-cls-act">${isRel(t,c)?"":openCtl(t,c,true)}</span></div>`}).join('')}</div></td></tr>`}
+    if(exp)extra=`<tr class="mt-cls-row${open?' is-open':''}"><td colspan="6">${bulkBar(t)}<div class="mt-cls-list" role="group" aria-label="${esc(sessionLabel(t.title,20))} 반별 응시">${classes().map(c=>{let [c3,l3]=statusOf(t,c);if(isRel(t,c)&&frKeyRel(t.id,c))l3='정답·해설 공개';return `<div class="mt-cls"><b>${esc(c)}</b><span class="pill ${c3}">${l3}</span><span class="mt-cls-act">${isRel(t,c)?"":openCtl(t,c,true)}</span></div>`}).join('')}</div></td></tr>`}
   const del=cf?`<span class="confirm"><span>${delWarn(t)}</span> <button class="btn small red" data-act="del-yes" data-v="${t.id}">삭제</button><button class="btn small ghost" data-act="cancel-confirm">취소</button></span>`:moreMenu(`<button class="btn small ghost danger" data-act="del" data-v="${t.id}">시험 삭제…</button>`,'시험 '+t.title+' 더보기');
   return `<tr class="mt-row${open?' is-open':''}"><td class="mt-t"><b>${esc(t.title)}</b>${t.date?`<br><span class="muted">${esc(t.date)}</span>`:''}</td><td class="mt-s" data-l="상태">${stat}</td><td class="n mt-n" data-l="답안">${recordsFor(t.id,multi&&one?one:'').length}</td><td class="num mt-k" data-l="정답">${filled}/${t.items.length}</td><td class="mt-nat" data-l="전국 자료">${nat&&nat.some(Boolean)?'있음':'<span class="muted">없음</span>'}</td><td class="mt-a"><div class="row" style="gap:6px">${act}<button class="btn small" data-act="edit" data-v="${t.id}">편집</button>${del}</div></td></tr>${extra}`;
 }
