@@ -34,11 +34,23 @@ function defaultTestId(cs){
   const last=tid=>{let m=0;for(const per of Object.values(all)){const r=per[tid];if(r&&(!cs.length||cs.includes(r.cls)||cs.includes('')))m=Math.max(m,r.at||0)}return m};
   return pickDefaultTest(testList().map(t=>({id:t.id,open:cs.some(c=>isOpen(t,c)),relAt:t.relAt||0,lastAt:last(t.id)})));
 }
-/* 반을 바꿨을 때: 그 반이 지금 응시 중인 시험이 있는데 보던 시험은 그 반이 연 적도 답안도 없으면(반마다 진도가 다를 때) 응시 중인 시험으로 옮긴다. 그 밖에는 고른 시험을 그대로 둔다 */
-function followOpen(c){
-  const o=c&&testList().filter(t=>isOpen(t,c));if(!o?.length)return;const to=o[o.length-1].id;
-  const idle=id=>{const t=D().tests[id];return !!t&&neverOpened({id,...t},c)&&!recordsFor(id,c,true).length};
-  if(idle(S.selTest))S.selTest=to;if(S.lv&&idle(S.lv.tid))S.lv.tid=to;
+/* 반을 바꿨을 때: 그 반이 지금 응시 중인 시험이 있는데 보던 시험은 그 반이 연 적도 답안도 없으면(반마다 진도가 다를 때) 응시 중인 시험으로 옮긴다.
+   응시 중인 시험이 없을 때는, 앞서 보던 반(was)만 나간 차시를 보고 있었으면 이 반이 할 차례인 차시로 되돌린다(앞선 반의 차시를 이 반에 잘못 열지 않게). 그 밖에는 고른 시험을 그대로 둔다. 자동으로 옮긴 뒤 다른 반으로 돌아가면 옮기기 전 시험에서 다시 정한다(S.fol) */
+function followOpen(c,was){
+  const F=S.fol||(S.fol={}),back=(k,id)=>F[k]&&F[k].to===id&&D().tests[F[k].from]?F[k].from:id;
+  S.selTest=back('sel',S.selTest);if(S.lv)S.lv.tid=back('lv',S.lv.tid);S.fol={};
+  if(!c)return;const L=testList(),o=L.filter(t=>isOpen(t,c)),at=id=>L.findIndex(t=>t.id===id);
+  const idle=(id,x)=>{const t=D().tests[id];return !!t&&neverOpened({id,...t},x)&&!recordsFor(id,x,true).length};
+  const to=o.length?o[o.length-1].id:manageOrder(c)[0]?.id;if(!to)return;
+  const from=was?[was]:liveClasses().filter(x=>x!==c),mv=id=>idle(id,c)&&(o.length>0||(at(to)<at(id)&&from.some(x=>!idle(id,x))));
+  if(mv(S.selTest)){S.fol.sel={from:S.selTest,to};S.selTest=to}
+  if(S.lv&&mv(S.lv.tid)){S.fol.lv={from:S.lv.tid,to};S.lv.tid=to}
+}
+/* 시험 관리 표의 순서(js/tools-logic.js recentFirst). 고른 반(cf)의 진도로 정하고, '전체'에서는 학생이 있는 반이 모두 결과를 공개했을 때만 다음 차시를 위로 올린다
+   (앞 반이 끝났다고 다음 차시가 올라오면, 아직 이 차시를 하지 않은 뒤 반에서 다음 차시를 잘못 열기 쉽다) */
+function manageOrder(cf){
+  const lc=cf?[cf]:liveClasses(),rc=cf?lc:lc.filter(c=>(rosterLists()[c]||[]).length);
+  return recentFirst(testList().map(t=>({...t,used:lc.some(c=>!neverOpened(t,c)||recordsFor(t.id,c).length>0),rel:rc.length>0&&rc.every(c=>isRel(t,c))})));
 }
 function myCls(){return classes().length?S.stuCls:''}
 function statusOf(t,c){if(c===undefined)c=(S.teacher||S.demo)&&!S.preview?S.cf:myCls();return testStatus(t,c?[c]:effClasses())}// js/tools-logic.js
@@ -564,10 +576,7 @@ function mtRow(t){
 function viewManage(){
   if(S.edit)return viewEditor();
   if(S.reg)return viewRegister();// js/register.js
-  // 순서는 고른 반의 진도로 정한다. '전체'에서는 학생이 있는 반이 모두 결과를 공개했을 때만 다음 차시를 위로 올린다
-  // (앞 반이 끝났다고 다음 차시가 올라오면, 아직 이 차시를 하지 않은 뒤 반에서 다음 차시를 잘못 열기 쉽다)
-  const lc=S.cf?[S.cf]:liveClasses(),rc=S.cf?lc:lc.filter(c=>(rosterLists()[c]||[]).length);
-  const ts=recentFirst(testList().map(t=>({...t,used:lc.some(c=>!neverOpened(t,c)||recordsFor(t.id,c).length>0),rel:rc.length>0&&rc.every(c=>isRel(t,c))})));// js/tools-logic.js
+  const ts=manageOrder(S.cf);
   let h=`<div class="stack"><div class="card"><div class="row" style="justify-content:space-between"><div><h2>시험 회차</h2><p class="sub">회차를 만들고 정답을 넣은 뒤 응시를 열면, 학생 화면에 답안지가 나타납니다. 지금 쓰는 차시가 맨 위에 보입니다.</p></div><div class="row"><button class="btn primary" data-act="new-test">새 시험 만들기</button><button class="btn" data-act="reg-open">파일로 새 시험 만들기</button>${S.demo?'':'<button class="btn" data-act="demo-on">예시 데이터로 둘러보기</button>'}</div></div>`;
   if(!ts.length)h+=`<p class="note" style="margin-top:14px">아직 시험이 없습니다. <b>새 시험 만들기</b>를 누르면 45문항 틀이 미리 채워집니다. 영역 구분은 실제 시험지를 보고 맞춰 주세요.</p>`;
   else{
@@ -676,7 +685,7 @@ document.addEventListener('click',async e=>{
     case 'tag-apply':{S.tagText=$('#tagText').value;const r=parseTags(S.edit,S.tagText);if(r.n)pasteUsed('tag','tagText');render();toast(r.n+'문항에 꼬리표를 넣었습니다'+(r.onKey.length?` · 정답 선지라서 뺀 꼬리표: ${noRange(r.onKey)}. 번호나 정답이 맞는지 확인해 주세요`:'')+(r.bad.length?` · 읽지 못한 줄 ${r.bad.length}개(${r.bad.slice(0,3).join(', ')})`:''));break}
     case 'tag-clear':S.edit.tags=[];render();break;
     case 'hid-toggle':S.showHidden=!S.showHidden;lsSet('gb-show-hidden',S.showHidden);render();break;
-    case 'cf':S.cf=v;lsSet('omr-cf',v);followOpen(v);S.selStudent=null;S.bulk=null;if(S.stuF)S.stuF.cls='';render();break;
+    case 'cf':{const was=S.cf;S.cf=v;lsSet('omr-cf',v);followOpen(v,was)}S.selStudent=null;S.bulk=null;if(S.stuF)S.stuF.cls='';render();break;
     case 'site-save':{const v2={title:normName($('#siteTitle').value),student_subtitle:normName($('#siteStu').value),teacher_subtitle:normName($('#siteTch').value)};if(!v2.title){toast('제목을 적어 주세요');break}await api(async()=>chk(await sb.from('site_settings').update({...v2,updated_at:nowIso()}).eq('id',1).select()).length||(()=>{throw new Error('설정 표가 없습니다. Supabase에서 최신 schema.sql을 다시 실행해 주세요')})(),'제목을 저장했습니다');break}
     case 'qr':openQr();break;
     case 'reload':if(S.loadErr&&S.session){await afterLogin(S.session);break}S.ready=false;render();try{await load();toast('새로 불러왔습니다')}catch(e){console.error(e);if(S.session)toast('새로 불러오지 못해 전에 읽은 자료를 보입니다. 인터넷 연결을 확인해 주세요')}S.ready=true;render();break;
