@@ -100,5 +100,8 @@ const sql=q=>execFileSync('psql',['-h','127.0.0.1','-p','54329','-U','postgres',
   // 오답 선지 오류 유형: 두 선지에 꼬리표 하나를 함께 적거나 번호 모양이 달라도 읽고, 못 읽은 것은 알린다
   {const R=await p.evaluate(()=>{const go=t=>{const E={items:[{no:'1',el:''},{no:'2',el:''}],key:['3','1'],tags:[]};const r=parseTags(E,t);return JSON.stringify(E.tags[0]||null)+r.bad.length+r.onKey.length};return ['1 ①가 ②나','1 ①② 나','1 ①, ② 나 ④다','1 ①·②나','[1] ①가','1번: ①가','１ ①가','1 ①가 ②','1 ③④ 나'].map(go)});
     ok(R.join()===['{"1":"가","2":"나"}00','{"1":"나","2":"나"}00','{"1":"나","2":"나","4":"다"}00','{"1":"나","2":"나"}00','{"1":"가"}00','{"1":"가"}00','{"1":"가"}00','{"1":"가"}10','{"4":"나"}01'].join(),'오류 유형: 함께 적은 선지와 번호 모양을 읽음 '+R.join())}
+  // 문항 번호가 비었거나 겹치면 저장하기 전에 묻는다(맞으면 묻지 않는다)
+  {const nos=()=>sql(`select string_agg(x->>'no',',' order by n) from tests,jsonb_array_elements(items) with ordinality a(x,n) where id='${T}'`),o=nos();await p.click('[data-act=tab][data-v=manage]');await p.locator(`[data-act=edit][data-v="${T}"]`).click();await p.waitForSelector('#no-2');await p.fill('#no-2','');await p.fill('#no-4','4');await p.click('[data-act=edit-save]');const w=await dlg();await no();ok(/3번째 줄은 번호가 비어/.test(w)&&/4번이 두 번 이상/.test(w)&&nos()===o,'문항 번호: 비었거나 겹치면 묻고, 취소하면 저장하지 않음');
+    await p.fill('#no-2','3');await p.fill('#no-4','5');await p.click('[data-act=edit-save]');await p.waitForTimeout(900);ok(!await p.locator('#gbDlg[open]').count()&&!await p.locator('#no-2').count()&&nos()===o,'문항 번호: 바로잡으면 묻지 않고 저장')}
   ok(!errs.length,'화면 오류 없음 '+errs.slice(0,3).join(' | '));console.log(`\n${pass} ok, ${fail} fail`);await br.close();process.exit(fail?1:0);
 })().catch(e=>{console.error(e);process.exit(2)});

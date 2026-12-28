@@ -725,6 +725,9 @@ async function saveEdit(){
   const E=S.edit;if(!E.title.trim()){toast('시험 이름을 적어 주세요');$('#edTitle')?.focus();return}
   const left=pasteLeft();
   if(left.length&&!await ask({title:'아직 넣지 않은 글이 있습니다',msg:`${left.map(x=>`'${x[0]}'`).join(', ')} 칸에 적은 글이 아직 문항에 들어가지 않았습니다. 이대로 저장하면 그 글은 빠집니다. 넣으려면 취소하고 ${left.map(x=>`'${x[1]}'`).join(', ')} 단추를 먼저 누르세요.`,ok:'빼고 저장',danger:true}))return;
+  // 번호가 비었거나 겹치면 학생 답안지에 '?'번·같은 번호가 둘 나오고, 해설·전국 자료도 앞의 문항에만 붙는다
+  const nos=E.items.map(it=>(it.el||'')+'|'+String(it.no||'').trim()),empty=nos.map((x,i)=>/\|\??$/.test(x)?i+1:0).filter(Boolean),dup=[...new Set(nos.filter((x,i)=>!/\|\??$/.test(x)&&nos.indexOf(x)!==i).map(x=>x.split('|')[1]))];
+  if((empty.length||dup.length)&&!await ask({title:'문항 번호 확인',msg:`${[empty.length?`문항표의 ${empty.join(', ')}번째 줄은 번호가 비어 있습니다`:'',dup.length?`${dup.join(', ')}번이 두 번 이상 있습니다`:''].filter(Boolean).join('. ')}. 학생 답안지에도 이대로 나오고, 해설이나 전국 자료를 붙여넣으면 다른 문항에 들어갈 수 있습니다. 취소하고 문항표의 번호 칸을 고쳐 주세요.`,ok:'그래도 저장',danger:true}))return;
   if(S.editSaving)return;S.editSaving=true;
   try{
     if(!(await freshLoad()))return;
