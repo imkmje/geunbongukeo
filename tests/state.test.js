@@ -113,6 +113,7 @@ test('정답 한 번에 넣기: 숫자·동그라미 숫자, 개수가 다르면
   const {fillKey}=require('../js/logic.js');const items=[{},{},{},{el:'언매'}];let key=['0','0','0','0'];
   assert.deepEqual(fillKey(items,key,'③ 1 5'),{n:3,got:3,need:3});assert.deepEqual(key,['3','1','5','0']);
   assert.deepEqual(fillKey(items,key,'24'),{n:2,got:2,need:3});assert.deepEqual(key,['2','4','5','0']);
+  {const k0=[...key];assert.deepEqual(fillKey(items,key,'1.3 6.1'),{n:0,got:3,need:3,bad:['6']});assert.deepEqual(key,k0,'6~9가 있으면 채우지 않음')}
   assert.deepEqual(fillKey(items,key,'41','언매'),{n:1,got:2,need:1});assert.equal(key[3],'4');
 });
 test('오늘 날짜는 이 컴퓨터 시간대로',()=>{

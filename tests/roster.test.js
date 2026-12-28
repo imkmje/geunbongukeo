@@ -130,3 +130,8 @@ test('학번·이름 찾기: 빈칸 수·차례·붙여쓰기와 상관없이 �
   for(const q of ['10103','10102 가상다','나가'])assert.ok(!nameHit(n,q),q);
   assert.equal(findCount('',33,33,30),'33명 중 30명 보임');assert.equal(findCount('10101',33,0,0),'33명 중 0명 찾음');assert.equal(findCount('가',68,40,30),'68명 중 40명 찾음 (30명 보임)');
 });
+
+test('두 단으로 된 명단: 뒤 학생이 말없이 빠지지 않게 알린다',()=>{
+  const P=rosterPlan('20109 가나다\t20110\t라마바\n20111\t사아자\t30412\n1 20112 차카타 2\n20113 하하하 12345 가상시 가상구 가상로길동네','가반',[]);
+  assert.deepEqual(P.errors.map(e=>[e.line,/두 명 이상/.test(e.msg)]),[[1,true]]);assert.deepEqual(P.add.map(x=>x.sid),['20111','20112','20113']);
+});

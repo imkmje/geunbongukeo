@@ -47,8 +47,10 @@ function localDate(d=new Date()){const p=n=>String(n).padStart(2,'0');return `${
 /* '정답 한 번에 넣기': 숫자나 ①~⑤를 이어 붙인 글로 그 과목(el) 문항의 정답을 차례로 채운다(key를 고친다).
    돌려주는 값 {n 채운 수, got 읽은 정답 수, need 문항 수}: got과 need가 다르면 빠지거나 더 적은 것이다. */
 function fillKey(items,key,text,el=''){
-  const ds=toDigits(tidy(text)).replace(/[^0-5]/g,'').split('').filter(Boolean);
+  const src=toDigits(tidy(text)),ds=src.replace(/[^0-5]/g,'').split('').filter(Boolean);
   const idx=items.map((it,i)=>(it.el||'')===el?i:-1).filter(i=>i>=0);let n=0;
+  // 6~9가 있으면(오타이거나 '1.3 2.1'처럼 문항 번호를 함께 적음) 그 뒤가 한 칸씩 밀려 엉뚱한 정답이 되므로 채우지 않는다
+  const bad=[...new Set(src.match(/[6-9]/g)||[])].sort();if(bad.length)return {n:0,got:ds.length,need:idx.length,bad};
   idx.forEach((i,k)=>{if(ds[k]!=null){key[i]=ds[k];n++}});
   return {n,got:ds.length,need:idx.length};
 }
@@ -218,6 +220,9 @@ function rosterPlan(text,cls,students){
     const sid=m[1];const after=line.slice(m.index+m[0].length);
     const nr=rosterName(after,/[\t,|]/.test(line));
     if(nr.err){P.errors.push({line:no,text:short,msg:nr.err});return}
+    // 두 단으로 된 명단을 그대로 붙여넣은 줄: 뒤 학생이 말없이 빠지지 않게(같은 학년 학번 뒤에 이름이 이어질 때만)
+    const m2=[...after.matchAll(/(?<!\d)(\d{5})(?!\d)[\s,|]*[가-힣]{2,5}(?![가-힣])/g)].find(x=>x[1]!==sid&&x[1][0]===sid[0]);
+    if(m2){P.errors.push({line:no,text:short,msg:`한 줄에 학생이 두 명 이상 있습니다(${sid}, ${m2[1]}). 한 줄에 한 명씩 나눠 적어 주세요`});return}
     if(seen[sid]){P.errors.push({line:no,text:short,msg:`학번 ${sid}${josa(sid,'이/가')} ${seen[sid]}번째 줄에도 있습니다`});return}
     seen[sid]=no;
     const name=nr.name;const ex=bySid[sid];const row={line:no,sid,name};
