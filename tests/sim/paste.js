@@ -20,7 +20,7 @@ const sql=q=>execFileSync('psql',['-h','127.0.0.1','-p','54329','-U','postgres',
   await p.evaluate(()=>{S.edit=null;render()});
   // 나: 다른 반 명단
   const n1=()=>sql(`select count(*) from students where class_id='${C('가상1반')}'`);
-  await p.evaluate(()=>{S.tab='classes';const M=MG();M.cls='가상2반';M.panel='paste';M.text=mgStudents().filter(s=>s.cls==='가상1반').map(s=>s.sid+' '+s.name).join('\n');render()});
+  await p.evaluate(()=>{S.tab='classes';const M=MG();M.cls='가상2반';M.panel='paste';M.plan=null;M.text=mgStudents().filter(s=>s.cls==='가상1반').map(s=>s.sid+' '+s.name).join('\n');render()});
   await p.click('[data-act=mg-plan]');await p.waitForSelector('#mgPlan');await p.click('[data-act=mg-save]');ok(/'가상1반' 학생 34명/.test(await dlg()),'명단: 다른 반 학생이 여럿 옮겨지면 물음');await no();ok(n1()==='34','명단: 취소하면 그대로');
   // 응시 중에 반을 옮기거나 빼거나 지울 때: 아직 안 낸 학생이 답안을 못 내게 되는 것을 알린다
   sql(`insert into test_class(test_id,class_id,is_open) values('${T}','${C('가상1반')}',true)`);sql(`insert into submissions(test_id,student_id,answers) select '${T}',id,'1152413521' from students where sid='10102'`);
@@ -31,8 +31,8 @@ const sql=q=>execFileSync('psql',['-h','127.0.0.1','-p','54329','-U','postgres',
   await row(0).locator('.mg-move').selectOption('가상2반');const w3=await dlg();await no();ok(warn.test(w3),'반 옮기기: 응시 중인데 안 낸 학생이면 알림');
   sql(`insert into submissions(test_id,student_id,answers) select '${T}',id,'1152413521' from students where sid='10101'`);await row(0).locator('[data-act=mg-out]').click();const w5=await dlg();await no();ok(/반에서 뺍니다/.test(w5)&&!warn.test(w5),'반에서 빼기: 화면을 열어 둔 사이 낸 학생에게는 안 냈다고 하지 않음');
   await p.evaluate(()=>{const M=MG();M.cls='가상2반';M.panel='add';render()});await p.fill('#mgAddSid','10103');await p.fill('#mgAddName','가나다');await p.click('#mgAddForm button[type=submit]');const w6=await dlg();await no();
-  await p.evaluate(()=>{const M=MG();M.cls='가상2반';M.panel='paste';M.text=mgStudents().filter(s=>['10103','10102'].includes(s.sid)).map(s=>s.sid+' '+s.name).join('\n');render()});await p.click('[data-act=mg-plan]');await p.waitForSelector('#mgPlan');await p.click('[data-act=mg-save]');const w7=await dlg();await no();
-  await p.evaluate(()=>{const M=MG();M.cls='가상1반';M.panel='paste';M.text=mgStudents().filter(s=>s.cls==='가상1반'&&s.sid!=='10103').map(s=>s.sid+' '+s.name).join('\n');render()});await p.click('[data-act=mg-plan]');await p.waitForSelector('#mgDrop');await p.check('#mgDrop');await p.click('[data-act=mg-save]');const w8=await dlg();await no();ok(/없는 1명.*가운데 1명은 지금 응시 중인 1차시/.test(w8)&&n1()==='34','명단에 없는 학생을 뺄 때도 응시 중인데 안 낸 학생이면 알림');
+  await p.evaluate(()=>{const M=MG();M.cls='가상2반';M.panel='paste';M.plan=null;M.text=mgStudents().filter(s=>['10103','10102'].includes(s.sid)).map(s=>s.sid+' '+s.name).join('\n');render()});await p.click('[data-act=mg-plan]');await p.waitForSelector('#mgPlan');await p.click('[data-act=mg-save]');const w7=await dlg();await no();
+  await p.evaluate(()=>{const M=MG();M.cls='가상1반';M.panel='paste';M.plan=null;M.text=mgStudents().filter(s=>s.cls==='가상1반'&&s.sid!=='10103').map(s=>s.sid+' '+s.name).join('\n');render()});await p.click('[data-act=mg-plan]');await p.waitForSelector('#mgDrop');await p.check('#mgDrop');await p.click('[data-act=mg-save]');const w8=await dlg();await no();ok(/없는 1명.*가운데 1명은 지금 응시 중인 1차시/.test(w8)&&n1()==='34','명단에 없는 학생을 뺄 때도 응시 중인데 안 낸 학생이면 알림');
   ok(warn.test(w6)&&/가운데 1명은 지금 응시 중인 1차시/.test(w7)&&n1()==='34','학생 추가·명단으로 옮길 때도 응시 중인데 안 낸 학생이면 알림');await p.evaluate(()=>{const M=MG();M.cls='가상1반';M.panel=null;M.plan=null;M.text='';render()});
   await p.click('[data-act=mg-del-cls]');const w4=await dlg();await no();ok(/되돌릴 수 없습니다/.test(w4)&&/반 숨기기/.test(w4)&&/1차시 답안도 더 낼 수 없/.test(w4)&&n1()==='34','반 삭제: 되돌릴 수 없음과 숨기기를 알리고, 취소하면 그대로');
   sql(`delete from submissions`);sql(`delete from test_class`);

@@ -167,7 +167,17 @@ function viewHistory(){
 }
 /* 다시 그린 뒤, 보는 화면이 바뀌었을 때만 들어오는 움직임(js/motion.js) */
 const VG=viewGuard();
-function render(){renderView();const ch=VG.next(studentViewKey(T));if(ch)window.scrollTo(0,0);enterView($('#app'),ch);navSync()}
+/* 목록이나 누적 기록에서 결과를 보러 갔다가 바로 돌아오면 보던 자리로 온다(차시가 쌓이면 맨 위에서 다시 찾아 내려가야 하므로).
+   지금 할 일(안내, 안 낸 시험, 다시 풀기)이 목록에 있으면 그것이 보이게 맨 위로 온다. */
+let viewKey='',listPos=null;
+const homeTodo=()=>!!T.notice||(T.me?.tests||[]).some(t=>t.retry_due||(t.is_open&&!t.submitted_at));
+function render(){
+  const k=studentViewKey(T),y=window.scrollY,inRes=x=>/^(result|retry):/.test(x);let to=0;
+  if(k!==viewKey){
+    if(inRes(k)){if(!inRes(viewKey))listPos=viewKey==='home'||viewKey==='history'?{k:viewKey,y}:null}
+    else{if(listPos&&listPos.k===k&&inRes(viewKey)&&!(k==='home'&&homeTodo()))to=listPos.y;listPos=null}
+    viewKey=k}
+  renderView();const ch=VG.next(k);if(ch)window.scrollTo(0,to);enterView($('#app'),ch);navSync()}
 /* 휴대폰 '뒤로 가기': 시험 목록이 아닌 화면에 있을 때만 방문 기록을 하나 더 쌓아 두고, 뒤로 가면 사이트를 나가지 않고 목록으로 온다
    (다시 풀기에서는 결과 화면으로). 목록에서 한 번 더 누르면 원래대로 사이트를 나간다. 새로고침하면 보던 화면으로 돌아온다. */
 let navBack=false;
@@ -247,7 +257,7 @@ async function enterHome(){
   render();
 }
 /* 시험 목록으로: 지금 아는 목록을 먼저 보여 주고 새로 읽는다 */
-async function goHome(){T.view='home';T.confirm=false;T.sendErr='';render();await refreshHome();if(T.view==='home')render()}
+async function goHome(){const had=homeTodo();T.view='home';T.confirm=false;T.sendErr='';render();await refreshHome();if(T.view==='home'){render();if(!had&&homeTodo())window.scrollTo(0,0)}}// 그 사이 새로 할 일이 생겼으면 보이게
 let viewSeq=0;
 async function openView(v,cur){
   const n=++viewSeq,tok=T.token,old=()=>n!==viewSeq||tok!==T.token;// 기다리는 사이 다른 결과를 열었거나 로그아웃했으면 늦게 온 답은 버린다
