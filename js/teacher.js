@@ -294,7 +294,8 @@ function viewClass(){
   const an=analyze(t,key,recs);
   const it=an.items.filter(x=>x.n);
   const SS=subStatus(t);const ri=rosterIndex();const extra=recs.filter(r=>!ri[ident(r.name)]);
-  const focus=it.map(x=>{const why=[];const nr=nat?.[x.i]?.r;
+  // 정답이 빈 문항은 모두 오답으로 계산되므로 '다룰 문항'에 올리지 않는다(위의 안내가 정답을 넣으라고 한다)
+  const focus=it.filter(x=>key[x.i]&&key[x.i]!=='0').map(x=>{const why=[];const nr=nat?.[x.i]?.r;
       if(x.rate<.5)why.push(['bad',`정답률 ${pct(x.rate)}`]);
       if(x.lure.share>=.3)why.push(['warn',`${CIR[x.lure.opt]} 오답 ${pct(x.lure.share)}`]);
       if(nr!=null&&x.rate-nr<=-.15)why.push(['bad',`전국보다 ${rnd((nr-x.rate)*100)}%p 낮음`]);
@@ -404,8 +405,10 @@ function viewTrend(){
   // 다른 회차의 3분의 1도 안 되는 인원만 낸 회차(옮겨 온 학생의 답안만 있는 때 등): 평균이 반 전체의 것처럼 읽히지 않게 알린다
   const most=Math.max(...ans.map(x=>x.an.n)),few=ans.filter(x=>x.an.n*3<most);
   const fewNote=few.length?`<p class="note" id="trFew">답안이 적은 회차가 있습니다: ${few.map(x=>`${esc(sessionLabel(x.t.title,12))} ${x.an.n}명`).join(', ')}. 이 회차의 평균은 ${grp()==='반'?'반 전체':'전체 학생'}의 평균으로 보지 마세요. 다른 반에서 옮겨 온 학생의 답안만 있을 때도 이렇게 나오고, 아래 표의 '몇 회 응시'에도 이 회차가 들어갑니다.</p>`:'';
+  const blk=ans.map(x=>[x.t,blankKeys(x.t)]).filter(x=>x[1]);
+  const blkNote=blk.length?`<p class="note" id="trBlank"><b>정답이 비어 있는 문항이 있습니다:</b> ${blk.map(([t,n])=>`${esc(sessionLabel(t.title,12))} ${n}문항`).join(', ')}. 그 문항은 모두 틀린 것으로 계산되어 평균이 실제보다 낮습니다. 시험 관리에서 정답을 먼저 넣어 주세요.</p>`:'';
   const typeMore=Math.max(0,Object.keys(tot).length-types.length);
-  return `<h2 class="print-only">${esc(S.cf||'전체')} 누적 추이 (${tl.length}회)</h2><div class="stack">${fewNote}<div class="grid2 pr-one">
+  return `<h2 class="print-only">${esc(S.cf||'전체')} 누적 추이 (${tl.length}회)</h2><div class="stack">${blkNote}${fewNote}<div class="grid2 pr-one">
    <div class="card"><h3>${grp()} 평균 추이 (100점 환산)</h3>${lineChart(ans.map(x=>x.t.title),[{name:grp()+' 평균',color:'var(--s1)',values:ans.map(x=>x.an.avgPct)}])}<p class="sub">회차마다 시험 난이도가 다르므로, 전국 정답률을 넣은 회차는 반 분석의 '차이' 열과 함께 보세요.</p></div>
    <div class="card"><h3>영역별 정답률 추이</h3>${lineChart(ans.map(x=>x.t.title),areas.map(a=>({name:a,color:AREA_COLOR[a],values:ans.map(x=>x.an.area[a]??null)})))}</div></div>${hardCard}
    <div class="card"><h3>학생 × 유형: ${grp()} 평균과의 차이 (%p, 전 회차 합산)</h3><p class="sub" style="margin-bottom:10px">파란 칸은 ${grp()} 평균보다 잘한 유형, 붉은 칸은 약한 유형입니다. 그 학생이 본 문항끼리만 견줍니다. 칸을 누르거나 마우스를 올리면 문항 수가 나오고, ${TYPE_MIN}문항보다 적으면 우연일 수 있어 색을 칠하지 않습니다.${typeMore?` 문항이 많은 유형 10개만 보입니다(${typeMore}개 유형은 빠짐).`:''}</p>

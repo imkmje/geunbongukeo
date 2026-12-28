@@ -32,6 +32,9 @@ const near=(a,b)=>Math.abs(a-b)<1e-9;const OUT=process.env.SHOTS;
     for(const d of [...Object.values(D().subs),...Object.values(D().manual)])if(d.answers?.[id]&&ident(d.name)!==first){cut.push([d,d.answers[id]]);delete d.answers[id]}
     render();const n=recordsFor(id).length,b=document.querySelector('#trFew')?.innerText||'';cut.forEach(([d,v])=>{d.answers[id]=v});[S.tab,S.cf]=keep;render();return {a,b,n}});
     ok(!r.a&&r.n===1&&/ 1명\./.test(r.b),'누적 추이: 답안이 아주 적은 회차를 알림 '+JSON.stringify(r))}
+  // 정답이 빈 문항: '수업에서 다룰 문항'에 정답률 0%로 올리지 않고, 누적 추이에서도 알린다
+  {const r=await p.evaluate(()=>{const keep=[S.tab,S.cf,S.selTest],t=testList().find(t=>recordsFor(t.id).length),K=D().keys[t.id],a0=K.a;const see=tab=>{S.tab=tab;S.cf='';S.selTest=t.id;render();return tab==='trend'?!!document.querySelector('#trBlank'):[...document.querySelectorAll('.focus-item')].some(x=>x.innerText.includes('정답률 0%')&&x.querySelector('.qno').textContent===String(t.items[3].no))};
+    const t0=see('trend');K.a=a0.slice(0,3)+'0'+a0.slice(4);const out={t0,t1:see('trend'),f:see('class')};K.a=a0;[S.tab,S.cf,S.selTest]=keep;render();return out});ok(!r.t0&&r.t1&&!r.f,'정답이 빈 문항: 다룰 문항에서 빼고 누적 추이에서 알림 '+JSON.stringify(r))}
   // 파일: 누적 점수표
   await p.click('[data-act=tab][data-v=data]');await p.selectOption('#dxCCls','가상1반');const [dl]=await Promise.all([p.waitForEvent('download'),p.click('[data-act=dx-cum]')]);const csv=fs.readFileSync(await dl.path(),'utf8').replace(/^\uFEFF/,'').trim().split(/\r\n/).map(l=>l.split(','));
   if(process.env.SHOW)console.log(csv.slice(0,3),csv.at(-1));
