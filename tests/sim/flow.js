@@ -52,6 +52,7 @@ const T=async(p,s)=>(await p.locator(s).first().innerText().catch(()=>''))||'';
   await sim();await s.click('[data-act=rt-submit]');await s.click('[data-act=rt-yes]');ok(await has(s,'다시 푼 답을 냈습니다'),'학생: 다시 풀기 제출');
   await t.click('[data-act=reload]');ok(await has(t,/설명을 마치면 정답·해설 공개를/),'교사: 모두 다시 풀면 다음 할 일을 알려 줌');await t.click('[data-act=fr-key]');await t.locator('dialog[open] button.primary, dialog[open] button.red').first().click();ok(await has(t,'정답·해설 공개됨'),'교사: 정답·해설 공개');
   await s.click('[data-act=home]');await s.click('[data-act=result]');ok(await has(s,'다시 풀기 결과'),'학생: 정답·해설과 다시 풀기 결과');
+  {const h=await s.evaluate(()=>[...document.querySelectorAll('#app summary')].filter(e=>e.offsetHeight).map(e=>e.offsetHeight));ok(h.length>0&&h.every(x=>x>=36),'학생: 폰에서 펼침 줄(해설 보기 등)의 누르는 높이 36px 이상 '+JSON.stringify([...new Set(h)]))}
   await s.click('[data-act=history]').catch(()=>{});await sim({fail:'student_home'});await s.goBack();ok(await has(s,'결과 보기'),'학생: 끊긴 채 뒤로 가도 목록이 보임');await sim();
   // 끊긴 채로 다시 열기 · 로그인 직후 끊김
   await sim({fail:'student_home'});await s.reload();ok(await has(s,/다시 시도/),'학생: 인터넷 없이 다시 열면 로그아웃 대신 다시 시도 단추');

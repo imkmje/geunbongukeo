@@ -228,6 +228,8 @@ details.ex{margin-top:6px;font-size:13.5px}
 /* 표 안의 해설: 칸이 좁아도 읽을 만한 폭을 지킨다 / 첫 칸(이름·지문)이 세로로 쌓이지 않게 */
 @media (max-width:760px){td details.ex[open]{min-width:220px}.lead1 td:first-child{min-width:104px;word-break:keep-all}td.fb-prev{min-width:150px}.subs th,.subs td{padding-left:7px;padding-right:7px;word-break:keep-all}.subs td:nth-child(3){min-width:76px}}
 details.ex summary{cursor:pointer;color:var(--s1);font-weight:600;width:fit-content}
+/* 손가락으로 쓰는 화면: 글자만 있는 펼침 줄·정렬 단추·⋯ 단추도 누르는 높이를 40px쯤으로 넓힌다 */
+@media (pointer:coarse){details.ex summary{padding:9px 12px 9px 0}.lv-more summary,.lv-list>summary{padding:9px 0}.test-picker .lv-more summary,.lv-more summary{margin-top:2px}.more-menu>summary{min-height:38px;min-width:42px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center}th button{padding:11px 6px;margin:-11px -6px}}
 /* 해설을 펼치면 문항 번호를 맨 위에 둔다(긴 해설에서 번호가 가운데로 밀려 안 보이지 않게) */
 .focus-item:has(details.ex[open]){align-items:start}
 tr:has(details.ex[open])>td{vertical-align:top}
