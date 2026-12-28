@@ -151,10 +151,10 @@ async function setHidden(c,on){
   try{
   const r=await sb.rpc('teacher_set_class_hidden',{p_class:clsId(c),p_hidden:on});
   const did=on?`'${c}' 반을 숨겼습니다. 다시 보려면 '숨긴 반 보기'를 누르세요`:`'${c}' 반을 다시 보이게 했습니다`;
-  if(r.error&&await lostOk(r.error,()=>isHiddenCls(c)===on)){if(on&&!S.showHidden&&MG().cls===c)MG().cls='';render();toast(did);return}
+  if(r.error&&await lostOk(r.error,()=>isHiddenCls(c)===on)){if(on&&!S.showHidden&&MG().cls===c)MG().cls='';repickTest();render();toast(did);return}
   if(r.error||!r.data?.ok){toast('바꾸지 못했습니다: '+(r.error?errKo(r.error):'반을 찾지 못했습니다. 최신 schema.sql을 실행했는지 확인해 주세요'));return}
   if(on&&!S.showHidden&&MG().cls===c)MG().cls='';
-  await afterSave(did);
+  repickTest();await afterSave(did);repickTest();render();// 다시 읽은 자료로 한 번 더 고른다
   }finally{done()}
 }
 const stu=uid=>mgStudents().find(s=>s.uid===uid);
@@ -242,7 +242,7 @@ document.addEventListener('submit',async e=>{
     if(allClasses().includes(n)){toast(isHiddenCls(n)?'숨긴 반 가운데 같은 이름이 있습니다. 다른 이름을 적어 주세요':'이미 있는 반 이름입니다');return}
     const ok=await api(async()=>chk(await sb.from('classes').insert({name:n})),`'${n}' 반을 만들었습니다. 이제 명단을 붙여넣으세요`,()=>allClasses().includes(n));
     if(ok&&!allClasses().includes(n)){MG().panel=null;render()}// 저장 뒤 화면을 못 읽음: 새 반이 아직 없으니 다른 반에 명단 칸을 열지 않는다
-    else if(ok){MG().cls=n;MG().panel='paste';lsSet('gb-mg-cls',n);render();$('#rosterText')?.focus()}}
+    else if(ok){MG().cls=n;MG().panel='paste';lsSet('gb-mg-cls',n);repickTest();render();$('#rosterText')?.focus()}}
   if(f.id==='mgRenameForm'){e.preventDefault();const old=M.cls;const n=normName($('#mgRename').value);if(!n||n===old){M.panel=null;render();return}
     if(allClasses().includes(n)){toast(isHiddenCls(n)?'숨긴 반 가운데 같은 이름이 있습니다. 다른 이름을 적어 주세요':'이미 있는 반 이름입니다');return}
     M.ren=[old,n];

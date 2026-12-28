@@ -32,8 +32,10 @@ function scopeClasses(){return S.cf?[S.cf]:effClasses()}
 function defaultTestId(cs){
   cs=cs||scopeClasses();const all=allRecords();
   const last=tid=>{let m=0;for(const per of Object.values(all)){const r=per[tid];if(r&&(!cs.length||cs.includes(r.cls)||cs.includes('')))m=Math.max(m,r.at||0)}return m};
-  return pickDefaultTest(testList().map(t=>({id:t.id,open:cs.some(c=>isOpen(t,c)),relAt:t.relAt||0,lastAt:last(t.id)})));
+  return pickDefaultTest(testList().map(t=>({id:t.id,open:cs.some(c=>isOpen(t,c)),relAt:!cs.length||cs.some(c=>!c||isRel(t,c))?t.relAt||0:0,lastAt:last(t.id)})));// 숨긴 반에만 공개한 시험은 치지 않는다(새 과정의 새 반에서 지난 과정의 마지막 차시가 골라지지 않게)
 }
+/* 반을 숨기거나 다시 보이거나 새로 만들었을 때: 보고 있던 시험을 버리고 지금 보이는 반에 맞는 시험을 다시 고르게 한다 */
+function repickTest(){S.selTest=null;S.fol={};if(S.lv)S.lv.tid=null;if(!S.importText.trim())S.importTest=null}
 /* 반을 바꿨을 때: 그 반이 지금 응시 중인 시험이 있는데 보던 시험은 그 반이 연 적도 답안도 없으면(반마다 진도가 다를 때) 응시 중인 시험으로 옮긴다.
    응시 중인 시험이 없을 때는, 앞서 보던 반(was)만 나간 차시를 보고 있었으면 이 반이 할 차례인 차시로 되돌린다(앞선 반의 차시를 이 반에 잘못 열지 않게). 그 밖에는 고른 시험을 그대로 둔다. 자동으로 옮긴 뒤 다른 반으로 돌아가면 옮기기 전 시험에서 다시 정한다(S.fol) */
 function followOpen(c,was){

@@ -60,6 +60,15 @@ let pass=0,fail=0;const ok=(c,m)=>{c?pass++:fail++;console.log(c?'  ok ':'FAIL '
     ok(trip.join()==='1:1,2:2,1:1,2:2','다른 반에 갔다가 돌아오면 하던 차시로 '+trip);
     const im=await p.evaluate(()=>{S.tab='manage';S.cf='가상1반';render();return [...document.querySelectorAll('#impTest option')].map(o=>o.textContent.match(/(\d+)차시/)[1]).join('')});ok(im==='123456','종이 답안의 회차 고르는 칸은 늘 1차시부터 '+im);
     const r=[await go('가상1반','가상2반',1),await go('','가상2반',1),await go('가상2반','가상1반',0),await go('가상1반','가상2반',3)];ok(r.join()==='1:1,1:1,1:1,4:4','반마다 진도가 다르면 그 반이 할 차례인 차시로 '+r)}
+  // 과정을 마친 반을 모두 숨기고 새 반을 만들면 지난 과정의 마지막 차시가 아니라 1차시부터(이어서 쓸 때와 새로 읽었을 때 모두)
+  {q('delete from test_class');q(`insert into test_class(test_id,class_id,closed_once,released,released_at) select t.id,c.id,true,true,now() from tests t,classes c where c.name='가상1반'`);
+    const at=()=>p.evaluate(T=>['class','live'].map(v=>{S.tab=v;render();return T.indexOf(v==='live'?S.lv.tid:S.selTest)+1}).join(':'),Ts);
+    await p.evaluate(async t=>{await load();S.cf='';S.selTest=t;S.lv.tid=t;S.tab='classes';render()},Ts[5]);const was=await at();
+    for(const c of ['가상1반','가상2반','소수반'])await p.evaluate(c=>setHidden(c,true),c);
+    await p.evaluate(()=>{S.tab='classes';MG().panel='new';render()});await p.fill('#mgNewName','새봄반');await p.click('#mgNewForm button');await p.waitForSelector('#rosterText');const now=await at();
+    const fresh=await p.evaluate(async()=>{S.selTest=null;S.lv.tid=null;await load();return defaultTestId()}).then(id=>Ts.indexOf(id)+1);
+    ok(was==='6:6'&&now==='1:1'&&fresh===1,'새 과정의 새 반은 1차시부터 '+[was,now,fresh]);
+    q("update classes set hidden=false");q("delete from classes where name='새봄반'");await p.evaluate(async()=>{await load();MG().panel=null;MG().cls='';S.tab='class';render()})}
   // 키보드만 쓸 때: 응시 열기 → 물음은 '취소'부터, 열고 나면 '응시 닫기'로, 닫으면 다시 '응시 열기'로 초점이 이어진다
   {q('delete from test_class');await p.evaluate(()=>load());await p.evaluate(()=>{S.tab='class';S.cf='가상1반';render()});const act=()=>p.evaluate(()=>document.activeElement?.dataset?.act||'없음'),en=async w=>{await p.keyboard.press('Enter');for(let i=0;i<60&&await act()!==w;i++)await p.waitForTimeout(50);return act()};
     await p.focus('[data-act=tab][data-v=manage]');const r=[await en('tab')];const v=`${Ts[2]}|가상1반`;await p.focus(`[data-act=open-ask][data-v="${v}"]`);r.push(await en('cancel-confirm'));await p.focus(`[data-act=open][data-v="${v}"]`);r.push(await en('close'));r.push(await en('open-ask'));ok(r.join()==='tab,cancel-confirm,close,open-ask','키보드 초점이 다음 단추로 이어짐 '+r.join())}
