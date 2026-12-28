@@ -31,5 +31,9 @@ const send=async s=>{await s.click('[data-act=rt-submit]');await s.click('[data-
   // 내기 직전 확인을 기다리는 사이 로그아웃하고 다음 학생이 로그인: 앞 학생의 답이 다음 학생 이름으로 들어가지 않는다
   {let hold=0;await x.route(/student_results/,async r=>{if(!hold)return r.continue();hold=0;const response=await r.fetch();await new Promise(z=>setTimeout(z,2500));await r.fulfill({response})});const n=()=>q('select count(*) from retries'),n0=n();await s.click('[data-act=logout]');await login(s,'10104');await go(s,1);await mark(s,4,'2');hold=1;await send(s);await s.click('[data-act=logout]');await login(s,'10105');await s.waitForTimeout(3000);
   ok(n()===n0&&await s.locator('#lgSid').count()===0,'내는 도중 다음 학생이 로그인해도 답이 섞이지 않음')}
+  // 푸는 사이 로그인이 끊기거나 공개가 취소되면: 내지 못했음을 알리고, 고른 답은 다시 들어와도 남는다
+  {const p0=q('select count(*) from retries');const again=async()=>{await login(s,'10106');await go(s,1)};await s.click('[data-act=logout]');await again();await mark(s,3,'2');q("delete from student_sessions");await send(s);await s.waitForSelector('#lgSid');const t1=await s.locator('#app').innerText();await again();const n=()=>s.locator('.bub[data-act=rt-mark][aria-pressed=true]').count(),n1=await n();
+    q(`update test_class set released=false where test_id='${Ts[1]}'`);await send(s);await s.waitForTimeout(800);const t2=await s.locator('body').innerText();q(`update test_class set released=true where test_id='${Ts[1]}'`);await s.reload();await s.waitForTimeout(800);await s.locator('[data-act=rt-start]').first().click();await s.waitForTimeout(200);
+    ok(/제출되지 않았습니다/.test(t1)&&n1===3&&/취소되었거나 반이 바뀌어 내지 못했습니다/.test(t2)&&await n()===3&&q('select count(*) from retries')===p0,'푸는 사이 로그인이 끊기거나 공개가 취소되면 알리고 고른 답을 남김')}
   ok(!errs.length,'화면 오류 없음 '+errs.slice(0,3).join(' | '));console.log(`\n${pass} ok, ${fail} fail`);await b.close();process.exit(fail?1:0);
 })().catch(e=>{console.error(e);process.exit(2)});

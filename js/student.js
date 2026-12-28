@@ -34,7 +34,9 @@ const RPC_MS=20000;
 const kept=()=>lsWorks()?'이 기기에 남아 있습니다.':'이 창에만 남아 있으니 창을 닫거나 새로고침하지 마세요.';
 const keepWarn=()=>lsWorks()?'':'<p class="send-err keep-warn" role="note" style="margin:0">이 브라우저는 답을 저장해 두지 못합니다. 제출할 때까지 창을 닫거나 새로고침하지 마세요.</p>';
 /* 로그인이 끊겼을 때의 말: 답을 내던 중이면 제출되지 않았고 답은 남아 있음을, 쓰던 중이면 답이 남아 있음을 함께 알린다 */
-const lostMsg=fn=>/_submit$/.test(fn)?'로그인이 끊겨 답안이 제출되지 않았습니다. 다시 로그인해 한 번 더 제출해 주세요. 고른 답은 '+kept():'로그인이 끊겼습니다. 다시 로그인해 주세요.'+(T.view==='take'||T.view==='retry'?' 고른 답은 '+kept():'');
+/* 답을 내던 중인가: 다시 푼 답은 내기 직전에 결과를 한 번 더 읽으므로 그때도 '내던 중'이다 */
+const sending=fn=>/_submit$/.test(fn)||(typeof RT!=='undefined'&&RT.busy&&!!RT.sending);
+const lostMsg=fn=>sending(fn)?'로그인이 끊겨 답안이 제출되지 않았습니다. 다시 로그인해 한 번 더 제출해 주세요. 고른 답은 '+kept():'로그인이 끊겼습니다. 다시 로그인해 주세요.'+(T.view==='take'||T.view==='retry'?' 고른 답은 '+kept():'');
 async function rpc(fn,args){
   const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),RPC_MS);
   let r;try{r=await sb.rpc(fn,args).abortSignal(ac.signal)}finally{clearTimeout(tm)}
@@ -43,7 +45,7 @@ async function rpc(fn,args){
     // 로그아웃한 앞 학생의 요청이 늦게 실패한 것이면, 지금 로그인한 학생을 내보내지 않는다
     if(args&&args.p_token&&args.p_token!==T.token){try{r.error.handled=true}catch(_){}throw r.error}
     if(kind==='session')signOut(lostMsg(fn));
-    else if(kind==='class_hidden')signOut((/_submit$/.test(fn)?'답안이 제출되지 않았습니다. 고른 답은 '+kept()+' ':'')+loginErrorMsg('class_hidden'));
+    else if(kind==='class_hidden')signOut((sending(fn)?'답안이 제출되지 않았습니다. 고른 답은 '+kept()+' ':'')+loginErrorMsg('class_hidden'));
     else if(kind==='must_change'){T.mustChange=true;T.pwMsg=''}
     if(kind){try{r.error.handled=true}catch(_){}render()}
     throw r.error;
@@ -132,7 +134,7 @@ function clsOf(row){return {...classStats(row.stats),nat:row.nat||null}}
 function allPicks(){const out=[];for(const row of T.results||[]){if(!row.answers||!row.tags||!row.key)continue;out.push(...tagPicks({items:row.items},row.key.split(''),row.tags,{a:row.answers,el:''},row.id))}return out}
 function viewResult(){
   const row=(T.results||[]).find(x=>x.id===T.cur);
-  if(!row)return head()+(T.resErr?viewResErr('result'):T.results?`<div class="card empty"><h2>이 시험 결과는 지금 볼 수 없습니다</h2><p>선생님이 결과 공개를 취소했을 수 있습니다.</p><button class="btn" data-act="home">시험 목록으로</button></div>`:viewLoading());
+  if(!row)return head()+(T.resErr?viewResErr('result'):T.results?`<div class="card empty"><h2>이 시험 결과는 지금 볼 수 없습니다</h2><p>선생님이 결과 공개를 취소했거나 반이 바뀌었을 수 있습니다.</p><button class="btn" data-act="home">시험 목록으로</button></div>`:viewLoading());
   if(!row.answers)return head()+`<div class="card empty"><h2>${esc(row.title)}: 낸 답안이 없습니다</h2><p>종이로 냈다면 선생님이 입력하신 뒤에 결과가 보입니다.</p></div>`;
   if(row.keyHidden)return head()+viewResultPre(row);// js/student-retry.js: 정답·해설 공개 전
   const t={title:row.title,items:row.items};const key=(row.key||'').split('');const cls=clsOf(row);
