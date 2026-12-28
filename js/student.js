@@ -43,7 +43,7 @@ async function rpc(fn,args){
     // 로그아웃한 앞 학생의 요청이 늦게 실패한 것이면, 지금 로그인한 학생을 내보내지 않는다
     if(args&&args.p_token&&args.p_token!==T.token){try{r.error.handled=true}catch(_){}throw r.error}
     if(kind==='session')signOut(lostMsg(fn));
-    else if(kind==='class_hidden')signOut(loginErrorMsg('class_hidden'));
+    else if(kind==='class_hidden')signOut((/_submit$/.test(fn)?'답안이 제출되지 않았습니다. 고른 답은 '+kept()+' ':'')+loginErrorMsg('class_hidden'));
     else if(kind==='must_change'){T.mustChange=true;T.pwMsg=''}
     if(kind){try{r.error.handled=true}catch(_){}render()}
     throw r.error;
@@ -311,7 +311,7 @@ async function submit(){
   if(T.busy)return;
   // 답을 기다리는 사이에 다른 시험을 열거나 로그아웃할 수 있으므로, 어느 학생의 어느 시험을 내는지 먼저 적어 둔다
   const tid=T.cur,k=dkey(tid),sid=T.me.sid,dr=T.draft[k];const here=()=>T.view==='take'&&T.cur===tid,same=()=>T.me?.sid===sid;
-  const mine=(T.me.tests||[]).find(x=>x.id===tid),name=sessionLabel(mine?.title||'',20),had=!!mine?.submitted_at;// had: 이미 한 번 낸 답안을 고치는 중
+  const mine=(T.me.tests||[]).find(x=>x.id===tid),name=sessionLabel(mine?.title||'',20),had=!!mine?.submitted_at,cls0=T.me.class||'';// had: 이미 한 번 낸 답안을 고치는 중
   T.busy=true;T.sending=tid;T.confirm=false;T.sendErr='';render();
   try{const d=await rpc('student_submit',{p_token:T.token,p_test:tid,p_answers:dr.a});
     if(d.ok){delete lostSend[k];delete T.draft[k];saveDraft(k);if(!same())return;
@@ -322,6 +322,8 @@ async function submit(){
       // 쓰는 사이에 응시가 닫힘: 목록으로 돌아가 닫을 때까지 남는 안내를 띄운다. 임시 답안은 지우지 않는다(선생님이 다시 열면 이어서 낼 수 있게).
       T.closedOf=T.noticeOf=tid;T.notice=(here()?'':name+': ')+(lostSend[k]?CLOSED_UNSURE:had?CLOSED_EDIT:CLOSED_NOTICE);if(here()){T.view='home';T.confirm=false}
       try{await refreshHome()}catch(err){if(!errHandled(err))console.error(err)}
+      // 닫힌 것이 아니라 쓰는 사이에 반이 바뀌거나 빠진 것이면 그렇게 말한다
+      if(same()&&T.closedOf===tid&&T.notice&&(T.me.class||'')!==cls0)T.notice=T.notice.replace('응시가 닫혀','반이 바뀌어');
       if(T.view==='home')window.scrollTo(0,0);
     }
     else if(here())T.sendErr='제출되지 않았습니다. 선생님이 시험을 고쳤을 수 있습니다. 새로고침한 뒤 답안을 확인하고 다시 내 주세요.';
