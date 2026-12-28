@@ -142,13 +142,14 @@ function parseEx(E,text){
   const ex=[];let cur=-1;const src=nfc(text).replace(/^﻿/,'');
   const br=/^\s*\[\s*\d{1,2}\s*\]/m.test(src);
   const re=br?/^\s*\[\s*(\d{1,2})\s*(\])\s*(.*)$/:/^\s*(\d{1,2})\s*(번|\.|\))\s*(.*)$/;
-  const lines=src.split(/\r?\n/);const cands=[];
-  lines.forEach((raw,ln)=>{const m=raw.match(re);const i=m?E.items.findIndex(it=>String(it.no)===m[1]&&!it.el):-1;
-    if(i>=0)cands.push({ln,i,sep:m[2],rest:(m[3]||'').trim(),ans:/^[\s.:：\-(\[<【]*정답(?:은|\s|[:：(])*[①②③④⑤1-5]/.test(m[3]||'')})});
+  const lines=src.split(/\r?\n/);const cands=[],over=[];// over: '[6] 정답 ①'처럼 문항 줄인데 시험에 없는 번호
+  lines.forEach((raw,ln)=>{const m=raw.match(re);if(!m)return;const i=E.items.findIndex(it=>String(it.no)===m[1]&&!it.el);const ans=/^[\s.:：\-(\[<【]*정답(?:은|\s|[:：(])*[①②③④⑤1-5]/.test(m[3]||'');
+    if(i>=0)cands.push({ln,i,sep:m[2],rest:(m[3]||'').trim(),ans});else if(ans)over.push(m[1])});
   const ok=exHeads(cands);const head={};cands.forEach((c,k)=>{if(ok[k])head[c.ln]=c});const inner=cands.length-ok.filter(Boolean).length;
   lines.forEach((raw,ln)=>{const h=head[ln];
     if(h){cur=h.i;ex[cur]=h.rest;return}
     if(cur>=0)ex[cur]=(ex[cur]?ex[cur]+'\n':'')+raw.trim()});
+  const stray=[...new Set([...cands.filter((c,k)=>c.ans&&!ok[k]).map(c=>E.items[c.i].no),...over])];// 두 번 나오거나 시험에 없는 번호: 앞 문항 해설 뒤에 붙는다
   if(!Array.isArray(E.ex))E.ex=[];
   let n=0;const mismatch=[],cut=[];
   ex.forEach((v,i)=>{if(v==null)return;let t=v.trim();if(!t)return;
@@ -157,7 +158,7 @@ function parseEx(E,text){
     const a=toDigits(t.split('\n')[0]).match(/정답\s*[:：]?\s*([1-5])/);
     if(a&&E.key&&E.key[i]&&E.key[i]!=='0'&&E.key[i]!==a[1])mismatch.push(E.items[i].no)});
   const none=E.items.filter((it,i)=>!it.el&&!E.ex[i]).map(it=>it.no);// 아직 해설이 없는 문항
-  return {n,mismatch,cut,none,inner};
+  return {n,mismatch,cut,none,inner,stray};
 }
 
 /* 반 명단 붙여넣기 계획: 저장하기 전에 무엇이 바뀌는지 보여 주려고 줄마다 분류한다.

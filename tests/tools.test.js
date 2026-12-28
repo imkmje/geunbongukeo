@@ -122,6 +122,10 @@ test('차시 한 쌍(합성) → 저장할 시험',()=>{
   const area=l=>T.sessionEntry(7,st.replace(/^# 영역:.*$/m,l),ex).warn.join('|');
   assert.match(area('# 영역: 1 언어, 2~3 독서, 4~5 문학'),/영역을 읽지 못한 문항: 2~5번/);assert.match(area('# 영역: 독서 1-3 / 문학 4-5'),/영역을 읽지 못한 문항: 1~5번/);assert.match(area(''),/# 영역: 줄이 없음/);
   assert.match(T.sessionEntry(7,st.replace(/^# 세트:.*$/m,'# 세트: 지문 2-3, 작품 4-5'),ex).warn.join('|'),/읽지 못한 줄: # 세트:/);
+  // 시험에 없는 번호나 두 번 나온 번호는 앞 문항 해설 뒤에 붙으므로 알린다. 번호를 하나도 못 읽으면 까닭을 적는다
+  const exw=x=>T.sessionEntry(7,st,x).warn.join('|');
+  assert.match(exw(ex+'\n[6] 정답 ①\n남는 글'),/앞 문항 해설에 붙은 글: 6번/);assert.match(exw(ex+'\n[2] 정답 ①\n또'),/앞 문항 해설에 붙은 글: 2번/);assert.equal(exw(ex.replace('해설 예시','해설\n[2]문단에서 찾는다')),'');
+  assert.match(exw(ex.replace(/\[(\d)\]/g,'〔$1〕')),/문항 번호를 읽지 못함/);
   const onlyEx=T.sessionEntry(8,null,ex);assert.equal(onlyEx.items.length,5);assert.ok(onlyEx.warn.includes('통계 파일 없음'));assert.ok(onlyEx.warn.some(w=>/정답 빈 문항 5개/.test(w)));
 });
 

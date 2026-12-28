@@ -161,7 +161,9 @@ function sessionEntry(n,statText,exText){
   if(exText!=null){ex=TL_LOGIC.parseEx(E,exText);
     if(ex.mismatch.length)warn.push(`해설의 정답이 다른 문항: ${ex.mismatch.join(', ')}번`);
     if(ex.cut.length)warn.push(`해설이 너무 길어 자른 문항: ${ex.cut.join(', ')}번`);
-    if(ex.n<E.items.length)warn.push(`해설 없는 문항 ${E.items.length-ex.n}개`)}
+    if(ex.stray.length)warn.push(`번호가 두 번 나오거나 시험에 없어 앞 문항 해설에 붙은 글: ${ex.stray.join(', ')}번`);
+    if(!ex.n)warn.push("해설의 문항 번호를 읽지 못함(줄 첫머리를 '[1]'이나 '1.'처럼 적어 주세요)");
+    else if(ex.n<E.items.length)warn.push(`해설 없는 문항 ${E.items.length-ex.n}개`)}
   const blank=E.key.filter(k=>!k||k==='0').length;if(blank)warn.push(`정답 빈 문항 ${blank}개`);
   const items2=E.items.map(it=>({no:String(it.no),area:it.area||'기타',type:(it.type||'').trim(),pts:+it.pts||2,set:(it.set||'').trim()}));
   return {n,title:sessionTitle(n,items2),items:items2,key:E.key.join(''),
