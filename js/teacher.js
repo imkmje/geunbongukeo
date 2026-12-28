@@ -482,7 +482,7 @@ function bulkRows(t,act){
 /* 한꺼번에 확인 상자의 반별 설명. 정답·해설 공개는 다시 풀기를 끝내는 일이라 다시 푼 인원을, 결과 공개는 응시 중인지를 함께 보인다 */
 function bulkInfo(t,act,r){
   if(act==='key'){const pg=frProgress(t.id,keyOf(t.id),recordsFor(t.id,r.cls));return pg.due&&!pg.done?'<b style="color:var(--warn)">아직 아무도 다시 풀지 않음</b>':`다시 풀기 ${pg.done}/${pg.due}명`}
-  if(act==='open'&&openElse(t,r.cls).length)return `<b style="color:var(--warn)">${esc(openElse(t,r.cls).join(', '))}도 아직 응시 중</b>`;
+  if(act==='open'){const o=openElse(t,r.cls);return `명단 ${r.size}명${o.length?` · <b style="color:var(--warn)">${esc(o.join(', '))}도 아직 응시 중</b>`:''}`}
   return `${act==='release'&&isOpen(t,r.cls)?'<b style="color:var(--warn)">응시 중</b> · ':act==='release'&&notYet(t,r.cls)?'<b style="color:var(--warn)">아직 응시를 연 적 없음</b> · ':''}${neverOpened(t,r.cls)?`답안 없음 ${noAnswer(t,r.cls)}명`:`미제출 ${r.miss}명`}`;
 }
 /* 결과를 한꺼번에 공개할 때, 아직 풀고 있는 반(응시 중이고 안 낸 학생이 있음)은 처음에 체크를 빼 둔다: 공개하면 응시가 닫혀 못 낸다.
@@ -497,7 +497,7 @@ function bulkBar(t){
   if(B){const R=bulkRows(t,B.act);const sel=R.filter(r=>r.ok&&B.sel[r.cls]!==false);
     const note={open:'고른 반 학생 폰에 바로 답안지가 뜹니다. 이미 낸 학생도 답을 고쳐 낼 수 있습니다.',close:'고른 반 학생은 더 낼 수 없습니다(결과 공개 전까지는 다시 열 수 있음).',release:'학생에게 점수와 문항별 맞음/틀림이 보이고 틀린 문항을 다시 풀 수 있습니다. 응시가 닫히고, 아직 안 낸 학생은 더 낼 수 없습니다.',key:'학생에게 정답·해설·한마디가 보이고, 다시 풀기는 더 낼 수 없습니다.'}[B.act];
     h+=`<div class="bulk-box" role="alertdialog" aria-label="${esc(BULK_LABEL[B.act])} 확인"><p><b>${esc(sessionLabel(t.title,24))} · ${esc(BULK_LABEL[B.act])}</b> ${esc(note)}</p>
-      <div class="bulk-list">${R.map(r=>`<label class="bulk-cls${r.ok?'':' off'}"><input type="checkbox" data-bulk-cls="${esc(r.cls)}" ${r.ok&&B.sel[r.cls]!==false?'checked':''} ${r.ok?'':'disabled'}> <b>${esc(r.cls)}</b> <span class="sub">${r.ok?(B.act==='open'?`명단 ${r.size}명`:bulkInfo(t,B.act,r)):esc(r.why)}</span></label>`).join('')}</div>
+      <div class="bulk-list">${R.map(r=>`<label class="bulk-cls${r.ok?'':' off'}"><input type="checkbox" data-bulk-cls="${esc(r.cls)}" ${r.ok&&B.sel[r.cls]!==false?'checked':''} ${r.ok?'':'disabled'}> <b>${esc(r.cls)}</b> <span class="sub">${r.ok?bulkInfo(t,B.act,r):esc(r.why)}</span></label>`).join('')}</div>
       <div class="row" style="gap:6px;margin-top:8px"><button class="btn small ${B.act==='release'?'red':'primary'}" data-act="bulk-go" ${sel.length?'':'disabled'}>${sel.length}개 반 ${esc(BULK_LABEL[B.act])}</button><button class="btn small" data-act="bulk-cancel">취소</button></div></div>`}
   return h;
 }
