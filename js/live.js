@@ -35,7 +35,8 @@ function viewLive(){
   if(L.proj&&stillOpen.length)L.proj=false;
   if(L.proj)return viewProjector(t,key,R);// 해설 화면만 그린다(아래 명단의 이름이 화면에 남지 않게)
   const others=testList().filter(x=>!open.some(o=>o.id===x.id));
-  let h=`<div class="stack"><div class="card"><h3>${open.length?'지금 응시가 열린 시험':'지금 응시가 열린 시험이 없습니다'}</h3>
+  const away=S.cf&&!open.length?classes().filter(c=>c!==S.cf&&testList().some(x=>isOpen(x,c))):[];// 앞 수업의 반이 골라진 채면 다른 반이 응시 중이어도 여기에 안 보이므로 알린다
+  let h=`<div class="stack"><div class="card"><h3>${open.length?'지금 응시가 열린 시험':(S.cf?esc(S.cf)+'에서 ':'')+'지금 응시가 열린 시험이 없습니다'}</h3>${away.length?`<p class="note" id="lvAway"><b>응시 중인 다른 반: ${away.map(esc).join(', ')}</b> · 보려면 맨 위에서 반을 바꾸세요.</p>`:''}
     ${open.length?tpGrid(open,t.id,'lv-test','응시 중인 시험'):'<p class="sub">아래에서 시험을 고르고, 오른쪽 위 <b>응시 열기</b>를 누르면 학생 화면에 답안지가 나타납니다.</p>'}
     ${others.length?`<details class="lv-more tp-more" ${open.length&&!others.some(x=>x.id===t.id)?'':'open'}><summary>다른 시험 ${others.length}개</summary>${tpGrid(others,t.id,'lv-test','다른 시험')}</details>`:''}</div>`;
   const pctDone=M?rnd(R.done/M*100):0;
@@ -77,7 +78,7 @@ function viewProjector(t,key,R){
       <div class="pj-dist" aria-label="선지별 비율">${dist}</div></div>`;
   };
   return `<div class="proj" tabindex="-1" role="dialog" aria-modal="true" aria-label="해설 화면">
-   <div class="pj-bar-top"><div class="pj-title"><h2>${esc(t.title)}</h2><span class="pj-sub">${R.rows.length?`${R.done}/${R.rows.length}명 제출 · `:''}답안 ${B.n}개${B.avgWrong!=null?` · 평균 오답률 ${rate(B.avgWrong)}`:''}${S.demo||!L.at?'':' · '+esc(lvTime(L.at))+' 확인'}</span></div>
+   <div class="pj-bar-top"><div class="pj-title"><h2>${esc(t.title)}</h2><span class="pj-sub">${S.cf?`<b>${esc(S.cf)}</b> · `:classes().length>1?'<b>모든 반</b> · ':''}${R.rows.length?`${R.done}/${R.rows.length}명 제출 · `:''}답안 ${B.n}개${B.avgWrong!=null?` · 평균 오답률 ${rate(B.avgWrong)}`:''}${S.demo||!L.at?'':' · '+esc(lvTime(L.at))+' 확인'}</span></div>
      <div class="row pj-ctrl"><div class="seg" role="group" aria-label="정렬"><button data-act="lv-sort" data-v="no" aria-pressed="${L.sort==='no'}">번호순</button><button data-act="lv-sort" data-v="wrong" aria-pressed="${L.sort==='wrong'}">오답률 높은 순</button></div>
        <button class="btn" data-act="lv-key" aria-pressed="${L.showKey}">${L.showKey?'정답 가리기':'정답 보이기'}</button><button class="btn" data-act="lv-full">전체 화면</button><button class="btn" data-act="lv-refresh">새로고침</button><button class="btn primary" data-act="lv-proj-off">닫기 (Esc)</button></div></div>
    ${!keyOk?'<p class="pj-note">정답이 비어 있는 문항은 오답률을 계산하지 않습니다.</p>':''}
