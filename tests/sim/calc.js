@@ -72,6 +72,9 @@ const near=(a,b)=>Math.abs(a-b)<1e-9;const OUT=process.env.SHOTS;
     const see=cf=>{S.cf=cf;S.tab='student';S.testId=x.id;S.selStudent=r0.name;render();return document.querySelector('#app').innerText};const cls=r0.cls;const all=see(''),one=see(cls);V.forEach((q,i)=>{q[1].a=olds[i]});k0.nat=nat0;k0.tags=tg0;[S.tab,S.cf,S.testId,S.selStudent]=keep;render();
     const g=s=>[/반에서 혼자/.test(s),/전체에서 혼자/.test(s),/반 전체/.test(s),/드물게 고른 오답/.test(s),/고른 오답의 유형/.test(s)];return {all:g(all),one:g(one)}});
     ok(!r.all[0]&&r.all[1]&&!r.all[2]&&r.all[3]&&r.all[4]&&r.one[0]&&!r.one[1]&&r.one[2],"'전체'로 볼 때 드문 오답·오답 유형도 전체라고 씀 "+JSON.stringify(r))}
+  // 오답 꼬리표: 한 문항을 두 줄에 나눠 적으면 합치고 한 문항으로 센다. 전에 있던 꼬리표는 새 글로 바뀐다
+  {const r=await p.evaluate(()=>{const E={items:[1,2,3].map(i=>({no:String(i),el:''})),key:['3','1','5'],tags:[null,null,{4:'옛것'}]};const q=parseTags(E,'3 ①가\n3 ②나\n1 ②다');return [q.n,E.tags]});
+    ok(r[0]===2&&JSON.stringify(r[1])===JSON.stringify([{2:'다'},null,{1:'가',2:'나'}]),'꼬리표: 두 줄에 나눠 적은 문항을 합침 '+JSON.stringify(r))}
   // 문법 문항만 놓쳤으면 지문을 찾으라고 하지 않고, 40% 문항은 전국·반 가운데 무엇으로 골랐는지 적는다
   {const r=await p.evaluate(()=>{const t={title:'가상',items:[1,2,3,4].map(i=>({no:String(i),pts:2,area:i<2?'언어':'독서',type:'가',set:i<2?'':'ㄱ'}))};const mk=ir=>({n:20,avgPct:.7,ir,dist:ir.map(()=>[0,.8,.2,0,0,0]),area:{},type:{},nat:[null,{r:.3,d:null}]});const f=(a,ir)=>feedbackText('홍길동',t,report(t,'1111',{a},mk(ir)),mk(ir));return [f('2111',[.8,.8,.8,.8]),f('2112',[.8,.8,.8,.8]),f('1221',[.8,.8,.3,.8])]});
     ok(/문법 개념/.test(r[0])&&!/지문에서/.test(r[0])&&/지문에서.*문법 문항은/.test(r[1]),'문법 문항에는 지문을 찾으라고 하지 않음');ok(/전국 정답률이 40%보다 낮은 문항\(2번\)과 반 정답률이 40%보다 낮은 문항\(3번\)은/.test(r[2]),'어려운 문항을 무엇으로 골랐는지 적음')}

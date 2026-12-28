@@ -742,14 +742,14 @@ async function relIfRescored(id,was,quiet){
 window.addEventListener('beforeunload',e=>{if(S.demo)return;if(editDirty()||S.importText.trim()||Object.keys(FR.draft).some(fbDirty)){e.preventDefault();e.returnValue=''}});
 /* parseNat·parseEx는 js/logic.js에 있다(테스트에서도 같은 코드를 쓴다). */
 function parseTags(E,text){
-  let n=0;const bad=[],onKey=[];
+  let n=0;const bad=[],onKey=[],got={};// got: 이 글에서 이미 읽은 문항(한 문항을 두 줄에 나눠 적으면 합친다)
   for(const raw of text.split(/\n/)){const line=raw.trim();if(!line)continue;const no=line.slice(0,12);
     const m=line.match(/^(\d{1,2})[번.]?\s+(.+)$/);const i=m?E.items.findIndex(it=>String(it.no)===m[1]&&!it.el):-1;
     if(i<0){bad.push(no);continue}
     const rest=m[2].replace(/(^|[\s,;\/])([1-5])\s*[:：)]\s*/g,(x,p,d)=>p+CIR[+d]);const o={};
     for(const part of rest.split(/(?=[①②③④⑤])/)){const k=CIR.indexOf(part[0]);if(k<1)continue;const tg=part.slice(1).replace(/^[\s:：]+/,'').replace(/[\s,;\/]+$/,'').trim();if(!tg)continue;
       if(String(k)===E.key[i]){onKey.push(m[1]);continue}o[k]=tg}
-    if(Object.keys(o).length){E.tags[i]=o;n++}else if(!onKey.includes(m[1]))bad.push(no)}
+    if(Object.keys(o).length){if(!got[i])n++;got[i]=E.tags[i]={...got[i],...o}}else if(!onKey.includes(m[1]))bad.push(no)}
   return {n,bad,onKey};
 }
 /* 종이 답안 미리 보기: 줄마다 판정은 js/tools-logic.js importPlan(명단의 실제 반, 명단에 없는 학번·같은 학번 두 줄은 ✗).
