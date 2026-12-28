@@ -456,7 +456,9 @@ function startEdit(id){
 function moreMenu(inner,label,text='⋯'){return `<details class="more-menu"><summary aria-label="${esc(label||'더보기')}" title="더보기">${esc(text)}</summary><div class="more-pop">${inner}</div></details>`}
 /* 응시 열기 확인 문구: '3차시를 test반에 엽니다.' */
 const blankKeys=t=>{const k=keyOf(t.id);return t.items.filter((_,i)=>!k[i]||k[i]==='0').length};
-function openMsg(t,c){const n=recordsFor(t.id,c,true).length;const lb=sessionLabel(t.title,40);const m=/차시$/.test(lb)?lb+'를':`'${lb}'을(를)`;return `${m} ${c}에 엽니다. 학생 폰에 바로 답안지가 뜹니다.${n?` 이미 낸 ${n}명도 답을 고쳐 낼 수 있습니다.`:''}${blankKeys(t)?` 정답이 비어 있는 문항이 ${blankKeys(t)}개 있습니다. 응시는 할 수 있지만, 결과를 공개하기 전에 넣어야 합니다.`:''}`}
+/* 그 반에서 아직 열려 있는 다른 시험(지난 차시를 닫는 것을 잊었을 때): 새 시험을 열기 전에 알린다 */
+const openElse=(t,c)=>testList().filter(x=>x.id!==t.id&&isOpen(x,c)).map(x=>sessionLabel(x.title,12));
+function openMsg(t,c){const n=recordsFor(t.id,c,true).length;const lb=sessionLabel(t.title,40);const m=/차시$/.test(lb)?lb+'를':`'${lb}'을(를)`;return `${m} ${c}에 엽니다. 학생 폰에 바로 답안지가 뜹니다.${n?` 이미 낸 ${n}명도 답을 고쳐 낼 수 있습니다.`:''}${blankKeys(t)?` 정답이 비어 있는 문항이 ${blankKeys(t)}개 있습니다. 응시는 할 수 있지만, 결과를 공개하기 전에 넣어야 합니다.`:''}${openElse(t,c).length?` 이 반은 다른 시험도 아직 응시 중입니다: ${openElse(t,c).join(', ')}. 끝난 시험이면 먼저 닫으세요.`:''}`}
 /* 반 하나의 응시 버튼: 숨김 → 표시만, 결과 공개됨 → 표시만(공개를 취소하면 다시 버튼), 응시 중 → 닫기, 아니면 열기(한 번 더 확인) */
 function openCtl(t,c,bare){
   if(!c&&allClasses().length)return '';const nm=c&&!bare?esc(c)+' ':'';const v=`${t.id}|${esc(c)}`;
@@ -480,6 +482,7 @@ function bulkRows(t,act){
 /* 한꺼번에 확인 상자의 반별 설명. 정답·해설 공개는 다시 풀기를 끝내는 일이라 다시 푼 인원을, 결과 공개는 응시 중인지를 함께 보인다 */
 function bulkInfo(t,act,r){
   if(act==='key'){const pg=frProgress(t.id,keyOf(t.id),recordsFor(t.id,r.cls));return pg.due&&!pg.done?'<b style="color:var(--warn)">아직 아무도 다시 풀지 않음</b>':`다시 풀기 ${pg.done}/${pg.due}명`}
+  if(act==='open'&&openElse(t,r.cls).length)return `<b style="color:var(--warn)">${esc(openElse(t,r.cls).join(', '))}도 아직 응시 중</b>`;
   return `${act==='release'&&isOpen(t,r.cls)?'<b style="color:var(--warn)">응시 중</b> · ':act==='release'&&notYet(t,r.cls)?'<b style="color:var(--warn)">아직 응시를 연 적 없음</b> · ':''}${neverOpened(t,r.cls)?`답안 없음 ${noAnswer(t,r.cls)}명`:`미제출 ${r.miss}명`}`;
 }
 /* 결과를 한꺼번에 공개할 때, 아직 풀고 있는 반(응시 중이고 안 낸 학생이 있음)은 처음에 체크를 빼 둔다: 공개하면 응시가 닫혀 못 낸다.
@@ -532,16 +535,18 @@ function delWarn(t){
   const n=recordsFor(t.id,'',true).length,op=effClasses().filter(c=>isOpen(t,c));
   return `${op.length?`<b>지금 ${op.map(esc).join('·')} 응시 중입니다.</b> `:''}${n?`낸 답안 <b>${n}개</b>와 다시 풀기·한마디 기록까지 모두 지워지고 되돌릴 수 없습니다`:'낸 답안이 없는 시험입니다. 문항과 정답이 지워지고 되돌릴 수 없습니다'}`;
 }
+/* 한 반의 상태 이름: 정답·해설까지 공개한 반은 '결과 공개'와 구별한다 */
+function clsStatus(t,c){const [k,l]=statusOf(t,c);return [k,c&&isRel(t,c)&&frKeyRel(t.id,c)?'정답·해설 공개':l]}
 function mtRow(t){
   const k=keyOf(t.id);const filled=t.items.filter((_,i)=>k[i]&&k[i]!=='0').length;const nat=natOf(t.id);const cf=S.confirm==='del:'+t.id;
   const multi=classes().length>1;const one=multi?S.cf:effClasses()[0];
   const scope=one?[one]:effClasses();const open=scope.some(c=>isOpen(t,c));
   let stat,act,extra='';
-  if(!multi||one){const [c2,l2]=statusOf(t,one);stat=`<span class="pill ${c2}">${one&&multi?esc(one)+' ':''}${l2}</span>`;act=openCtl(t,one)}
+  if(!multi||one){const [c2,l2]=clsStatus(t,one);stat=`<span class="pill ${c2}">${one&&multi?esc(one)+' ':''}${l2}</span>`;act=openCtl(t,one)}
   else{const [c2,l2]=statusOf(t,'');stat=`<span class="pill ${c2}">${l2}</span>`;
     const exp=S.mtExp===t.id||String(S.confirm||'').startsWith('open:'+t.id+'|')||S.bulk?.tid===t.id;
     act=`<button class="btn small" data-act="mt-exp" data-v="${t.id}" aria-expanded="${exp}">반별 열기·닫기 ${exp?'▴':'▾'}</button>`;
-    if(exp)extra=`<tr class="mt-cls-row${open?' is-open':''}"><td colspan="6">${bulkBar(t)}<div class="mt-cls-list" role="group" aria-label="${esc(sessionLabel(t.title,20))} 반별 응시">${classes().map(c=>{let [c3,l3]=statusOf(t,c);if(isRel(t,c)&&frKeyRel(t.id,c))l3='정답·해설 공개';return `<div class="mt-cls"><b>${esc(c)}</b><span class="pill ${c3}">${l3}</span><span class="mt-cls-act">${isRel(t,c)?"":openCtl(t,c,true)}</span></div>`}).join('')}</div></td></tr>`}
+    if(exp)extra=`<tr class="mt-cls-row${open?' is-open':''}"><td colspan="6">${bulkBar(t)}<div class="mt-cls-list" role="group" aria-label="${esc(sessionLabel(t.title,20))} 반별 응시">${classes().map(c=>{const [c3,l3]=clsStatus(t,c);return `<div class="mt-cls"><b>${esc(c)}</b><span class="pill ${c3}">${l3}</span><span class="mt-cls-act">${isRel(t,c)?"":openCtl(t,c,true)}</span></div>`}).join('')}</div></td></tr>`}
   const del=cf?`<span class="confirm"><span>${delWarn(t)}</span> <button class="btn small red" data-act="del-yes" data-v="${t.id}">삭제</button><button class="btn small ghost" data-act="cancel-confirm">취소</button></span>`:moreMenu(`<button class="btn small ghost danger" data-act="del" data-v="${t.id}">시험 삭제…</button>`,'시험 '+t.title+' 더보기');
   return `<tr class="mt-row${open?' is-open':''}"><td class="mt-t"><b>${esc(t.title)}</b>${t.date?`<br><span class="muted">${esc(t.date)}</span>`:''}</td><td class="mt-s" data-l="상태">${stat}</td><td class="n mt-n" data-l="답안">${recordsFor(t.id,multi&&one?one:'').length}</td><td class="num mt-k" data-l="정답">${filled}/${t.items.length}</td><td class="mt-nat" data-l="전국 자료">${nat&&nat.some(Boolean)?'있음':'<span class="muted">없음</span>'}</td><td class="mt-a"><div class="row" style="gap:6px">${act}<button class="btn small" data-act="edit" data-v="${t.id}">편집</button>${del}</div></td></tr>${extra}`;
 }
