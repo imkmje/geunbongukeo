@@ -655,7 +655,7 @@ document.addEventListener('click',async e=>{
     case 'cancel-confirm':S.confirm=null;render();break;
     case 'rm':{const tid=S.importTest;b.disabled=true;if(!(await freshLoad())){render();break}const r=recordsFor(tid,'',true).find(x=>x.path===v);if(!r){render();toast('이미 지운 답안입니다');break}// 지금 공개·응시 상태로 안내한다
       if(!await ask({title:`${sessionLabel(D().tests[tid].title,20)} 답안 지우기`,msg:`${r.name} 학생의 답안을 지웁니다. ${rmWarn(tid,r.cls)}`,ok:'답안 지우기',danger:true})){render();break}
-      if(!await api(async()=>chk(await sb.from('submissions').delete().eq('test_id',tid).eq('student_id',v.split('/')[1])),'답안을 지웠습니다',()=>!recordsFor(tid,'',true).some(x=>x.path===v)))render();break}// 못 지웠으면 단추를 다시 누를 수 있게
+      if(!await api(async()=>chk(await sb.from('submissions').delete().eq('test_id',tid).eq('student_id',v.split('/')[1])),'답안을 지웠습니다',()=>!recordsFor(tid,'',true).some(x=>x.path===v),true))render();break}// 못 지웠으면 단추를 다시 누를 수 있게
     case 'new-test':startEdit(null);render();break;
     case 'edit':b.disabled=true;if((await freshLoad())&&D().tests[v])startEdit(v);render();break;
     case 'edit-cancel':if(editDirty()&&!(await ask({title:'저장하지 않고 나가기',msg:'고친 내용이 아직 저장되지 않았습니다. 버리고 나갈까요?',ok:'버리고 나가기',danger:true})))break;S.edit=null;render();break;

@@ -101,3 +101,10 @@ test('이름 규칙: 한글·영문·띄어쓰기·가운뎃점·붙임표, 2~30
   assert.equal(rosterName('Lee  Ji-ho',false).name,'Lee Ji-ho','띄어쓰기는 하나로');
   assert.equal(rosterName('왕・리우',true).name,'왕·리우','일본식 가운뎃점은 ·로 바꾼다');
 });
+
+test('한글 입력기의 가운뎃점(ㆍ)과 닮은 점도 같은 가운뎃점으로 읽어 이름이 잘리지 않는다',()=>{
+  for(const d of ['·','ㆍ','・','‧','•','∙'])for(const sep of ['\t',' ']){
+    const P=rosterPlan(`20401${sep}가나${d}다라`,'화목반',[]);
+    assert.deepEqual([P.errors.length,P.add.map(x=>x.name)],[0,['가나·다라']],d+JSON.stringify(sep));
+  }
+});

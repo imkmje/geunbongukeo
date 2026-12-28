@@ -175,7 +175,7 @@ const NAME_RE=/^[가-힣\p{Script=Latin}](?:[가-힣\p{Script=Latin} ·\-]*[가-
 function rosterName(after,fielded){
   let s=String(after||'').replace(/^[\s,\t|]+/,'');
   if(fielded)s=s.split(/[\t,|]/)[0];
-  s=s.split(/[\d(\[]/)[0].replace(/[・‧]/g,'·').replace(/\s+/g,' ').trim();// 숫자(날짜)·괄호 메모('김하늘(전학)')에서 끝
+  s=s.split(/[\d(\[]/)[0].replace(/[・‧ㆍ•∙]/g,'·').replace(/\s+/g,' ').trim();// 숫자(날짜)·괄호 메모('김하늘(전학)')에서 끝
   if(!fielded){
     const h=s.match(/^[가-힣]+(?:·[가-힣]+)*/);
     if(h)s=h[0];
