@@ -697,7 +697,7 @@ document.addEventListener('click',async e=>{
     case 'tag-apply':{S.tagText=$('#tagText').value;const r=parseTags(S.edit,S.tagText);if(r.n)pasteUsed('tag','tagText');render();toast(r.n+'문항에 꼬리표를 넣었습니다'+(r.onKey.length?` · 정답 선지라서 뺀 꼬리표: ${noRange(r.onKey)}. 번호나 정답이 맞는지 확인해 주세요`:'')+(r.bad.length?` · 읽지 못한 줄 ${r.bad.length}개(${r.bad.slice(0,3).join(', ')})`:''));break}
     case 'tag-clear':S.edit.tags=[];render();break;
     case 'hid-toggle':S.showHidden=!S.showHidden;lsSet('gb-show-hidden',S.showHidden);render();break;
-    case 'cf':{const was=S.cf;S.cf=v;lsSet('omr-cf',v);followOpen(v,was)}S.selStudent=null;S.bulk=null;if(S.stuF)S.stuF.cls=S.stuF.q='';FR.tf.cls=FR.tf.q='';FR.tf.n=FR_PAGE;render();break;// 앞 반에서 찾던 말이 남아 새 반 표가 텅 비지 않게
+    case 'cf':{const was=S.cf;S.cf=v;lsSet('omr-cf',v);followOpen(v,was)}S.selStudent=null;S.bulk=null;S.confirm=null;/* 안 보이는 물음이 남으면 저절로 새로 읽기(stageOk)도 멈춘다 */if(S.stuF)S.stuF.cls=S.stuF.q='';FR.tf.cls=FR.tf.q='';FR.tf.n=FR_PAGE;render();break;// 앞 반에서 찾던 말이 남아 새 반 표가 텅 비지 않게
     case 'site-save':{const v2={title:normName($('#siteTitle').value),student_subtitle:normName($('#siteStu').value),teacher_subtitle:normName($('#siteTch').value)};if(!v2.title){toast('제목을 적어 주세요');break}await api(async()=>chk(await sb.from('site_settings').update({...v2,updated_at:nowIso()}).eq('id',1).select()).length||(()=>{throw new Error('설정 표가 없습니다. Supabase에서 최신 schema.sql을 다시 실행해 주세요')})(),'제목을 저장했습니다');break}
     case 'qr':openQr();break;
     case 'reload':if(S.loadErr&&S.session){await afterLogin(S.session);break}S.ready=false;render();try{await load();toast('새로 불러왔습니다')}catch(e){console.error(e);if(S.session)toast('새로 불러오지 못해 전에 읽은 자료를 보여 드립니다. 인터넷 연결을 확인해 주세요')}S.ready=true;render();break;

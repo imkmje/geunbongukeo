@@ -21,6 +21,8 @@ await go("S.tab='manage';S.importTest=A");ok(await type('#impText',draw),'종이
 await go("S.tab='classes';MG().cls='가상1반'");ok(await type('#stuQ',draw),'반 관리 찾기도 그대로');
 await go("S.tab='class';S.cf='';FR.tf.q='';FR.tf.cls=''");await p.locator('#frTq').fill('99999');await p.waitForTimeout(150);ok(/찾는 학생이 없습니다/.test(await p.locator('.fr-tf + .note').innerText())&&/명 중 0명 찾음/.test(await p.locator('.fr-tf').innerText()),'없는 학생을 찾으면 빈 표 대신 알림');
 await p.locator('[data-act=cf][data-v="가상1반"]').first().click();await p.waitForTimeout(250);ok(await p.evaluate(()=>FR.tf.q===''&&document.querySelectorAll('.fb-tbl tbody tr').length>1),'반을 바꾸면 앞 반에서 찾던 말이 지워지고 표가 비지 않음');
+await go("S.tab='manage';S.cf='가상1반';S.importText=''");await p.locator('[data-act=open-ask]').first().click();await p.waitForTimeout(150);const asked=await p.locator('[data-act=open]').count();await p.locator('[data-act=cf][data-v="가상2반"]').first().click();await p.waitForTimeout(150);
+ok(asked===1&&await p.evaluate(()=>S.confirm===null&&stageOk()),'응시 열기를 묻는 중에 반을 바꾸면 물음이 끝나고 저절로 새로 읽기도 이어짐');await p.locator('[data-act=cf][data-v="가상1반"]').first().click();
 await go("S.tab='classes';MG().cls='가상1반'");
 await go("S.tab='manage';startEdit(B)");ok(await type('#edTitle',draw),'시험 이름도 그대로');
 await go("S.tab='manage';S.importTest=A;S.importText=''");await p.locator('#impText').focus();await comp('모');await p.evaluate(()=>{document.querySelector('#subBox').textContent='옛것';render()});
