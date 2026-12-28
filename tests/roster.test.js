@@ -113,3 +113,13 @@ test('조사: 앞말의 받침에 맞춰 붙는다',()=>{
   assert.deepEqual(['백운반','화목','토요일','수요 A','1','2','3','10','특강(오후)'].map(ro),['백운반으로','화목으로','토요일로','수요 A로','1로','2로','3으로','10으로','특강(오후)로']);
   assert.equal('10103'+josa('10103','은/는'),'10103은');assert.equal('10102'+josa('10102','이/가'),'10102가');assert.equal(josa('청반','을/를'),'을');assert.equal(josa('','을/를'),'을(를)');
 });
+
+test('학생 리포트 찾기: 찾은 학생이 아닌 리포트가 보이면 알린다',()=>{
+  const {findNote}=require('../js/logic.js');const cur='10102 가상나';
+  assert.equal(findNote('',[cur],[],cur),'');assert.equal(findNote('가상나',[cur],[],cur),'');
+  assert.equal(findNote('10101',[],['10101 가상가'],cur),'10101 가상가: 이 시험에 낸 답안이 없습니다. 아래는 아직 10102 가상나 학생의 리포트입니다.');
+  assert.equal(findNote('99999',[],[],cur),'찾는 학생이 없습니다. 아래는 아직 10102 가상나 학생의 리포트입니다.');
+  assert.equal(findNote('10105',['10105 가상마'],[],cur),"찾은 학생을 '학생 선택'에서 고르세요. 아래는 아직 10102 가상나 학생의 리포트입니다.");
+  assert.equal(findNote('10102',[],[cur],cur),'10102 가상나: 이 시험에 낸 답안이 없습니다.');// 보던 학생이 바로 그 결석생
+  assert.match(findNote('가',[cur],['a','b','c','d'],cur),/^a, b, c 외 1명: 이 시험에/);
+});

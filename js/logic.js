@@ -376,4 +376,16 @@ function errKo(e){
   return m||'까닭을 알 수 없습니다. 조금 뒤에 다시 눌러 주세요';
 }
 
-if(typeof module!=='undefined'&&module.exports)module.exports={josa,newUuid,parseNos,rangeWarn,exShown,rnd,nfc,tidy,toDigits,pasteSession,wrongSession,exMismatch,oddText,exHeads,typeGap,TYPE_MIN,setState,errKo,serverBusy,fnMissing,retryEarly,retryKind,teacherLoginMsg,lockSig,noRange,localDate,fillKey,rosterName,NAME_MAX,sessionLabel,testOrder,visibleClasses,loginErrorMsg,rosterPlan,parseNat,parseEx,parseRanges,pwProblem,PW_MIN,EX_MAX,explainPriority,DISC_MIN_N,discRank,itemDisc};
+/* 학생 리포트 '찾기' 결과 한 줄. hits=찾은 학생 이름들, absent=찾은 말에 맞지만 이 시험에 답안이 없는 학생 이름들, cur=지금 보고 있는 학생.
+   아래에 보이는 리포트가 찾은 학생의 것이 아니면 꼭 알린다(한마디를 엉뚱한 학생에게 적지 않게). 알릴 것이 없으면 빈 글 */
+function findNote(q,hits,absent,cur){
+  if(!String(q||'').trim())return '';
+  const l=[];
+  if(absent.length)l.push(`${absent.slice(0,3).join(', ')}${absent.length>3?` 외 ${absent.length-3}명`:''}: 이 시험에 낸 답안이 없습니다`);
+  else if(!hits.length)l.push('찾는 학생이 없습니다');
+  if(hits.length&&!hits.includes(cur))l.push("찾은 학생을 '학생 선택'에서 고르세요");
+  if(cur&&!hits.includes(cur)&&!absent.includes(cur))l.push(`아래는 아직 ${cur} 학생의 리포트입니다`);
+  return l.length?l.join('. ')+'.':'';
+}
+
+if(typeof module!=='undefined'&&module.exports)module.exports={josa,findNote,newUuid,parseNos,rangeWarn,exShown,rnd,nfc,tidy,toDigits,pasteSession,wrongSession,exMismatch,oddText,exHeads,typeGap,TYPE_MIN,setState,errKo,serverBusy,fnMissing,retryEarly,retryKind,teacherLoginMsg,lockSig,noRange,localDate,fillKey,rosterName,NAME_MAX,sessionLabel,testOrder,visibleClasses,loginErrorMsg,rosterPlan,parseNat,parseEx,parseRanges,pwProblem,PW_MIN,EX_MAX,explainPriority,DISC_MIN_N,discRank,itemDisc};

@@ -370,18 +370,24 @@ function viewClass(){
 /* 학생 리포트 학생 고르기: 반(전체일 때만) + 학번·이름 찾기 + 고르기 칸. 고르기 칸 글 앞 ✓ = 이 시험 한마디 있음, • = 저장 안 됨.
    찾기 칸에 적으면 다시 그리지 않고 고르기 칸의 목록만 줄인다(적는 중에 칸이 사라지지 않게). */
 function stuOptLabel(r){const s=ident(r.name);const k=S.selTest+'|'+s;const has=typeof FR!=='undefined'&&FR.fb[k];const dirty=typeof fbDirty==='function'&&fbDirty(k);return (has?'✓ ':'')+r.name+(S.cf||!r.cls?'':' · '+r.cls)+(dirty?' •':'')}
-function stuOpts(recs,cur){const F=S.stuF||{};const q=tidy(F.q).trim();
-  const L=recs.filter(r=>r.name===cur||((!F.cls||S.cf||r.cls===F.cls)&&(!q||r.name.includes(q))));
+const stuHit=r=>{const F=S.stuF||{},q=tidy(F.q).trim();return (!F.cls||S.cf||r.cls===F.cls)&&(!q||r.name.includes(q))};
+/* 찾은 수와 알림: 지금 보고 있는 학생은 목록에 늘 남지만 '찾은 수'에는 넣지 않는다 */
+function stuFound(recs,cur){const q=tidy(S.stuF?.q).trim(),hits=recs.filter(stuHit).map(r=>r.name),has=new Set(recs.map(r=>ident(r.name)));
+  const absent=q?Object.values(rosterIndex()).filter(p=>(!S.cf||p.cls===S.cf)&&!has.has(String(p.id))).map(p=>({name:p.id+' '+p.name,cls:p.cls})).filter(stuHit).map(p=>p.name):[];
+  return {n:q?`찾은 ${hits.length}명`:`${recs.length}명`,note:findNote(q,hits,absent,cur)}}
+function stuOpts(recs,cur){
+  const L=recs.filter(r=>r.name===cur||stuHit(r));
   return (recs.some(r=>r.name===cur)?'':'<option value="" selected disabled>학생을 고르세요</option>')+L.map(x=>`<option value="${esc(x.name)}" ${x.name===cur?'selected':''}>${esc(stuOptLabel(x))}</option>`).join('')}
 function stuPicker(recs,rec){
-  const F=S.stuF=S.stuF||{cls:'',q:''};const cs=[...new Set(recs.map(r=>r.cls).filter(Boolean))];
+  const F=S.stuF=S.stuF||{cls:'',q:''};const cs=[...new Set(recs.map(r=>r.cls).filter(Boolean))],fd=stuFound(recs,rec.name);
   return `${!S.cf&&cs.length>1?`<label class="f">반<select id="stuCf"><option value="">모든 반</option>${cs.map(c=>`<option ${c===F.cls?'selected':''}>${esc(c)}</option>`).join('')}</select></label>`:''}
     ${recs.length>12?`<label class="f">찾기<input type="search" id="stuQ2" value="${esc(F.q)}" placeholder="학번 또는 이름" autocomplete="off" style="width:168px"></label>`:''}
-    <label class="f">학생 선택 <span class="muted" style="font-weight:400">(${recs.length}명 · ✓ 한마디 있음)</span><select id="stuSel" data-act="sel-student">${stuOpts(recs,rec.name)}</select></label>`;
+    <label class="f">학생 선택 <span class="muted" style="font-weight:400">(${fd.n} · ✓ 한마디 있음)</span><select id="stuSel" data-act="sel-student">${stuOpts(recs,rec.name)}</select></label><p class="note" id="stuNote" role="status" style="width:0;min-width:100%;margin:0" ${fd.note?'':'hidden'}>${esc(fd.note)}</p>`;
 }
 document.addEventListener('input',e=>{if(e.target.id!=='stuQ2')return;S.stuF.q=e.target.value;const sel=$('#stuSel');if(!sel)return;
-  const t=D().tests[S.selTest];if(!t)return;sel.innerHTML=stuOpts(recordsFor(S.selTest),S.selStudent);
-  const n=sel.options.length;const lb=sel.closest('label')?.querySelector('.muted');if(lb)lb.textContent=`(찾은 ${n}명 · ✓ 한마디 있음)`});
+  const t=D().tests[S.selTest];if(!t)return;const recs=recordsFor(S.selTest);sel.innerHTML=stuOpts(recs,S.selStudent);
+  const fd=stuFound(recs,S.selStudent);const lb=sel.closest('label')?.querySelector('.muted');if(lb)lb.textContent=`(${fd.n} · ✓ 한마디 있음)`;
+  const nt=$('#stuNote');if(nt){nt.textContent=fd.note;nt.hidden=!fd.note}});
 
 function viewStudentReport(){
   const t=ensureSel();if(!t)return noTests();

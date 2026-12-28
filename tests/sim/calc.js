@@ -94,6 +94,9 @@ const near=(a,b)=>Math.abs(a-b)<1e-9;const OUT=process.env.SHOTS;
     ok(/^문단마다/.test(r[0])&&!/문단/.test(r[1])&&/독서 지문은 문단.*문학 작품은 화자/.test(r[2]),'문학 작품을 놓쳤을 때는 문단 이야기를 하지 않음')}
   {const r=await p.evaluate(()=>[setNm('사회 가상 계약의 위험 부…'),setNm('인문 가상 이론과 …'),setNm('현대시 가상 작품'),areaLab({name:'언어',n:1})]);
     ok(r.join('|')==='사회 가상 계약의 위험|인문 가상 이론과|현대시 가상 작품|언어 (1문항)','초안: 잘린 지문 이름을 다듬고, 영역별 막대에 문항 수를 적음 '+r.join('|'))}
+  // 학생 리포트 찾기: 결석생을 찾으면 다른 학생 리포트임을 알리고, 찾은 수에 보던 학생을 세지 않는다
+  {const r=await p.evaluate(()=>{const t=testList().find(x=>recordsFor(x.id).length>12),cf=S.cf;S.cf='';const recs=recordsFor(t.id),me=recs[1];S.stuF={cls:'',q:ident(me.name)};const a=stuFound(recs.filter(r=>r!==me),recs[0].name),b=stuFound(recs,recs[0].name);S.stuF={cls:'',q:''};S.cf=cf;return [a.n,a.note,b.n,b.note]});
+    ok(r[0]==='찾은 0명'&&/이 시험에 낸 답안이 없습니다. 아래는 아직/.test(r[1])&&r[2]==='찾은 1명'&&/'학생 선택'에서 고르세요/.test(r[3]),'학생 리포트 찾기: 결석생이면 알림 '+r.join('|'))}
   // 결과 한꺼번에 공개: 아직 풀고 있는 반은 처음에 체크가 빠져 있고, 닫은 반은 체크되어 있다
   const bk=await p.evaluate(()=>{const t=testList().find(x=>effClasses().filter(c=>recordsFor(x.id,c).length).length>1);const cs=effClasses().filter(c=>recordsFor(t.id,c).length);const T=D().tests[t.id];const old=[T.openFor,T.closedFor,T.releasedFor];
     const one=recordsFor(t.id,cs[0])[0];const all=allRecords();const keep=all[one.name][t.id];delete all[one.name][t.id];T.openFor=[cs[0]];T.closedFor=[cs[1]];T.releasedFor=[];
