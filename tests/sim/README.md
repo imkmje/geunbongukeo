@@ -7,3 +7,5 @@
 3. `SIM=/tmp/gbsim bash tests/sim/stop.sh`
 
 배포 전: `SIM=… PGRST=… bash tools/check.sh && git push` (하나라도 실패하면 올라가지 않는다)
+
+검사가 가끔 헛되이 실패하는지 볼 때: `SIM_JITTER=120`을 앞에 붙여 띄우면 모든 답이 0~120ms 무작위로 늦어진다(이 정도는 모두 통과해야 한다).
