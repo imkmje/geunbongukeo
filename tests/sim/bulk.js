@@ -58,6 +58,7 @@ let pass=0,fail=0;const ok=(c,m)=>{c?pass++:fail++;console.log(c?'  ok ':'FAIL '
     const go=async(from,c,i)=>{await p.evaluate(([f,t])=>{S.tab='class';S.cf=f;S.selTest=t;S.lv.tid=t;S.fol={};render()},[from,Ts[i]]);await p.click(`[data-act=cf][data-v="${c}"]`);return p.evaluate(T=>T.indexOf(S.selTest)+1+':'+(T.indexOf(S.lv.tid)+1),Ts)};
     const trip=[];await p.evaluate(t=>{S.tab='class';S.cf='가상1반';S.selTest=t;S.lv.tid=t;S.fol={};render()},Ts[1]);for(const c of ['가상2반','가상1반','가상2반','']){await p.click(`[data-act=cf][data-v="${c}"]`);trip.push(await p.evaluate(T=>T.indexOf(S.selTest)+1+':'+(T.indexOf(S.lv.tid)+1),Ts))}
     ok(trip.join()==='1:1,2:2,1:1,2:2','다른 반에 갔다가 돌아오면 하던 차시로 '+trip);
+    const im=await p.evaluate(()=>{S.tab='manage';S.cf='가상1반';render();return [...document.querySelectorAll('#impTest option')].map(o=>o.textContent.match(/(\d+)차시/)[1]).join('')});ok(im==='123456','종이 답안의 회차 고르는 칸은 늘 1차시부터 '+im);
     const r=[await go('가상1반','가상2반',1),await go('','가상2반',1),await go('가상2반','가상1반',0),await go('가상1반','가상2반',3)];ok(r.join()==='1:1,1:1,1:1,4:4','반마다 진도가 다르면 그 반이 할 차례인 차시로 '+r)}
   // 키보드만 쓸 때: 응시 열기 → 물음은 '취소'부터, 열고 나면 '응시 닫기'로, 닫으면 다시 '응시 열기'로 초점이 이어진다
   {q('delete from test_class');await p.evaluate(()=>load());await p.evaluate(()=>{S.tab='class';S.cf='가상1반';render()});const act=()=>p.evaluate(()=>document.activeElement?.dataset?.act||'없음'),en=async w=>{await p.keyboard.press('Enter');for(let i=0;i<60&&await act()!==w;i++)await p.waitForTimeout(50);return act()};

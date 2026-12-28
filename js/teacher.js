@@ -592,7 +592,7 @@ function viewManage(){
     const pv=S.importPreview;
     h+=`<div class="grid2"><div class="card"><h3>종이 답안 입력</h3>
       <p class="sub" style="margin-bottom:10px">한 줄에 한 명씩 <span class="mono">학번 이름 답안</span> 또는 <span class="mono">학번 답안</span>으로 적습니다. 빈 칸은 0으로 적습니다. 반 명단에 있는 학번만 저장되며(반은 그 학생의 반으로 저장), 학생이 직접 낸 답안이 있으면 이것으로 바뀝니다.</p>
-      <label class="f">이름·답안 줄이 들어갈 회차<select id="impTest" data-act="imp-test">${ts.map(t=>`<option value="${t.id}" ${t.id===S.importTest?'selected':''}>${esc(t.title)}</option>`).join('')}</select></label>
+      <label class="f">이름·답안 줄이 들어갈 회차<select id="impTest" data-act="imp-test">${testList().map(t=>`<option value="${t.id}" ${t.id===S.importTest?'selected':''}>${esc(t.title)}</option>`).join('')}</select></label>
             <textarea id="impText" rows="7" style="margin-top:10px" placeholder="${hasElectives(it)?'20315 김하늘 3152413524135241352413524135241352413524135 언매':'20315 김하늘 315241352413524135241352413524135241352413524'}">${esc(S.importText)}</textarea>
       <div class="row" style="margin-top:8px"><button class="btn" data-act="imp-parse">확인하기</button>${pv&&pv.ok.length?`<button class="btn primary imp-go" data-act="imp-save">${pv.ok.every(o=>o.tid===S.importTest)?esc(sessionLabel(it.title,20))+'에 ':''}${pv.ok.length}명 저장</button>`:''}${pv&&pv.bad.length?`<span class="sub imp-go" style="color:var(--bad)">✗ ${pv.bad.length}줄은 저장하지 않습니다</span>`:''}</div>
       ${S.impResult&&!pv?`<p class="note" role="status" style="margin-top:10px">${esc(S.impResult)}</p>`:''}
