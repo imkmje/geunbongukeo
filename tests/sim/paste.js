@@ -7,7 +7,7 @@ const sql=q=>execFileSync('psql',['-h','127.0.0.1','-p','54329','-U','postgres',
   const br=await chromium.launch();const errs=[];const c=await br.newContext({viewport:{width:1280,height:900}});await c.route(/fonts\.g/,r=>r.abort());const p=await c.newPage();p.on('pageerror',e=>errs.push(String(e)));
   await p.goto('http://127.0.0.1:8099/teacher.html');await p.fill('#lgEmail','t');await p.fill('#lgPw','x');await p.click('#loginForm button');await p.waitForSelector('.tabs-main');
   const T=sql(`select id from tests where title like '%국어 1차시%'`),C=n=>sql(`select id from classes where name='${n}'`);
-  const dlg=()=>p.waitForSelector('#gbDlg[open]',{timeout:3000}).then(()=>p.locator('#gbDlg').innerText(),()=>''),no=async()=>{await p.click('#gbDlg [value=no]');await p.waitForTimeout(200)},yes=async()=>{await p.click('#gbDlgOk');await p.waitForTimeout(700)};
+  const dlg=()=>p.waitForSelector('#gbDlg[open]',{timeout:3000}).then(()=>p.locator('#gbDlg').innerText(),()=>''),no=async()=>{await p.click('#gbDlg [value=no]');await p.waitForTimeout(200);await p.waitForFunction(()=>!working)},yes=async()=>{await p.click('#gbDlgOk');await p.waitForTimeout(700);await p.waitForFunction(()=>!working)};
   const toast=()=>p.evaluate(()=>document.querySelector('.toast')?.textContent||''),key=()=>p.evaluate(()=>S.edit.key.join(''));
   // 가: 시험 편집에 다른 차시 파일
   await p.evaluate(id=>{S.tab='manage';startEdit(id);render()},T);await p.waitForSelector('#natText');

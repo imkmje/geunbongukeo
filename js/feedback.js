@@ -210,7 +210,7 @@ function fbEditor(tid,sid,o={}){
   // 개인정보를 정리한 반: 학생이 로그인할 수 없어 한마디가 보이지 않으므로 잠근다.
   if(o.locked)return `<div class="fb-ed fb-locked" data-k="${esc(k)}"><textarea class="fb-text" rows="2" disabled aria-label="${esc((o.label?o.label+' ':'')+(tid?'선생님 한마디':'누적 코멘트'))} (잠김)">${esc(txt)}</textarea><p class="sub fb-lock-msg">정리된 반이라 학생에게 보이지 않습니다</p></div>`;
   const fl=FR.flash&&FR.flash.k===k?`<span class="fb-flash">✓ ${esc(FR.flash.msg)}</span>`:'';
-  return `<div class="fb-ed" data-k="${esc(k)}"><textarea class="fb-text" data-fbk="${esc(k)}" rows="3" maxlength="${FB_MAX+20}" aria-label="${esc((o.label?o.label+' ':'')+(tid?'선생님 한마디':'누적 코멘트'))}" placeholder="${tid?'예: 3번처럼 근거 문장을 찾는 연습을 계속해 봅시다.':'예: 꾸준히 좋아지고 있어요. 문학 갈래별 정리를 해 봅시다.'}">${esc(txt)}</textarea>
+  return `<div class="fb-ed" data-k="${esc(k)}"><textarea class="fb-text" data-fbk="${esc(k)}" rows="3" maxlength="9999" aria-label="${esc((o.label?o.label+' ':'')+(tid?'선생님 한마디':'누적 코멘트'))}" placeholder="${tid?'예: 3번처럼 근거 문장을 찾는 연습을 계속해 봅시다.':'예: 꾸준히 좋아지고 있어요. 문학 갈래별 정리를 해 봅시다.'}">${esc(txt)}</textarea>
    <div class="row fb-foot"><span class="fb-count num${n>FB_MAX?' over':''}">${n}/${FB_MAX}</span><span class="fb-state ${c}" role="status">${esc(l)}</span>${fl}<span class="fb-sp"></span>
    <button class="btn small" data-act="fb-save" data-v="${esc(k)}">저장</button>${o.next?`<button class="btn small primary" data-act="fb-next" data-v="${esc(k)}" title="Ctrl+Enter">저장하고 다음 학생 →</button>`:''}</div></div>`;
 }

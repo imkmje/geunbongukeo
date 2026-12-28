@@ -27,6 +27,8 @@ let pass=0,fail=0;const ok=(c,m)=>{c?pass++:fail++;console.log(c?'  ok ':'FAIL '
   await twice('답안 지우기',W('submissions'),async()=>{await p.locator('#subBox [data-act=rm]').first().click();await yes()},()=>q(`select count(*) from submissions where test_id='${Ts[2]}'`)==='0');
   // 한마디
   await p.evaluate(t=>{S.tab='student';S.cf='가상1반';S.selTest=t;S.selStudent=null;render()},Ts[0]);await p.selectOption('#stuSel',await p.locator('#stuSel option',{hasText:'10101'}).getAttribute('value'));await p.waitForTimeout(200);await p.locator('.fb-text').first().fill('잘했음');await twice('한마디',/POST .*teacher_save_feedback/,()=>p.locator('[data-act=fb-save]').first().click(),()=>q('select count(*) from feedback')==='1',async()=>await p.locator('.fb-text').first().inputValue()==='잘했음');
+  // 긴 글을 붙여넣어도 뒷부분이 말없이 잘리지 않고, 몇 자인지 그대로 보인다
+  {const f=p.locator('.fb-text').first();await f.fill('');await p.keyboard.insertText('가'.repeat(1000)+'끝');const v=await f.inputValue(),c=await p.locator('.fb-count').first().innerText();ok(v.endsWith('끝')&&c==='1001/500','한마디: 긴 글이 말없이 잘리지 않음 '+c);await p.evaluate(()=>{FR.draft={};render()})}
   // 공개 취소
   const btn=(a,v)=>p.evaluate(([a,v])=>{const e=document.createElement('button');e.dataset.act=a;e.dataset.v=v;document.querySelector('#app').append(e);e.click()},[a,v]);await p.evaluate(()=>{S.tab='class';render()});
   await twice('정답 공개 취소',W('test_class'),async()=>{await btn('fr-key-undo',Ts[0]+'|가상1반');await yes()},()=>q("select count(*) from test_class where key_released")==='2');
