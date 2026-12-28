@@ -311,6 +311,8 @@ async function frStage(act,v){
   const [tid,c]=v.split('|');
   if(act!=='fr-key-undo'&&!(await freshLoad()))return;// 확인 상자의 '못 낸 학생'·'이미 다시 푼 학생'이 지금과 맞게
   const t=D().tests[tid];if(!t){render();return}
+  // 다른 화면(휴대폰·교실 PC)에서 공개 단계를 먼저 바꿨으면, 누른 단추가 더는 맞지 않는다: 하지 않고 지금 상태를 알린다
+  const rel=isRel(t,c);if(act!=='fr-key-undo'&&(act==='fr-release'?rel:!rel||(act==='fr-key'&&frKeyRel(tid,c)))){toast(`다른 화면에서 먼저 바꿔 그대로 두었습니다. 지금 ${c}: ${!rel?'결과를 공개하지 않은 상태':frKeyRel(tid,c)?'정답·해설까지 공개한 상태':'결과만 공개한 상태'}입니다`);render();return}
   const key=keyOf(tid);const pg=frProgress(tid,key,recordsFor(tid,c));const left=pg.due-pg.done;
   const relMsg=()=>{const base='학생에게 점수와 문항별 맞음/틀림만 보이고, 틀린 문항을 한 번 다시 풀 수 있게 됩니다(정답·해설은 아직 숨김).';
     if(neverOpened(t,c)){const m=noAnswer({id:tid,...t},c);return base+(m?` 이 반은 아직 응시를 연 적이 없습니다. 공개하면 답안이 없는 학생 ${m}명은 이 시험을 낼 수 없습니다.`:'')}

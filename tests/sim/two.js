@@ -34,5 +34,9 @@ const sql=q=>execFileSync('psql',['-h','127.0.0.1','-p','54329','-U','postgres',
   await b.locator('dialog[open] button[value=no]').click().catch(()=>{});await b.waitForTimeout(300);ok(await box(b).inputValue()==='나중 글'&&body()==='먼저 적은 글','한마디: 취소하면 둘 다 남음');
   await b.locator('[data-act=fb-save]').first().click();await b.waitForTimeout(500);ok(body()==='나중 글','한마디: 알고 다시 누르면 저장');
   await box(b).fill('고친 글');await b.locator('[data-act=fb-save]').first().click();await b.waitForTimeout(500);ok(body()==='고친 글'&&!await b.locator('dialog[open]').count(),'한마디: 혼자 고칠 때는 묻지 않음');
+  // 마: 한 화면에서 결과 공개를 취소했는데, 예전 상태의 다른 화면에서 '정답·해설 공개'를 누를 때
+  {const V=sql(`select ${T1}`)+'|가상1반',put=x=>sql(`update test_class set is_open=false,closed_once=true,released=${x} where class_id=(select id from classes where name='가상1반') and test_id=${T1}`);
+    put(true);await b.click('[data-act=reload]');await b.waitForTimeout(500);await b.click('[data-act=tab][data-v=class]');await b.evaluate(t=>{S.cf='가상1반';S.selTest=t;render()},V.split('|')[0]);await b.waitForSelector(`[data-act=fr-key][data-v="${V}"]`);put(false);await b.locator(`[data-act=fr-key][data-v="${V}"]`).first().click();
+    ok(await has(b,/다른 화면에서 먼저 바꿔.*공개하지 않은 상태/)&&!await b.locator('#gbDlg[open]').count()&&sql('select count(*) from test_class where key_released')==='0','공개 단계: 다른 화면에서 취소했으면 공개했다고 하지 않고 지금 상태를 알림')}
   ok(!errs.length,'화면 오류 없음 '+errs.slice(0,3).join(' | '));console.log(`\n${pass} ok, ${fail} fail`);await br.close();process.exit(fail?1:0);
 })().catch(e=>{console.error(e);process.exit(2)});
