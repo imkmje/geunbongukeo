@@ -127,7 +127,7 @@ document.addEventListener('click',async e=>{
   switch(b.dataset.act){
     case 'dx-test':{const tid=$('#dxTest')?.value||X.tid,c=$('#dxTCls')?.value??X.tcls;await dxFresh(b,()=>csvTest(tid,c));break}
     case 'dx-cum':{const c=$('#dxCCls')?.value||X.ccls;if(c)await dxFresh(b,()=>csvCum(c));break}
-    case 'dx-backup':b.disabled=true;try{await dxBackup();toast('백업 파일을 내려받았습니다')}catch(err){console.error(err);toast('백업하지 못했습니다: '+errKo(err))}b.disabled=false;break;
+    case 'dx-backup':{b.disabled=true;const done=waitNote();try{await dxBackup();toast('백업 파일을 내려받았습니다')}catch(err){console.error(err);toast('백업하지 못했습니다: '+errKo(err))}finally{done();b.disabled=false}break}
     case 'dx-go':S.tab='data';S.confirm=null;A.cls=v;A.exported=0;A.skip=false;A.typed='';render();$('.dx-anon')?.scrollIntoView({block:'start'});break;
     case 'dx-anon-cls':if(A.cls!==v){A.cls=v;A.exported=0;A.skip=false;A.typed=''}render();break;
     case 'dx-anon-export':{const c=A.cls;if(await dxFresh(b,()=>csvClassAll(c))){if(A.cls===c)A.exported=Date.now();render()}break}// 누를 때 보던 반의 기록을 받고, 그 반을 아직 보고 있을 때만 '받음'으로 친다
