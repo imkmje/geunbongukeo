@@ -57,6 +57,8 @@ function pasteSession(text){const m=String(text||'').replace(/^\uFEFF/,'').match
 function wrongSession(title,text){const a=pasteSession(text),m=String(title||'').match(/(\d+)\s*차시/);return a&&m&&+m[1]!==a?{file:a,test:+m[1]}:null}
 /* 해설 첫 줄의 '정답 ③'이 입력한 정답과 다른 문항 번호 */
 function exMismatch(E){return E.items.filter((it,i)=>{const a=E.ex?.[i]&&toDigits(E.ex[i].split('\n')[0]).match(/정답\s*[:：]?\s*([1-5])/);return a&&E.key?.[i]&&E.key[i]!=='0'&&E.key[i]!==a[1]}).map(it=>it.no)}
+/* parseNat이 돌려준 noArea·dead를 사람에게 알리는 문장(없으면 '') */
+function rangeWarn(r){const L=[];if(r.noArea?.length)L.push(`영역을 읽지 못한 문항: ${noRange(r.noArea)}`);if(r.dead?.length)L.push(`읽지 못한 줄: ${r.dead.map(k=>'# '+k+':').join(', ')}`);return L.length?L.join(', ')+" ('1~5 독서 / 6~10 문학'처럼 번호를 먼저 쓰고 빗금으로 나눠 주세요)":''}
 /* E: 편집 중인 시험 {items,key,nat,ex,tags}. 붙여넣은 글을 읽어 E를 고친다. */
 function parseNat(E,text){
   let ok=0;const bad=[];const meta=[];
@@ -83,6 +85,9 @@ function parseNat(E,text){
       const chg=ci.filter(i=>old[i]&&old[i]!=='0'&&old[i]!==E.key[i]).map(i=>E.items[i].no);
       meta.push('정답 '+ds.length+'개'+(chg.length?`(이미 있던 정답이 바뀐 문항: ${noRange(chg)})`:''))}}
   if(H['3점']!=null){const ns=H['3점'].match(/\d+/g)||[];if(ns.length){E.items.forEach(it=>{if(!it.el)it.pts=2});let c=0;ns.forEach(n=>{const i=byNo(n);if(i>=0){E.items[i].pts=3;c++}});meta.push('3점 '+c+'문항')}}
+  // 적었는데 읽지 못한 것: noArea=영역 줄에서 빠진 문항 번호, dead=한 군데도 못 읽은 줄 이름(쉼표로 나누거나 이름을 먼저 쓴 경우)
+  const noArea=H['영역']==null?[]:E.items.filter(it=>!it.el&&!parseRanges(H['영역']).some(r=>+it.no>=r.a&&+it.no<=r.z)).map(it=>it.no);
+  const dead=['세트','유형'].filter(k=>H[k]?.trim()&&!parseRanges(H[k]).length);
   for(const [k,f,lab] of [['영역','area','영역'],['세트','set','세트'],['유형','type','유형']]){if(H[k]==null)continue;let c=0;
     for(const r of parseRanges(H[k]))E.items.forEach(it=>{const no=parseInt(it.no,10);if(!it.el&&no>=r.a&&no<=r.z){it[f]=r.name;c++}});
     if(c)meta.push(lab+' '+c+'문항')}
@@ -104,7 +109,7 @@ function parseNat(E,text){
     else if(nums.length>1&&nums.length<6)mark(i,'선지 비율이 다섯 개가 아님');
     else if(N.d&&Math.abs(N.d.reduce((a,b)=>a+b,0)-1)>.05)mark(i,'선지 비율의 합이 100%가 아님');
     else if(N.d&&k&&Math.abs(N.d[k-1]-N.r)>.02)mark(i,'정답 선지 비율과 정답률이 다름')}
-  return {ok,bad,odd,meta:meta.join(', ')};
+  return {noArea,dead,ok,bad,odd,meta:meta.join(', ')};
 }
 
 const EX_MAX=8000;
@@ -354,4 +359,4 @@ function errKo(e){
   return m||'까닭을 알 수 없습니다. 조금 뒤에 다시 눌러 주세요';
 }
 
-if(typeof module!=='undefined'&&module.exports)module.exports={newUuid,exShown,rnd,nfc,tidy,toDigits,pasteSession,wrongSession,exMismatch,oddText,exHeads,typeGap,TYPE_MIN,setState,errKo,serverBusy,fnMissing,retryEarly,retryKind,teacherLoginMsg,lockSig,noRange,localDate,fillKey,rosterName,NAME_MAX,sessionLabel,testOrder,visibleClasses,loginErrorMsg,rosterPlan,parseNat,parseEx,parseRanges,pwProblem,PW_MIN,EX_MAX,explainPriority,DISC_MIN_N,discRank,itemDisc};
+if(typeof module!=='undefined'&&module.exports)module.exports={newUuid,rangeWarn,exShown,rnd,nfc,tidy,toDigits,pasteSession,wrongSession,exMismatch,oddText,exHeads,typeGap,TYPE_MIN,setState,errKo,serverBusy,fnMissing,retryEarly,retryKind,teacherLoginMsg,lockSig,noRange,localDate,fillKey,rosterName,NAME_MAX,sessionLabel,testOrder,visibleClasses,loginErrorMsg,rosterPlan,parseNat,parseEx,parseRanges,pwProblem,PW_MIN,EX_MAX,explainPriority,DISC_MIN_N,discRank,itemDisc};

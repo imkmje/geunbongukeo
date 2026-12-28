@@ -118,6 +118,10 @@ test('차시 한 쌍(합성) → 저장할 시험',()=>{
   assert.deepEqual(e.warn,[]);
   const noEx=T.sessionEntry(7,st,null);assert.ok(noEx.warn.includes('해설 파일 없음'));assert.equal(noEx.ex,null);
   const bad=T.sessionEntry(7,st,ex.replace('[2] 정답 ①','[2] 정답 ②'));assert.ok(bad.warn.some(w=>/해설의 정답이 다른 문항: 2번/.test(w)));
+  // 영역을 쉼표로 나누거나 이름을 먼저 쓰면 전부 '독서'가 되지 않게 경고한다
+  const area=l=>T.sessionEntry(7,st.replace(/^# 영역:.*$/m,l),ex).warn.join('|');
+  assert.match(area('# 영역: 1 언어, 2~3 독서, 4~5 문학'),/영역을 읽지 못한 문항: 2~5번/);assert.match(area('# 영역: 독서 1-3 / 문학 4-5'),/영역을 읽지 못한 문항: 1~5번/);assert.match(area(''),/# 영역: 줄이 없음/);
+  assert.match(T.sessionEntry(7,st.replace(/^# 세트:.*$/m,'# 세트: 지문 2-3, 작품 4-5'),ex).warn.join('|'),/읽지 못한 줄: # 세트:/);
   const onlyEx=T.sessionEntry(8,null,ex);assert.equal(onlyEx.items.length,5);assert.ok(onlyEx.warn.includes('통계 파일 없음'));assert.ok(onlyEx.warn.some(w=>/정답 빈 문항 5개/.test(w)));
 });
 
