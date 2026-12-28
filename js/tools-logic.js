@@ -343,10 +343,12 @@ function bulkPlan(act,t,classes,o){
   });
 }
 /* 시험 관리 표의 순서: 지금 쓰는 차시가 맨 위, 그 아래로 지난 차시(최근 것부터), 아직 쓸 때가 안 된 차시는 맨 아래에 차례대로.
-   그냥 뒤집으면 미리 만들어 둔 마지막 차시가 맨 위로 온다. L: 차시 순서대로 [{used, rel}]. 마지막으로 쓴 차시의 결과를 공개했으면 다음 차시가 맨 위다. */
+   그냥 뒤집으면 미리 만들어 둔 마지막 차시가 맨 위로 온다. L: 차시 순서대로 [{used, rel, open}]. 마지막으로 쓴 차시의 결과를 공개했으면 다음 차시가 맨 위다.
+   응시 중인 차시가 있으면 그것이 맨 위다(뒤 차시를 잘못 열었다 닫은 적이 있어도 지금 하는 차시가 밀리지 않게). */
 function recentFirst(L){
   let k=-1;L.forEach((x,i)=>{if(x.used)k=i});
   if(k>=0&&L[k].rel&&k+1<L.length)k++;
+  const o=L.map(x=>!!x.open).lastIndexOf(true);if(o>=0)k=o;
   return [...L.slice(0,k+1).reverse(),...L.slice(k+1)];
 }
 const BULK_LABEL={open:'응시 열기',close:'응시 닫기',release:'결과 공개',key:'정답·해설 공개'};

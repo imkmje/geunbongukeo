@@ -52,7 +52,7 @@ function followOpen(c,was){
    (앞 반이 끝났다고 다음 차시가 올라오면, 아직 이 차시를 하지 않은 뒤 반에서 다음 차시를 잘못 열기 쉽다) */
 function manageOrder(cf){
   const lc=cf?[cf]:liveClasses(),rc=cf?lc:lc.filter(c=>(rosterLists()[c]||[]).length);
-  return recentFirst(testList().map(t=>({...t,used:lc.some(c=>!neverOpened(t,c)||recordsFor(t.id,c).length>0),rel:rc.length>0&&rc.every(c=>isRel(t,c))})));
+  return recentFirst(testList().map(t=>({...t,used:lc.some(c=>!neverOpened(t,c)||recordsFor(t.id,c).length>0),rel:rc.length>0&&rc.every(c=>isRel(t,c)),open:lc.some(c=>isOpen(t,c))})));
 }
 function myCls(){return classes().length?S.stuCls:''}
 function statusOf(t,c){if(c===undefined)c=(S.teacher||S.demo)&&!S.preview?S.cf:myCls();return testStatus(t,c?[c]:effClasses())}// js/tools-logic.js

@@ -226,3 +226,8 @@ test('시험 관리 순서: 지금 쓰는 차시가 맨 위, 지난 차시는 �
   assert.equal(f([1,3],[1,3]),'43215');// 건너뛴 차시도 제자리에
   assert.equal(f([1,2,3,4,5],[1,2,3,4,5]),'54321');assert.deepEqual(T.recentFirst([]),[]);
 });
+test('시험 관리 순서: 뒤 차시를 잘못 열었다 닫았어도 응시 중인 차시가 맨 위', () => {
+  const L=[{n:1,used:true,rel:false,open:true},{n:2,used:true,rel:false},{n:3}];
+  assert.equal(T.recentFirst(L).map(x=>x.n).join(''),'123');
+  assert.equal(T.recentFirst(L.map(x=>({...x,open:false}))).map(x=>x.n).join(''),'213');
+});
