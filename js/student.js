@@ -54,7 +54,9 @@ async function rpc(fn,args){
 const errHandled=err=>!!(err&&(err.handled||rpcErrorKind(err)));
 /* 시험 목록 읽기. 늦게 도착한 옛 답이 새 목록을 덮지 않게 순서를 세고, 그 사이 로그아웃했으면 버린다. */
 let homeSeq=0,homeDone=0;
-async function refreshHome(){const n=++homeSeq,tok=T.token;const d=await rpc('student_home',{p_token:tok});if(tok!==T.token||n<homeDone)return;homeDone=n;T.me=d;T.netErr=false}
+async function refreshHome(){const n=++homeSeq,tok=T.token;const d=await rpc('student_home',{p_token:tok});if(tok!==T.token||n<homeDone)return;homeDone=n;T.me=d;T.netErr=false;reopened()}
+/* '응시가 닫혀 못 냈다'는 안내가 떠 있는데 선생님이 그 시험을 다시 열었으면, 다시 내라는 안내로 바꾼다 */
+function reopened(){if(!T.closedOf||T.closedOf!==T.noticeOf||!T.notice)return;const t=(T.me?.tests||[]).find(x=>x.id===T.closedOf);if(!t?.is_open)return;T.closedOf=null;T.notice=`${sessionLabel(t.title,20)} 응시가 다시 열렸습니다. 고른 답이 남아 있으니 시험을 열어 확인하고 제출해 주세요.`}
 
 /* ---------- 화면 ---------- */
 const pwShow='<label class="pw-show"><input type="checkbox" data-pwshow> 비밀번호 보이기</label>';
@@ -306,12 +308,12 @@ async function submit(){
     else if(!same())return;
     else if(d.error==='closed'){
       // 쓰는 사이에 응시가 닫힘: 목록으로 돌아가 닫을 때까지 남는 안내를 띄운다. 임시 답안은 지우지 않는다(선생님이 다시 열면 이어서 낼 수 있게).
-      T.noticeOf=tid;T.notice=(here()?'':name+': ')+(lostSend[k]?CLOSED_UNSURE:had?CLOSED_EDIT:CLOSED_NOTICE);if(here()){T.view='home';T.confirm=false}
+      T.closedOf=T.noticeOf=tid;T.notice=(here()?'':name+': ')+(lostSend[k]?CLOSED_UNSURE:had?CLOSED_EDIT:CLOSED_NOTICE);if(here()){T.view='home';T.confirm=false}
       try{await refreshHome()}catch(err){if(!errHandled(err))console.error(err)}
       if(T.view==='home')window.scrollTo(0,0);
     }
     else if(here())T.sendErr='제출되지 않았습니다. 선생님이 시험을 고쳤을 수 있습니다. 새로고침한 뒤 답안을 확인하고 다시 내 주세요.';
-    else{T.noticeOf=tid;T.notice=name+' 답안이 제출되지 않았습니다. 그 시험을 다시 열어 답안을 확인하고 내 주세요.'}
+    else{T.closedOf=null;T.noticeOf=tid;T.notice=name+' 답안이 제출되지 않았습니다. 그 시험을 다시 열어 답안을 확인하고 내 주세요.'}
   }catch(err){if(!errHandled(err)){lostSend[k]=1;console.error(err);if(here())T.sendErr=SEND_FAIL();else if(same()){T.noticeOf=tid;T.notice=name+' 답안이 제출됐는지 확인하지 못했습니다. 그 시험을 다시 열어 한 번 더 내 주세요.'}}}
   finally{T.busy=false;T.sending=null;render()}
 }
