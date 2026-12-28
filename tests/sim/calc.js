@@ -26,6 +26,12 @@ const near=(a,b)=>Math.abs(a-b)<1e-9;const OUT=process.env.SHOTS;
   const exp=J(`select sid,typ,round(((avg(hit::int)-(select avg(hit::int) from chk y where y.cls='가상1반' and y.typ=x.typ))*100)::numeric,6)::float8 d from chk x where cls='가상1반' group by 1,2`);
   bad=exp.filter(r=>Math.abs(+heat[r.sid+r.typ]-r.d)>.5000001);ok(exp.length>30&&!bad.length,`누적 추이 학생×유형 ${exp.length}칸 `+JSON.stringify(bad.slice(0,2)));
   ok(await p.evaluate(()=>{const c=[...document.querySelectorAll('.heat tbody td[style]')],lo=c.filter(x=>+x.textContent<=-10);return lo.length>0&&c.every(x=>x.classList.contains('ht-lo')===(+x.textContent<=-10))}),'누적 추이: 흑백 인쇄용 낮은 칸 표시가 보이는 숫자와 맞음');
+  // 옮겨 온 학생 한 명의 답안만 있는 회차: 반 평균으로 읽히지 않게 알린다. 고르게 낸 때는 알리지 않는다
+  {const r=await p.evaluate(()=>{const keep=[S.tab,S.cf];S.tab='trend';S.cf='가상1반';render();const a=!!document.querySelector('#trFew');
+    const id=testList().filter(t=>recordsFor(t.id).length).at(-1).id,first=ident(recordsFor(id)[0].name),cut=[];
+    for(const d of [...Object.values(D().subs),...Object.values(D().manual)])if(d.answers?.[id]&&ident(d.name)!==first){cut.push([d,d.answers[id]]);delete d.answers[id]}
+    render();const n=recordsFor(id).length,b=document.querySelector('#trFew')?.innerText||'';cut.forEach(([d,v])=>{d.answers[id]=v});[S.tab,S.cf]=keep;render();return {a,b,n}});
+    ok(!r.a&&r.n===1&&/ 1명\./.test(r.b),'누적 추이: 답안이 아주 적은 회차를 알림 '+JSON.stringify(r))}
   // 파일: 누적 점수표
   await p.click('[data-act=tab][data-v=data]');await p.selectOption('#dxCCls','가상1반');const [dl]=await Promise.all([p.waitForEvent('download'),p.click('[data-act=dx-cum]')]);const csv=fs.readFileSync(await dl.path(),'utf8').replace(/^\uFEFF/,'').trim().split(/\r\n/).map(l=>l.split(','));
   if(process.env.SHOW)console.log(csv.slice(0,3),csv.at(-1));

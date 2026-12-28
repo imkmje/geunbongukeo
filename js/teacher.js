@@ -401,8 +401,11 @@ function viewTrend(){
   const satOf=nm=>stu[nm].sat<ans.length?` <span class="muted" style="font-weight:400">${stu[nm].sat}/${ans.length}회 응시</span>`:'';
   const hd=ans.map(({t,an})=>{const nt=natOf(t.id);if(!nt)return {hc:null,hn:null};const its=an.items.filter(x=>x.n&&nt[x.i]?.r!=null);if(its.length<2)return {hc:null,hn:null};return {hc:its.reduce((a,x)=>a+x.rate,0)/its.length,hn:its.reduce((a,x)=>a+nt[x.i].r,0)/its.length}});
   const hardCard=hd.some(x=>x.hc!=null)?`<div class="card"><h3>어려운 문항 정답률: ${grpWa()} 전국 (전국 오답률 상위 15문항 기준)</h3>${natTrendChart(ans.map(x=>x.t.title),[{name:grp(),color:'var(--s1)',values:hd.map(x=>x.hc)},{name:'전국',color:'var(--muted)',values:hd.map(x=>x.hn)}])}<p class="sub">${grp()} 선이 전국 선에 가까워지거나 넘어서면 어려운 문항을 다루는 힘이 늘고 있다는 뜻입니다.</p></div>`:'';
+  // 다른 회차의 3분의 1도 안 되는 인원만 낸 회차(옮겨 온 학생의 답안만 있는 때 등): 평균이 반 전체의 것처럼 읽히지 않게 알린다
+  const most=Math.max(...ans.map(x=>x.an.n)),few=ans.filter(x=>x.an.n*3<most);
+  const fewNote=few.length?`<p class="note" id="trFew">답안이 적은 회차가 있습니다: ${few.map(x=>`${esc(sessionLabel(x.t.title,12))} ${x.an.n}명`).join(', ')}. 이 회차의 평균은 ${grp()==='반'?'반 전체':'전체 학생'}의 평균으로 보지 마세요. 다른 반에서 옮겨 온 학생의 답안만 있을 때도 이렇게 나오고, 아래 표의 '몇 회 응시'에도 이 회차가 들어갑니다.</p>`:'';
   const typeMore=Math.max(0,Object.keys(tot).length-types.length);
-  return `<h2 class="print-only">${esc(S.cf||'전체')} 누적 추이 (${tl.length}회)</h2><div class="stack"><div class="grid2 pr-one">
+  return `<h2 class="print-only">${esc(S.cf||'전체')} 누적 추이 (${tl.length}회)</h2><div class="stack">${fewNote}<div class="grid2 pr-one">
    <div class="card"><h3>${grp()} 평균 추이 (100점 환산)</h3>${lineChart(ans.map(x=>x.t.title),[{name:grp()+' 평균',color:'var(--s1)',values:ans.map(x=>x.an.avgPct)}])}<p class="sub">회차마다 시험 난이도가 다르므로, 전국 정답률을 넣은 회차는 반 분석의 '차이' 열과 함께 보세요.</p></div>
    <div class="card"><h3>영역별 정답률 추이</h3>${lineChart(ans.map(x=>x.t.title),areas.map(a=>({name:a,color:AREA_COLOR[a],values:ans.map(x=>x.an.area[a]??null)})))}</div></div>${hardCard}
    <div class="card"><h3>학생 × 유형: ${grp()} 평균과의 차이 (%p, 전 회차 합산)</h3><p class="sub" style="margin-bottom:10px">파란 칸은 ${grp()} 평균보다 잘한 유형, 붉은 칸은 약한 유형입니다. 그 학생이 본 문항끼리만 견줍니다. 칸을 누르거나 마우스를 올리면 문항 수가 나오고, ${TYPE_MIN}문항보다 적으면 우연일 수 있어 색을 칠하지 않습니다.${typeMore?` 문항이 많은 유형 10개만 보입니다(${typeMore}개 유형은 빠짐).`:''}</p>
