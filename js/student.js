@@ -65,7 +65,7 @@ const pwShow='<label class="pw-show"><input type="checkbox" data-pwshow> 비밀�
 const SEND_FAIL=()=>'제출되지 않았을 수 있습니다. 인터넷 연결을 확인하고 다시 눌러 주세요. 마킹한 답은 '+kept();
 const sendErrBox=()=>T.sendErr?`<p class="send-err" id="sendErr" role="alert">${esc(T.sendErr)}</p>`:'';
 /* 못 낸 까닭이 길어 화면 아래로 넘치면 다 보이게 올린다 */
-const seeSendErr=()=>$('#sendErr')?.scrollIntoView({block:'nearest'});
+const seeSendErr=()=>see('#sendErr');
 function viewNetErr(){return `<div class="card empty" style="max-width:460px;margin:32px auto"><h2>서버에 연결하지 못했습니다</h2><p>인터넷 연결을 확인하고 다시 시도해 주세요. 로그인과 쓰던 답안은 그대로 남아 있습니다.</p><div class="row" style="justify-content:center"><button class="btn primary" data-act="retry-boot">다시 시도</button><button class="btn ghost" data-act="logout">로그아웃</button></div></div>`}
 function viewResErr(act){return `<div class="card empty"><h2>결과를 불러오지 못했습니다</h2><p>인터넷 연결을 확인하고 다시 눌러 주세요.</p><button class="btn primary" data-act="${act}" data-v="${esc(T.cur||'')}">다시 불러오기</button></div>`}
 const viewLoading=()=>`<div class="card empty loading"><h2>결과를 불러오는 중입니다</h2></div>`;

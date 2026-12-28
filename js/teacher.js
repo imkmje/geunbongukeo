@@ -677,8 +677,8 @@ document.addEventListener('click',async e=>{
     case 'demo-off':S.demo=null;S.selTest=null;S.edit=null;render();break;
     case 'copy-fb':copy($('#fbText').value,$('#fbText'));break;
     // '공개 자료 갱신': 이미 결과를 공개한 반의 학생용 반 통계만 다시 계산한다(공개하지 않은 반은 건드리지 않는다).
-    case 'open-ask':S.confirm='open:'+v;render();break;
-    case 'bulk-ask':{const [id,a]=v.split('|');b.disabled=true;if(!(await freshLoad())){render();break}S.bulk={tid:id,act:a,sel:bulkStart({id,...D().tests[id]},a)};S.confirm=null;render();break}
+    case 'open-ask':S.confirm='open:'+v;render();see('#app .confirm');break;
+    case 'bulk-ask':{const [id,a]=v.split('|');b.disabled=true;if(!(await freshLoad())){render();break}S.bulk={tid:id,act:a,sel:bulkStart({id,...D().tests[id]},a)};S.confirm=null;render();see('.bulk-box');break}
     case 'bulk-cancel':S.bulk=null;render();break;
     case 'bulk-go':await bulkGo();break;
     case 'mt-exp':S.mtExp=S.mtExp===v?null:v;S.confirm=null;render();break;
@@ -715,7 +715,7 @@ document.addEventListener('click',async e=>{
     case 'reload':if(S.loadErr&&S.session){await afterLogin(S.session);break}S.ready=false;render();try{await load();toast('새로 불러왔습니다')}catch(e){console.error(e);if(S.session)toast('새로 불러오지 못해 전에 읽은 자료를 보여 드립니다. 인터넷 연결을 확인해 주세요')}S.ready=true;render();break;
     case 'logout':S.session=null;S.teacher=false;S.lgMsg='';renderTabs();$('#app').innerHTML='<div class="card empty"><h2>로그아웃하는 중입니다</h2><p>로그인 화면이 나올 때까지 창을 닫지 마세요.</p></div>';await sb.auth.signOut({scope:'local'});/* 이 기기만. 기본값은 모든 기기의 로그인을 푼다 */S.live={tests:{},keys:{},stats:{},subs:{},manual:{},config:{},roster:{}};render();break;
     case 'edit-save':await saveEdit();break;
-    case 'imp-parse':S.importText=$('#impText').value;b.disabled=true;if(!(await freshLoad())){render();break}S.importPreview=parseImport(S.importText,S.importTest);S.impResult='';render();break;
+    case 'imp-parse':S.importText=$('#impText').value;b.disabled=true;if(!(await freshLoad())){render();break}S.importPreview=parseImport(S.importText,S.importTest);S.impResult='';render();see('.imp-pv');break;
     case 'sub-more':S.subN+=SUB_PAGE;render();break;
     case 'imp-save':await saveImport();break;
   }

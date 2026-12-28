@@ -342,3 +342,4 @@ details.more.opening[open]>:not(summary){animation:gb-rise .24s var(--ease) both
 .toast{width:max-content;max-width:min(560px,calc(100vw - 32px));word-break:keep-all}
 /* 휴대폰: 칸이 홀수일 때 마지막 칸이 홀로 반만 차지하지 않게 한 줄을 다 쓴다 */
 @media (max-width:560px){#app .tiles>.tile:last-child:nth-child(odd){grid-column:1/-1}}
+.imp-pv{scroll-margin:120px 0 16px}.mg-errs,.mg-unlock,.confirm{scroll-margin:70px 0 16px}

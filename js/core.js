@@ -44,6 +44,8 @@ const WAIT_MSG='처리하는 중입니다. 잠시만 기다려 주세요';
 function waitNote(){const w=setTimeout(()=>toast(WAIT_MSG,true),600);return ()=>{clearTimeout(w);const t=$('.toast');if(t&&!t.hidden&&t.textContent===WAIT_MSG){clearTimeout(toastT);t.hidden=true}}}
 /* 단추 밑에 뜨는 말이 화면 밖(작은 휴대폰, 글자판이 떠 있을 때)이면 보이는 만큼만 올린다 */
 function tell(el,m){if(!el)return;el.textContent=m;if(m)el.scrollIntoView({block:'nearest'})}
+/* 방금 누른 단추의 결과나 묻는 말이 화면 밖이면 보이는 만큼만 올린다 */
+const see=q=>$(q)?.scrollIntoView({block:'nearest'});
 async function copy(text,el){try{await navigator.clipboard.writeText(text);toast('복사했습니다')}catch(e){if(el){el.focus();el.select?.()}toast('자동 복사가 막혀 있습니다. 선택된 글을 직접 복사해 주세요')}}
 function lsGet(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
 /* 이 브라우저가 글을 저장해 두는지(쿠키 차단·저장 공간 가득 참이면 false) */
