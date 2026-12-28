@@ -173,7 +173,7 @@ const nearName=(a,b)=>a.length===b.length&&[...a].filter((x,i)=>x!==b[i]).length
 const hasAns=sid=>testList().some(t=>recordsFor(t.id,'',true).some(r=>ident(r.name)===sid));
 function swapNote(P){
   const l=[...P.move.filter(x=>x.oldName!==x.name),...P.rename.filter(x=>!nearName(x.oldName,x.name)&&hasAns(x.sid))];
-  return {n:l.length,msg:l.length?`학번은 같고 이름이 다른 학생이 ${l.length}명 있습니다(${l.slice(0,3).map(x=>`${x.sid} ${x.oldName} → ${x.name}`).join(', ')}${l.length>3?' 등':''}). 이름만 바뀐 같은 학생이면 저장해도 됩니다. 다른 학생이면 저장하지 마세요. 옛 학생의 답안·한마디·비밀번호가 새 학생 것이 됩니다. 옛 반을 숨기고 '내보내기·정리'에서 기록을 받아 둔 뒤 개인정보를 정리하면, 그 학번을 새 학생에게 쓸 수 있습니다. `:''};
+  return {n:l.length,msg:l.length?`학번은 같고 이름이 다른 학생이 ${l.length}명 있습니다(${l.slice(0,3).map(x=>`${x.sid} ${x.oldName} → ${x.name}`).join(', ')}${l.length>3?' 등':''}). 이름만 바뀐 같은 학생이면 저장해도 됩니다. 다른 학생이면 저장하지 마세요. 옛 학생의 답안·한마디·비밀번호가 새 학생 것이 됩니다. ${l.every(x=>x.from&&isHiddenCls(x.from))?'숨긴 옛 반을':"새 반을 하나 만들어 옛 학생만 '다른 반으로'로 옮기고, 그 반을 숨긴 다음"} '내보내기·정리'에서 기록을 받아 두고 개인정보를 정리하면, 그 학번을 새 학생에게 쓸 수 있습니다. `:''};
 }
 async function savePlan(P=MG().plan,c=MG().cls,asked){
   const M=MG();if(!P)return;if((P.move.length||(M.drop&&P.missing.length))&&!asked&&!(await freshLoad()))return;const cid=clsId(c);
