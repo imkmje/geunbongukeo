@@ -167,13 +167,15 @@ async function moveTo(uid,c){if(!(await freshLoad())){render();return}const s=st
 /* 명단으로 옮겨 오는 학생 가운데 지금 응시 중인 시험을 아직 안 내서, 옮기면 못 내게 되는 학생 수와 차시 */
 function cutMoves(P,c){let n=0;const ts=new Set();for(const x of P.move){const id=S.idx.studentBySid[x.sid]?.id;const t=id?cutTests(x.from,c,id):[];if(t.length){n++;t.forEach(k=>ts.add(k))}}return {n,ts:[...ts].join('·')}}
 async function savePlan(P=MG().plan,c=MG().cls,asked){
-  const M=MG();if(!P)return;if(P.move.length&&!asked&&!(await freshLoad()))return;const cid=clsId(c);
+  const M=MG();if(!P)return;if((P.move.length||(M.drop&&P.missing.length))&&!asked&&!(await freshLoad()))return;const cid=clsId(c);
   const up=[...P.add,...P.move,...P.rename].map(x=>({sid:x.sid,name:x.name,class_id:cid}));
   const out=M.drop?P.missing.map(x=>x.uid):[];
   // 다른 반 명단을 잘못 붙이면 그 반 학생이 통째로 옮겨 온다: 여러 명이 반을 옮길 때는 한 번 더 묻는다
   const by={};for(const x of P.move)if(x.from)by[x.from]=(by[x.from]||0)+1;const mv=Object.entries(by);
   const cut=asked?{n:0}:cutMoves(P,c);// 응시 중에 옮기면 답안을 못 내게 되는 학생이 있으면 한 명이라도 묻는다
   if(!asked&&(cut.n||mv.reduce((n,x)=>n+x[1],0)>=3)&&!await ask({title:'다른 반 학생을 옮기기',msg:`${mv.map(([k,n])=>`'${k}' 학생 ${n}명`).join(', ')}이 '${c}'(으)로 옮겨집니다. ${cut.n?`그 가운데 ${cut.n}명은 지금 응시 중인 ${cut.ts} 답안을 아직 내지 않았고, ${c}에서 응시를 열기 전에는 낼 수 없습니다. `:''}옮긴 학생에게는 새 반에 공개한 시험 결과만 보입니다. 붙여넣은 명단이 '${c}' 명단이 맞나요?`,ok:'옮겨서 저장',danger:true}))return;
+  const gone=out.length?cutMoves({move:P.missing.map(x=>({sid:x.sid,from:c}))},''):{n:0};// 명단에 없어 빼는 학생도 응시 중이면 알린다('반에서 빼기'와 같다)
+  if(gone.n&&!await ask({title:'명단에 없는 학생 빼기',msg:`붙여넣은 명단에 없는 ${out.length}명을 ${c}에서 뺍니다. 그 가운데 ${gone.n}명은 지금 응시 중인 ${gone.ts} 답안을 아직 내지 않았고, 빼면 낼 수 없습니다.`,ok:'빼고 저장',danger:true}))return;
   const ok=await api(async()=>{
     if(up.length)chk(await sb.from('students').upsert(up,{onConflict:'sid'}));
     if(out.length)chk(await sb.from('students').update({class_id:null}).in('id',out));
