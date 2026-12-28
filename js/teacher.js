@@ -223,7 +223,10 @@ function keepKeys(){
 function renderKeep(){
   const pj=document.querySelector('.proj'),py=pj?pj.scrollTop:0,y=scrollY,K=keepKeys(),sm=K.dt.find(([,e])=>e.querySelector('summary')===document.activeElement)?.[0];
   const tb=new Map(K.tb.filter(([,e])=>e.scrollLeft).map(([k,e])=>[k,e.scrollLeft])),dt=new Map(K.dt.map(([k,e])=>[k,e.open]));
+  // 적어 두고 아직 누르지 않은 글(학생 추가의 학번·이름, 새 반 이름, 화면 제목)은 저절로 다시 그릴 때 지워지지 않게 옮긴다. 서버 값이 바뀐 칸은 새 값을 따른다
+  const T='#app input[id],#app textarea[id]',ed=el=>/^(textarea|text|search|number|)$/.test(el.type),ty=[...document.querySelectorAll(T)].filter(e=>ed(e)&&e.value!==e.defaultValue).map(e=>[e.id,e.defaultValue,e.value]);
   render();
+  for(const [id,d,v] of ty){const e=document.getElementById(id);if(e&&ed(e)&&e.defaultValue===d&&e.value===d){e.value=v}}
   const N=keepKeys();for(const [k,e] of N.dt)if(dt.has(k)&&e.open!==dt.get(k))e.open=dt.get(k);
   if(sm&&document.activeElement===document.body)N.dt.find(([k])=>k===sm)?.[1].querySelector('summary')?.focus({preventScroll:true});
   for(const [k,e] of N.tb)if(tb.has(k))e.scrollLeft=tb.get(k);
