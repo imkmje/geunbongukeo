@@ -82,6 +82,8 @@ function parseNat(E,text){
   const H={},lost=[];let keyBad=[];
   for(const raw of lines){const h=raw.trim().match(/^[#＃]\s*(정답|배점\s*3\s*점(?:\s*문항)?|3\s*점\s*문항|영역|세트|유형)\s*[:：]\s*(.*)$/);if(!h){const w=raw.trim().match(/^[#＃]\s*(정답|배점|3\s*점|영역|세트|유형)(?![가-힣])/);if(w)lost.push(w[1]);continue}
     const k=h[1].startsWith('정답')?'정답':h[1].startsWith('영역')?'영역':h[1].startsWith('세트')?'세트':h[1].startsWith('유형')?'유형':'3점';if(!(k in H))H[k]=h[2]}
+  // 제대로 적은 줄이 따로 있으면, 같은 낱말로 시작하는 설명 줄('# 유형 이름은 …')은 못 읽은 줄로 치지 않는다
+  for(let i=lost.length-1;i>=0;i--)if((/^(배점|3)/.test(lost[i])?'3점':lost[i]) in H)lost.splice(i,1);
   const common=()=>E.items.map((it,i)=>it.el?-1:i).filter(i=>i>=0);
   const byNo=no=>E.items.findIndex(it=>String(it.no)===String(no)&&!it.el);
   // 1) 정답 줄이 먼저: 정답 개수가 곧 문항 수이므로, 선택과목이 없는 시험이면 문항표 길이를 맞춘다.
@@ -221,9 +223,9 @@ function rosterPlan(text,cls,students){
     const sid=m[1];const after=line.slice(m.index+m[0].length);
     const nr=rosterName(after,/[\t,|]/.test(line));
     if(nr.err){P.errors.push({line:no,text:short,msg:nr.err});return}
-    // 두 단으로 된 명단을 그대로 붙여넣은 줄: 뒤 학생이 말없이 빠지지 않게(같은 학년 학번 뒤에 이름이 이어질 때만)
-    const m2=[...after.matchAll(/(?<!\d)(\d{5})(?!\d)[\s,|]*[가-힣]{2,5}(?![가-힣])/g)].find(x=>x[1]!==sid&&x[1][0]===sid[0]);
-    if(m2){P.errors.push({line:no,text:short,msg:`한 줄에 학생이 두 명 이상 있습니다(${sid}, ${m2[1]}). 한 줄에 한 명씩 나눠 적어 주세요`});return}
+    // 두 단으로 된 명단을 그대로 붙여넣은 줄: 뒤 학생이 말없이 빠지지 않게(같은 학년 학번 뒤에 이름이 이어질 때만. '12345 가상시 가상구'처럼 글이 더 이어지면 우편번호와 주소로 본다)
+    const m2=[...after.matchAll(/(?<!\d)(\d{5})(?!\d)[\s,|]*[가-힣]{2,5}(?![가-힣]| +[가-힣])/g)].find(x=>x[1]!==sid&&x[1][0]===sid[0]&&x[1].slice(1,3)!=='00');
+    if(m2){P.errors.push({line:no,text:short,msg:`한 줄에 학생이 두 명 이상 있습니다(${sid}, ${m2[1]}). 한 줄에 한 명씩 나눠 적고, 뒤의 글이 학생이 아니면 지워 주세요`});return}
     if(seen[sid]){P.errors.push({line:no,text:short,msg:`학번 ${sid}${josa(sid,'이/가')} ${seen[sid]}번째 줄에도 있습니다`});return}
     seen[sid]=no;
     const name=nr.name;const ex=bySid[sid];const row={line:no,sid,name};

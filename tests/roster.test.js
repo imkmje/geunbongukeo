@@ -132,6 +132,6 @@ test('학번·이름 찾기: 빈칸 수·차례·붙여쓰기와 상관없이 �
 });
 
 test('두 단으로 된 명단: 뒤 학생이 말없이 빠지지 않게 알린다',()=>{
-  const P=rosterPlan('20109 가나다\t20110\t라마바\n20111\t사아자\t30412\n1 20112 차카타 2\n20113 하하하 12345 가상시 가상구 가상로길동네','가반',[]);
-  assert.deepEqual(P.errors.map(e=>[e.line,/두 명 이상/.test(e.msg)]),[[1,true]]);assert.deepEqual(P.add.map(x=>x.sid),['20111','20112','20113']);
+  const P=rosterPlan('20109 가나다\t20110\t라마바\n20111\t사아자\t30412\n1 20112 차카타 2\n20113 하하하 12345 가상시 가상구 가상로길동네\n10114 거너더 10234 가상시 가상구\n10115\t러머버\t10023\t보호자','가반',[]);
+  assert.deepEqual(P.errors.map(e=>[e.line,/두 명 이상/.test(e.msg)]),[[1,true]]);assert.deepEqual(P.add.map(x=>x.sid).sort(),['20111','20112','20113','10114','10115'].sort());
 });

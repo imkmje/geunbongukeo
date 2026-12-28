@@ -184,5 +184,6 @@ test('통계 글: 정답 줄에 다른 숫자가 섞여도 뒤 정답이 밀리�
   const {parseNat,rangeWarn}=require('../js/logic.js');const go=t=>{const E={items:Array.from({length:5},(_,i)=>({no:String(i+1),area:'독서',type:'',pts:2,el:''})),key:[],nat:[],ex:[],tags:[]};const r=parseNat(E,t);return [E.key.join(''),E.items.length,rangeWarn(r)]};
   assert.deepEqual(go('# 정답: 31624').slice(0,2),['31024',5]);assert.match(go('# 정답: 31624')[2],/비워 둔 문항: 3번/);
   assert.equal(go('# 정답: 31524\n# 배점 3점 문항: 없음\n# 전국 정답률은 상위 15문항만\n# 정답률 참고')[2],'');
+  assert.equal(go('# 유형 이름은 임시로 붙임\n# 정답: 31524\n# 유형: 1~5 추론')[2],'');
   assert.match(go('# 정답: 31524\n# 유형 1 추론')[2],/읽지 못한 줄: # 유형/);assert.match(go('# 정답: 31524\n# 3점: 2')[2],/읽지 못한 줄: # 3점/);assert.match(go('# 정답: 31524\n# 배점 3점 문항: 다섯')[2],/# 배점 3점 문항/);
 });
