@@ -205,7 +205,14 @@ const SLEEP_MSG='다른 사이트는 잘 열리는데 여기만 계속 안 되�
 function viewLogin(){return `<div class="card" style="max-width:420px;margin:32px auto"><h2>교사 로그인</h2><form id="loginForm" class="stack" style="margin-top:14px"><label class="f">아이디 또는 이메일<input type="text" id="lgEmail" autocomplete="username" autocapitalize="off" spellcheck="false" required></label><label class="f">비밀번호<input type="password" id="lgPw" autocomplete="current-password" required></label><button class="btn primary" type="submit">로그인</button><p class="sub" id="lgMsg" role="status">${esc(S.lgMsg||'')}</p></form><div class="row" style="margin-top:6px"><a class="btn ghost small" href="./">학생 화면으로</a></div></div>`}
 /* ---------- 렌더 스케줄 (입력 중에는 다시 그리지 않음) ---------- */
 let dirty=false;
-function busy(){const a=document.activeElement;return a&&$('#app').contains(a)&&(a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&a.type!=='button')||a.tagName==='SELECT')}
+/* 찾기 칸·체크 칸·다 고른 고르기 칸은 커서만 남아 있고 FIELD_MS 동안 건드리지 않으면 쓰는 중으로 보지 않는다
+   (커서를 둔 채 화면을 보고만 있으면 제출 수가 옛것에 멈춰 있던 것). 글을 쓰는 칸은 언제나 기다린다. render()가 커서 자리를 되돌린다. */
+const FIELD_MS=5000;let fieldAt=0,selOpen=false;
+for(const k of ['keydown','input','pointerdown'])document.addEventListener(k,e=>{fieldAt=Date.now();if(k!=='input')selOpen=e.target.tagName==='SELECT'},true);
+document.addEventListener('change',()=>{selOpen=false},true);
+function busy(){const a=document.activeElement;if(!a||!$('#app').contains(a))return false;const quiet=Date.now()-fieldAt>=FIELD_MS;
+  if(a.tagName==='SELECT')return selOpen||!quiet;if(a.tagName==='INPUT')return a.type!=='button'&&!(/^(search|checkbox|radio)$/.test(a.type)&&quiet);return a.tagName==='TEXTAREA'}
+setInterval(()=>{if(dirty&&!busy()){dirty=false;renderKeep()}},2000);
 function schedule(){if(busy()){dirty=true;return}renderKeep()}
 /* 저절로 다시 그릴 때: 교사가 보던 자리(해설 화면을 내린 위치, 옆으로 민 표, 펼쳐 둔 해설)를 그대로 되살린다 */
 function keepKeys(){
@@ -272,7 +279,7 @@ function render(){
   if(composing&&S.session&&composing.isConnected&&document.activeElement===composing&&$('#app').contains(composing)){renderLater=true;return}
   renderLater=false;
   const y=scrollY,ae=document.activeElement,af=ae===document.body&&lastBtn&&lastBtn.disabled?lastBtn:ae,fa=af&&af.tagName==='BUTTON'&&($('#app').contains(af)||$('#tabs').contains(af))&&af.dataset.act?[af.dataset.act,af.dataset.v||'']:null;
-  const ty=af&&(af.tagName==='TEXTAREA'||(af.tagName==='INPUT'&&/^(text|search|)$/.test(af.type)))&&$('#app').contains(af)&&(af.id||af.dataset.fbk),fi=ty?{id:af.id,k:af.dataset.fbk,tag:af.tagName,s:af.selectionStart,e:af.selectionEnd}:null;
+  const ty=af&&(af.tagName==='TEXTAREA'||(af.tagName==='INPUT'&&/^(text|search|checkbox|)$/.test(af.type))||af.tagName==='SELECT')&&$('#app').contains(af)&&(af.id||af.dataset.fbk),fi=ty?{id:af.id,k:af.dataset.fbk,tag:af.tagName,s:af.selectionStart,e:af.selectionEnd}:null;
   recMemo={};try{renderView()}finally{recMemo=null}enterView($('#app'),VG.next(teacherViewKey(S)));
   // 글을 적던 칸이면 같은 칸의 같은 자리로 초점을 되돌린다(저장이 끝나 다시 그려도 이어서 적을 수 있게)
   if(fi&&!$('#app').contains(document.activeElement)){const n=fi.k?[...document.querySelectorAll('.fb-text')].find(x=>x.dataset.fbk===fi.k):document.getElementById(fi.id);if(n&&n.tagName===fi.tag&&!n.disabled){n.focus({preventScroll:true});try{if(fi.s!=null)n.setSelectionRange(fi.s,fi.e)}catch(_){}}}

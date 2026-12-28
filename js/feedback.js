@@ -119,6 +119,7 @@ function frAutoNote(){
 }
 function frAutoText(){const A=FR.auto;
   if(A.err)return `<span style="color:var(--bad)">${esc(A.err)}</span>`;
+  if(dirty&&busy())return '<b>새로 들어온 답이 있습니다.</b> 지금 쓰는 칸 밖을 누르면 숫자가 바뀝니다.';
   if(!A.at||A.tid!==S.selTest)return '현황을 15초마다 자동으로 다시 읽습니다.';
   const sec=Math.round((Date.now()-A.at)/1000);const tm=new Date(A.at).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
   return `${sec<20?'방금 갱신':sec+'초 전 갱신'} · ${esc(tm)} · 이 탭을 보고 있는 동안 15초마다 다시 읽습니다.`}
@@ -145,7 +146,7 @@ async function frAutoRefresh(){
       for(const x of rt){const sid=S.idx.studentById[x.student_id]?.sid;if(sid)FR.rt[tid+'|'+sid]={answers:x.answers,at:x.submitted_at}}
       lvPatch(tid,sub);// js/live.js: 그 시험 답안만 바꿔 끼운다
     }
-    if((changed||first)&&S.tab==='class'&&S.selTest===tid){schedule();return}// 입력 중이면 끝난 뒤에 다시 그린다
+    if((changed||first)&&S.tab==='class'&&S.selTest===tid){schedule();if(!dirty)return}// 입력 중이면 끝난 뒤에 다시 그리고, 그때까지는 새 답이 있다고 적는다
   }catch(e){console.error(e);A.err='현황을 읽지 못했습니다. 인터넷 연결을 확인해 주세요.'}
   finally{A.busy=false}
   const el=document.getElementById('frAuto');if(el)el.innerHTML=frAutoText();
