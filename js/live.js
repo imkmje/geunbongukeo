@@ -125,10 +125,12 @@ document.addEventListener('click',async e=>{
     case 'lv-test':if(L.tid!==v)L.err='';L.tid=v;L.at=0;render();lvRefresh();break;
     case 'lv-refresh':lvRefresh();if(!S.demo)render();break;
     case 'lv-proj':{const t=lvTest();if(t&&lvClasses().some(c=>!isHiddenCls(c)&&isOpen(t,c))){toast('응시를 닫은 뒤에 해설 화면을 열 수 있습니다');break}L.proj=true;L.showKey=false;render();break}// 열 때마다 정답은 가린 채로(앞 시험·앞 반에서 보이게 둔 것이 이어지지 않게)
-    case 'lv-proj-off':L.proj=false;if(document.fullscreenElement)document.exitFullscreen?.();render();break;
+    case 'lv-proj-off':if(document.fullscreenElement)document.exitFullscreen?.();projOff();break;
     case 'lv-sort':L.sort=v;render();break;
     case 'lv-key':L.showKey=!L.showKey;renderKeep();break;
     case 'lv-full':if(document.fullscreenElement)document.exitFullscreen?.();else document.documentElement.requestFullscreen?.().catch(()=>toast('이 브라우저에서는 전체 화면을 쓸 수 없습니다. F11 키를 눌러 보세요'));break;
   }
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.lv?.proj&&S.tab==='live'&&!document.querySelector('dialog[open]')){S.lv.proj=false;render()}});
+/* 해설 화면을 닫으면 열었던 단추 자리로 돌아온다(폰에서 맨 위로 튀거나 키보드 초점을 잃지 않게) */
+function projOff(){S.lv.proj=false;render();const b=document.querySelector('[data-act=lv-proj]');if(b){b.scrollIntoView({block:'nearest',behavior:'instant'});b.focus({preventScroll:true})}}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.lv?.proj&&S.tab==='live'&&!document.querySelector('dialog[open]'))projOff()});

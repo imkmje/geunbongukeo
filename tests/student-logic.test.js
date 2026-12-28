@@ -41,7 +41,7 @@ test('blankNos · blankSentence: "7번, 9번이 비어 있습니다. 그대로 �
   const many=Array.from({length:13},(_,k)=>({i:k,no:String(k+1)}));
   assert.equal(S.blankNos(many,3),'1번, 2번, 3번 외 10문항');
   assert.equal(S.blankSentence(many,3),'1번, 2번, 3번 외 10문항이 비어 있습니다. 그대로 낼까요?');
-  assert.equal(S.blankNos(l,10,x=>`[${x.no}]`),'[7], [9]','번호 하나를 다르게 쓸 수 있다');
+  assert.equal(S.blankNos(l,10,x=>`[${x.no}]`),'[7] [9]','번호를 단추로 쓰면 쉼표 없이 띄운다');
 });
 
 test('noRange: 이어지는 번호는 2~5번처럼',()=>{

@@ -24,10 +24,10 @@ function blankList(items,answers,idx){
   const list=idx||(items||[]).map((_,i)=>i);
   return list.filter(i=>!/[1-5]/.test(a[i]||'')).map(i=>({i,no:String(items?.[i]?.no??(i+1))}));
 }
-/* '7번, 9번' (max개를 넘으면 '… 외 N문항'). fmt로 번호 하나를 다르게 쓸 수 있다(화면에서는 누르는 단추) */
-function blankNos(list,max=10,fmt=x=>x.no+'번'){
+/* '7번, 9번' (max개를 넘으면 '… 외 N문항'). fmt로 번호 하나를 다르게 쓸 수 있다(화면에서는 누르는 단추). 단추는 테두리로 나뉘므로 쉼표 없이 띄어 쓴다(쉼표가 다음 줄 맨 앞으로 밀리지 않게) */
+function blankNos(list,max=10,fmt){
   const n=(list||[]).length;if(!n)return '';
-  const shown=list.slice(0,max).map(fmt).join(', ');
+  const shown=list.slice(0,max).map(fmt||(x=>x.no+'번')).join(fmt?' ':', ');
   return n>max?`${shown} 외 ${n-max}문항`:shown;
 }
 /* 제출 확인 문장: '7번, 9번이 비어 있습니다. 그대로 낼까요?' */
