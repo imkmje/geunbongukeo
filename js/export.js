@@ -59,10 +59,10 @@ async function dxBackup(){
 
 /* ---------- 화면 ---------- */
 function viewData(){
-  const X=DX();const ts=testList();const cl=allClasses();
-  if(X.tid&&!D().tests[X.tid])X.tid='';if(!X.tid&&ts.length)X.tid=defaultTestId(cl.length?cl:[""]);// 가장 최근에 열었거나 공개한(또는 답안이 들어온) 시험
+  const X=DX();const ts=testList();const now=allClasses().filter(c=>!isHiddenCls(c)),cl=[...now,...allClasses().filter(isHiddenCls)];// 지금 쓰는 반이 먼저, 숨긴 반은 뒤에
+  if(X.tid&&!D().tests[X.tid])X.tid='';if(!X.tid&&ts.length)X.tid=defaultTestId(now.length?now:cl.length?cl:[""]);// 가장 최근에 열었거나 공개한(또는 답안이 들어온) 시험
   if(X.tcls&&!cl.includes(X.tcls))X.tcls='';if(!X.ccls||!cl.includes(X.ccls))X.ccls=cl[0]||'';
-  const clsOpt=(sel,all)=>(all?`<option value="" ${sel?'':'selected'}>모든 반</option>`:'')+cl.map(c=>`<option value="${esc(c)}" ${c===sel?'selected':''}>${esc(c)}${isHiddenCls(c)?' (숨김)':''}</option>`).join('');
+  const clsOpt=(sel,all)=>(all?`<option value="" ${sel?'':'selected'}>모든 반${now.length<cl.length?' (숨긴 반 포함)':''}</option>`:'')+cl.map(c=>`<option value="${esc(c)}" ${c===sel?'selected':''}>${esc(c)}${isHiddenCls(c)?' (숨김)':''}</option>`).join('');
   let h=`<div class="stack"><div class="card"><h2>자료 내보내기</h2><p class="sub">엑셀에서 바로 열리는 CSV 파일로 내려받습니다. 학생 비밀번호와 로그인 정보는 어떤 파일에도 들어가지 않습니다. 숨긴 반도 고를 수 있습니다.</p></div>
   <div class="grid2"><div class="card"><h3>시험별 성적</h3><p class="sub" style="margin-bottom:10px">한 시험의 학생별 점수와 문항별 답·정답 여부(O/X)입니다. 답하지 않은 문항은 '비움', 아직 안 낸 학생은 '미제출', 응시를 연 적 없는 반의 학생은 '응시 전'으로 들어갑니다. 반에서 뺀 학생은 들어가지 않습니다(답안은 전체 백업에 남습니다).</p>
     ${ts.length?`<div class="row" style="align-items:flex-end"><label class="f" style="flex:2;min-width:180px">시험<select id="dxTest">${ts.map(t=>`<option value="${t.id}" ${t.id===X.tid?'selected':''}>${esc(t.title)}</option>`).join('')}</select></label><label class="f" style="flex:1;min-width:120px">반<select id="dxTCls">${clsOpt(X.tcls,true)}</select></label><button class="btn primary" data-act="dx-test">CSV 내려받기</button></div>`:'<p class="muted">아직 시험이 없습니다.</p>'}</div>

@@ -68,6 +68,7 @@ let pass=0,fail=0;const ok=(c,m)=>{c?pass++:fail++;console.log(c?'  ok ':'FAIL '
     await p.evaluate(()=>{S.tab='classes';MG().panel='new';render()});await p.fill('#mgNewName','새봄반');await p.click('#mgNewForm button');await p.waitForSelector('#rosterText');const now=await at();
     const fresh=await p.evaluate(async()=>{S.selTest=null;S.lv.tid=null;await load();return defaultTestId()}).then(id=>Ts.indexOf(id)+1);
     ok(was==='6:6'&&now==='1:1'&&fresh===1,'새 과정의 새 반은 1차시부터 '+[was,now,fresh]);
+    const ex=await p.evaluate(()=>{S.dx=null;S.tab='data';render();const o=s=>[...document.querySelectorAll(s+' option')].map(x=>x.textContent);return [document.querySelector('#dxCCls').value,o('#dxTCls').slice(0,2).join(),document.querySelector('#dxTest').selectedIndex].join('/')});ok(ex==='새봄반/모든 반 (숨긴 반 포함),새봄반/0','내보내기도 지금 쓰는 반이 먼저 '+ex);
     q("update classes set hidden=false");q("delete from classes where name='새봄반'");await p.evaluate(async()=>{await load();MG().panel=null;MG().cls='';S.tab='class';render()})}
   // 키보드만 쓸 때: 응시 열기 → 물음은 '취소'부터, 열고 나면 '응시 닫기'로, 닫으면 다시 '응시 열기'로 초점이 이어진다
   {q('delete from test_class');await p.evaluate(()=>load());await p.evaluate(()=>{S.tab='class';S.cf='가상1반';render()});const act=()=>p.evaluate(()=>document.activeElement?.dataset?.act||'없음'),en=async w=>{await p.keyboard.press('Enter');for(let i=0;i<60&&await act()!==w;i++)await p.waitForTimeout(50);return act()};
