@@ -123,3 +123,10 @@ test('학생 리포트 찾기: 찾은 학생이 아닌 리포트가 보이면 �
   assert.equal(findNote('10102',[],[cur],cur),'10102 가상나: 이 시험에 낸 답안이 없습니다.');// 보던 학생이 바로 그 결석생
   assert.match(findNote('가',[cur],['a','b','c','d'],cur),/^a, b, c 외 1명: 이 시험에/);
 });
+
+test('학번·이름 찾기: 빈칸 수·차례·붙여쓰기와 상관없이 찾고, 찾은 수를 전체와 함께 적는다',()=>{
+  const {nameHit,findCount}=require('../js/logic.js');const n='10102 가상나';
+  for(const q of ['','  ','10102','상나',' 10102 ','10102  가상나','가상나 10102','10102가상나','102\t가상'])assert.ok(nameHit(n,q),q);
+  for(const q of ['10103','10102 가상다','나가'])assert.ok(!nameHit(n,q),q);
+  assert.equal(findCount('',33,33,30),'33명 중 30명 보임');assert.equal(findCount('10101',33,0,0),'33명 중 0명 찾음');assert.equal(findCount('가',68,40,30),'68명 중 40명 찾음 (30명 보임)');
+});

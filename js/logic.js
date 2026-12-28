@@ -376,6 +376,11 @@ function errKo(e){
   return m||'까닭을 알 수 없습니다. 조금 뒤에 다시 눌러 주세요';
 }
 
+/* 학번·이름 찾기: 빈칸으로 나눈 말이 모두 들어 있으면 맞는 학생이다(빈칸이 여러 개거나, 이름을 먼저 적거나, 붙여 적어도 찾는다). */
+const findParts=q=>tidy(q).split(/\s+/).filter(Boolean);
+function nameHit(name,q){const n=String(name).replace(/\s+/g,'');return findParts(q).every(x=>n.includes(x))}
+/* 표 위 '찾기' 옆의 수: 찾는 말이 있으면 '33명 중 1명 찾음', 없으면 '33명 중 30명 보임' */
+const findCount=(q,all,hit,shown)=>findParts(q).length?`${all}명 중 ${hit}명 찾음${shown<hit?` (${shown}명 보임)`:''}`:`${all}명 중 ${shown}명 보임`;
 /* 학생 리포트 '찾기' 결과 한 줄. hits=찾은 학생 이름들, absent=찾은 말에 맞지만 이 시험에 답안이 없는 학생 이름들, cur=지금 보고 있는 학생.
    아래에 보이는 리포트가 찾은 학생의 것이 아니면 꼭 알린다(한마디를 엉뚱한 학생에게 적지 않게). 알릴 것이 없으면 빈 글 */
 function findNote(q,hits,absent,cur){
@@ -388,4 +393,4 @@ function findNote(q,hits,absent,cur){
   return l.length?l.join('. ')+'.':'';
 }
 
-if(typeof module!=='undefined'&&module.exports)module.exports={josa,findNote,newUuid,parseNos,rangeWarn,exShown,rnd,nfc,tidy,toDigits,pasteSession,wrongSession,exMismatch,oddText,exHeads,typeGap,TYPE_MIN,setState,errKo,serverBusy,fnMissing,retryEarly,retryKind,teacherLoginMsg,lockSig,noRange,localDate,fillKey,rosterName,NAME_MAX,sessionLabel,testOrder,visibleClasses,loginErrorMsg,rosterPlan,parseNat,parseEx,parseRanges,pwProblem,PW_MIN,EX_MAX,explainPriority,DISC_MIN_N,discRank,itemDisc};
+if(typeof module!=='undefined'&&module.exports)module.exports={josa,nameHit,findCount,findNote,newUuid,parseNos,rangeWarn,exShown,rnd,nfc,tidy,toDigits,pasteSession,wrongSession,exMismatch,oddText,exHeads,typeGap,TYPE_MIN,setState,errKo,serverBusy,fnMissing,retryEarly,retryKind,teacherLoginMsg,lockSig,noRange,localDate,fillKey,rosterName,NAME_MAX,sessionLabel,testOrder,visibleClasses,loginErrorMsg,rosterPlan,parseNat,parseEx,parseRanges,pwProblem,PW_MIN,EX_MAX,explainPriority,DISC_MIN_N,discRank,itemDisc};

@@ -182,16 +182,15 @@ window.addEventListener('beforeprint',()=>{if(S.tab==='class'&&document.querySel
 window.addEventListener('afterprint',()=>{if(FR.printAll){FR.printAll=false;renderKeep()}});
 /* 학생별 표 거르기: 반(전체일 때만) + 학번·이름 찾기 + FR_PAGE명씩 '더 보기'. 입력 칸을 연 학생은 늘 보이게 한다. */
 function frTblRows(recs){
-  const F=FR.tf;const q=tidy(F.q).trim();
-  const L=recs.filter(r=>(!F.cls||S.cf||r.cls===F.cls)&&(!q||r.name.includes(q)));
+  const F=FR.tf,B=recs.filter(r=>!F.cls||S.cf||r.cls===F.cls),L=B.filter(r=>nameHit(r.name,F.q));
   let n=Math.max(FR_PAGE,F.n);const oi=FR.open?L.findIndex(r=>frSid(r)===FR.open):-1;if(oi>=n)n=oi+1;
   if(FR.printAll)n=L.length;
-  return {all:L,shown:L.slice(0,n),rest:Math.max(0,L.length-n)};
+  return {base:B,all:L,shown:L.slice(0,n),rest:Math.max(0,L.length-n)};
 }
 function frTblFilter(recs){
   if(recs.length<=30&&!FR.tf.q&&!FR.tf.cls)return '';
-  const cs=[...new Set(recs.map(r=>r.cls).filter(Boolean))];const T=frTblRows(recs);
-  return `<div class="row fr-tf no-print" style="margin-bottom:8px">${!S.cf&&cs.length>1?`<label class="f">반<select id="frTcls"><option value="">모든 반</option>${cs.map(c=>`<option ${c===FR.tf.cls?'selected':''}>${esc(c)}</option>`).join('')}</select></label>`:''}<label class="f" style="flex:1;min-width:160px;max-width:280px">학번·이름 찾기<input type="search" id="frTq" value="${esc(FR.tf.q)}" placeholder="예: 20315 또는 김하늘" autocomplete="off"></label><span class="sub" style="align-self:flex-end">${T.all.length}명 중 ${T.shown.length}명 보임</span></div>`;
+  const cs=[...new Set(recs.map(r=>r.cls).filter(Boolean))];const T=frTblRows(recs),no=findLine(FR.tf.q,recs,S.cf||FR.tf.cls);
+  return `<div class="row fr-tf no-print" style="margin-bottom:8px">${!S.cf&&cs.length>1?`<label class="f">반<select id="frTcls"><option value="">모든 반</option>${cs.map(c=>`<option ${c===FR.tf.cls?'selected':''}>${esc(c)}</option>`).join('')}</select></label>`:''}<label class="f" style="flex:1;min-width:160px;max-width:280px">학번·이름 찾기<input type="search" id="frTq" value="${esc(FR.tf.q)}" placeholder="예: 20315 또는 김하늘" autocomplete="off"></label><span class="sub" style="align-self:flex-end">${findCount(FR.tf.q,T.base.length,T.all.length,T.shown.length)}</span></div>${no?`<p class="note no-print" role="status">${esc(no)}</p>`:''}`;
 }
 
 /* ----- 한마디 입력 칸 ----- */

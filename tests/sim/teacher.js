@@ -15,6 +15,7 @@ const sql=q=>execFileSync('psql',['-h','127.0.0.1','-p','54329','-U','postgres',
   // 제출 현황 표
   await t.click('[data-act=tab][data-v=manage]');await t.selectOption('#impTest',{index:0});
   ok(await t.locator('#subBox tbody tr').count()===30,'제출 현황 30줄부터');
+  await t.fill('#subQ','99999');ok(/찾는 학생이 없습니다/.test(await t.locator('#subBox .note').innerText()),'제출 현황: 없는 학생을 찾으면 알림');await t.fill('#subQ','');
   await t.locator('#subQ').pressSequentially('1020');ok(await t.locator('#subBox tbody tr').count()===9&&await t.inputValue('#subQ')==='1020','제출 현황 찾기(칸이 안 사라짐)');
   await t.fill('#subQ','');await t.click('[data-act=sub-more]');ok(await t.locator('#subBox tbody tr').count()===60,'더 보기');
   // 결과 공개 뒤 정답 정정

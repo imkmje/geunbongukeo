@@ -370,10 +370,14 @@ function viewClass(){
 /* 학생 리포트 학생 고르기: 반(전체일 때만) + 학번·이름 찾기 + 고르기 칸. 고르기 칸 글 앞 ✓ = 이 시험 한마디 있음, • = 저장 안 됨.
    찾기 칸에 적으면 다시 그리지 않고 고르기 칸의 목록만 줄인다(적는 중에 칸이 사라지지 않게). */
 function stuOptLabel(r){const s=ident(r.name);const k=S.selTest+'|'+s;const has=typeof FR!=='undefined'&&FR.fb[k];const dirty=typeof fbDirty==='function'&&fbDirty(k);return (has?'✓ ':'')+r.name+(S.cf||!r.cls?'':' · '+r.cls)+(dirty?' •':'')}
-const stuHit=r=>{const F=S.stuF||{},q=tidy(F.q).trim();return (!F.cls||S.cf||r.cls===F.cls)&&(!q||r.name.includes(q))};
+const stuHit=r=>{const F=S.stuF||{};return (!F.cls||S.cf||r.cls===F.cls)&&nameHit(r.name,F.q)};
+/* 찾는 말에 맞지만 이 답안들(recs)에는 없는 학생 이름들. c=반 이름(빈 글이면 모든 반) */
+function absentHits(recs,q,c){if(!tidy(q).trim())return [];const has=new Set(recs.map(r=>ident(r.name)));
+  return Object.values(rosterIndex()).filter(p=>(!c||p.cls===c)&&!has.has(String(p.id))).map(p=>p.id+' '+p.name).filter(n=>nameHit(n,q))}
+/* 표에서 찾은 학생이 없을 때(또는 답안이 없는 학생이 맞을 때) 표 위에 적는 한 줄 */
+const findLine=(q,recs,c)=>{const ab=absentHits(recs,q,c);return ab.length||!recs.some(r=>(!c||r.cls===c)&&nameHit(r.name,q))?findNote(q,[],ab,''):''};
 /* 찾은 수와 알림: 지금 보고 있는 학생은 목록에 늘 남지만 '찾은 수'에는 넣지 않는다 */
-function stuFound(recs,cur){const q=tidy(S.stuF?.q).trim(),hits=recs.filter(stuHit).map(r=>r.name),has=new Set(recs.map(r=>ident(r.name)));
-  const absent=q?Object.values(rosterIndex()).filter(p=>(!S.cf||p.cls===S.cf)&&!has.has(String(p.id))).map(p=>({name:p.id+' '+p.name,cls:p.cls})).filter(stuHit).map(p=>p.name):[];
+function stuFound(recs,cur){const q=tidy(S.stuF?.q).trim(),hits=recs.filter(stuHit).map(r=>r.name),absent=absentHits(recs,q,S.cf||S.stuF?.cls||'');
   return {n:q?`찾은 ${hits.length}명`:`${recs.length}명`,note:findNote(q,hits,absent,cur)}}
 function stuOpts(recs,cur){
   const L=recs.filter(r=>r.name===cur||stuHit(r));
@@ -614,14 +618,14 @@ function viewManage(){
 const SUB_PAGE=30;
 function subTable(){
   const rs=recordsFor(S.importTest,'');if(!rs.length)return '<p class="muted">아직 제출된 답안이 없습니다.</p>';
-  const q=tidy(S.subQ).trim();const L=q?rs.filter(r=>r.name.includes(q)):rs;const show=L.slice(0,S.subN),rest=L.length-show.length;
-  const find=rs.length>SUB_PAGE?`<div class="row" style="margin-bottom:8px"><label class="f" style="flex:1;max-width:280px">학번·이름 찾기<input type="search" id="subQ" value="${esc(S.subQ)}" autocomplete="off"></label><span class="sub" style="align-self:flex-end">${L.length}명 중 ${show.length}명 보임</span></div>`:'';
+  const q=S.subQ,L=rs.filter(r=>nameHit(r.name,q)),no=findLine(q,rs,'');const show=L.slice(0,S.subN),rest=L.length-show.length;
+  const find=rs.length>SUB_PAGE?`<div class="row" style="margin-bottom:8px"><label class="f" style="flex:1;max-width:280px">학번·이름 찾기<input type="search" id="subQ" value="${esc(S.subQ)}" autocomplete="off"></label><span class="sub" style="align-self:flex-end">${findCount(q,rs.length,L.length,show.length)}</span></div>${no?`<p class="note" role="status">${esc(no)}</p>`:''}`:'';
   return `${find}<div class="tbl-wrap"><table class="subs"><thead><tr><th>이름</th><th>경로</th><th>제출 시각</th><th><span class="sr">할 일</span></th></tr></thead><tbody>${show.map(r=>{return `<tr><td>${esc(r.name)}${r.cls?` <span class="muted">${esc(r.cls)}</span>`:''}</td><td>${r.src==='student'?'학생 직접':'교사 입력'}</td><td class="num muted">${r.at?new Date(r.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):''}</td><td><button class="btn small ghost" data-act="rm" data-v="${esc(r.path)}">지우기</button></td></tr>`}).join('')}</tbody></table></div>${rest?`<div class="row" style="margin-top:8px"><button class="btn" data-act="sub-more">더 보기 (남은 ${rest}명)</button></div>`:''}`;
 }
 document.addEventListener('input',e=>{const el=e.target;if(el.id!=='subQ')return;S.subQ=el.value;S.subN=SUB_PAGE;subPaint()});
 /* 표만 다시 그리고 찾기 칸의 글자와 커서는 그대로 둔다(한글을 조합하는 중에 칸을 바꾸면 글자가 깨진다) */
 function subPaint(){const box=$('#subBox');if(!box)return;const tmp=document.createElement('div');tmp.innerHTML=subTable();
-  const nt=tmp.querySelector('.tbl-wrap'),ot=box.querySelector('.tbl-wrap');if(nt&&ot)ot.replaceWith(nt);
+  const nt=tmp.querySelector('.tbl-wrap'),ot=box.querySelector('.tbl-wrap');box.querySelector('.note')?.remove();const w=tmp.querySelector('.note');if(w&&ot)ot.before(w);if(nt&&ot)ot.replaceWith(nt);
   const c0=box.querySelector('.row .sub'),c1=tmp.querySelector('.row .sub');if(c0&&c1)c0.textContent=c1.textContent;
   box.querySelector('[data-act="sub-more"]')?.closest('.row').remove();const m=tmp.querySelector('[data-act="sub-more"]')?.closest('.row');if(m)box.appendChild(m)}
 function viewEditor(){
@@ -693,7 +697,7 @@ document.addEventListener('click',async e=>{
     case 'tag-apply':{S.tagText=$('#tagText').value;const r=parseTags(S.edit,S.tagText);if(r.n)pasteUsed('tag','tagText');render();toast(r.n+'문항에 꼬리표를 넣었습니다'+(r.onKey.length?` · 정답 선지라서 뺀 꼬리표: ${noRange(r.onKey)}. 번호나 정답이 맞는지 확인해 주세요`:'')+(r.bad.length?` · 읽지 못한 줄 ${r.bad.length}개(${r.bad.slice(0,3).join(', ')})`:''));break}
     case 'tag-clear':S.edit.tags=[];render();break;
     case 'hid-toggle':S.showHidden=!S.showHidden;lsSet('gb-show-hidden',S.showHidden);render();break;
-    case 'cf':{const was=S.cf;S.cf=v;lsSet('omr-cf',v);followOpen(v,was)}S.selStudent=null;S.bulk=null;if(S.stuF)S.stuF.cls='';render();break;
+    case 'cf':{const was=S.cf;S.cf=v;lsSet('omr-cf',v);followOpen(v,was)}S.selStudent=null;S.bulk=null;if(S.stuF)S.stuF.cls=S.stuF.q='';FR.tf.cls=FR.tf.q='';FR.tf.n=FR_PAGE;render();break;// 앞 반에서 찾던 말이 남아 새 반 표가 텅 비지 않게
     case 'site-save':{const v2={title:normName($('#siteTitle').value),student_subtitle:normName($('#siteStu').value),teacher_subtitle:normName($('#siteTch').value)};if(!v2.title){toast('제목을 적어 주세요');break}await api(async()=>chk(await sb.from('site_settings').update({...v2,updated_at:nowIso()}).eq('id',1).select()).length||(()=>{throw new Error('설정 표가 없습니다. Supabase에서 최신 schema.sql을 다시 실행해 주세요')})(),'제목을 저장했습니다');break}
     case 'qr':openQr();break;
     case 'reload':if(S.loadErr&&S.session){await afterLogin(S.session);break}S.ready=false;render();try{await load();toast('새로 불러왔습니다')}catch(e){console.error(e);if(S.session)toast('새로 불러오지 못해 전에 읽은 자료를 보여 드립니다. 인터넷 연결을 확인해 주세요')}S.ready=true;render();break;

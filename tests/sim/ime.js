@@ -19,6 +19,9 @@ await p.locator('#frTq').fill('');await p.waitForTimeout(150);ok(await p.locator
 await go("S.tab='student'");ok(await type('.fb-text',draw),'한마디를 치는 중에 저장이 끝나도 글자가 겹치지 않음');
 await go("S.tab='manage';S.importTest=A");ok(await type('#impText',draw),'종이 답안을 치는 중에 다시 그려도 그대로');
 await go("S.tab='classes';MG().cls='가상1반'");ok(await type('#stuQ',draw),'반 관리 찾기도 그대로');
+await go("S.tab='class';S.cf='';FR.tf.q='';FR.tf.cls=''");await p.locator('#frTq').fill('99999');await p.waitForTimeout(150);ok(/찾는 학생이 없습니다/.test(await p.locator('.fr-tf + .note').innerText())&&/명 중 0명 찾음/.test(await p.locator('.fr-tf').innerText()),'없는 학생을 찾으면 빈 표 대신 알림');
+await p.locator('[data-act=cf][data-v="가상1반"]').first().click();await p.waitForTimeout(250);ok(await p.evaluate(()=>FR.tf.q===''&&document.querySelectorAll('.fb-tbl tbody tr').length>1),'반을 바꾸면 앞 반에서 찾던 말이 지워지고 표가 비지 않음');
+await go("S.tab='classes';MG().cls='가상1반'");
 await go("S.tab='manage';startEdit(B)");ok(await type('#edTitle',draw),'시험 이름도 그대로');
 await go("S.tab='manage';S.importTest=A;S.importText=''");await p.locator('#impText').focus();await comp('모');await p.evaluate(()=>{document.querySelector('#subBox').textContent='옛것';render()});
 const held=await p.locator('#subBox').textContent()==='옛것';await fix('모');await p.waitForTimeout(150);ok(held&&await p.locator('#subBox table').count()===1,'미룬 그리기는 글자가 끝나면 바로 함');

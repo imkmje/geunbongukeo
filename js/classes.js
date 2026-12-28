@@ -111,10 +111,10 @@ function viewNone(list){
 }
 
 function studentTable(rows,total,actions){
-  const M=MG();const q=tidy(M.q).trim();
-  const hit=s=>!q||s.sid.includes(q)||s.name.includes(q);
+  const M=MG();
+  const hit=s=>nameHit(s.sid+' '+s.name,M.q);
   const vis=rows.filter(hit).length;
-  return `<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:10px"><label class="f" style="flex:1;max-width:280px">학번·이름 찾기<input type="search" id="stuQ" value="${esc(M.q)}" placeholder="예: 20315 또는 김하늘" autocomplete="off"></label><span class="sub" id="stuQn" role="status">${rows.length<total?`${total}명 중 `:''}${vis}명</span></div>
+  return `<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:10px"><label class="f" style="flex:1;max-width:280px">학번·이름 찾기<input type="search" id="stuQ" value="${esc(M.q)}" placeholder="예: 20315 또는 김하늘" autocomplete="off"></label><span class="sub" id="stuQn" role="status" data-all="${rows.length<total?total:''}">${rows.length<total?`${total}명 중 `:''}${vis}명</span></div>
    ${rows.length?`<div class="tbl-wrap mg-wrap"><table class="mg-table"><thead><tr><th>학번</th><th>이름</th><th>비밀번호</th><th><span class="sr">할 일</span></th></tr></thead><tbody>${rows.map(s=>`<tr class="${M.open[s.uid]||s.locked?'open':''}" data-q="${esc(s.sid+' '+s.name)}" ${hit(s)?'':'hidden'}><td class="mono" data-l="학번">${esc(s.sid)}</td><td class="nm" data-l="이름">${esc(s.name)}</td><td data-l="비밀번호">${pwBadges(s)}<button class="btn small ghost mg-row" data-act="mg-row" data-v="${esc(s.uid)}" aria-expanded="${!!(M.open[s.uid]||s.locked)}" aria-label="${esc(who(s))} 관리">관리</button></td><td class="acts"><div class="acts-in">${actions(s)}</div></td></tr>`).join('')}</tbody></table></div><p class="muted" id="stuQe" ${vis?'hidden':''} style="margin-top:10px">찾는 학생이 없습니다.</p>`:'<p class="muted">이 상태의 학생이 없습니다. 위의 <b>학생</b> 칸을 누르면 모두 보입니다.</p>'}</div>`;
 }
 
@@ -232,9 +232,9 @@ document.addEventListener('change',async e=>{
 document.addEventListener('input',e=>{
   const el=e.target;if(!S.mg)return;
   if(el.id==='rosterText'&&S.tab==='classes'){S.mg.text=el.value;if(S.mg.plan){S.mg.plan=null;$('#mgPlan')?.remove()}}
-  if(el.id==='stuQ'){S.mg.q=el.value;const q=tidy(el.value).trim();let vis=0,all=0;
-    document.querySelectorAll('.mg-table tbody tr').forEach(tr=>{all++;const ok=!q||tr.dataset.q.includes(q);tr.hidden=!ok;if(ok)vis++});
-    const n=$('#stuQn');if(n)n.textContent=vis+'명';const em=$('#stuQe');if(em)em.hidden=!!vis}
+  if(el.id==='stuQ'){S.mg.q=el.value;let vis=0,all=0;
+    document.querySelectorAll('.mg-table tbody tr').forEach(tr=>{all++;const ok=nameHit(tr.dataset.q,el.value);tr.hidden=!ok;if(ok)vis++});
+    const n=$('#stuQn');if(n)n.textContent=(n.dataset.all?n.dataset.all+'명 중 ':'')+vis+'명';const em=$('#stuQe');if(em)em.hidden=!!vis}
 });
 document.addEventListener('submit',async e=>{
   const f=e.target;const M=S.mg;
