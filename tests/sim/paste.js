@@ -97,5 +97,8 @@ const sql=q=>execFileSync('psql',['-h','127.0.0.1','-p','54329','-U','postgres',
     const an=await p.evaluate(async()=>{const r=await sb.rpc('teacher_anonymize_class',{p_class:clsId('가상1반'),p_confirm:'가상1반'});await load();return !!r.data?.ok});await P();const sw=await p.locator('#mgSwap').count();await p.click('[data-act=mg-save]');for(let k=0;k<60&&own()!=='새학생가|0';k++)await p.waitForTimeout(50);ok(an&&!sw&&own()==='새학생가|0','명단: 옛 반의 개인정보를 정리하면 같은 학번이 새 학생으로 들어감 '+own())}
   // 반이 없는 옛 학생이면 '옛 반'이 없으므로, 따로 만든 반으로 옮겨 정리하라고 알린다
   {sql(`update students set class_id=null where sid='10201'`);await p.evaluate(async()=>{await load();const M=MG();S.tab='classes';M.cls='소수반';M.panel='paste';M.plan=null;M.text='10201 새학생나';render()});await p.click('[data-act=mg-plan]');await p.waitForSelector('#mgSwap');const t=await p.locator('#mgSwap').innerText();ok(/새 반을 하나 만들어 옛 학생만/.test(t)&&!/숨긴 옛 반을/.test(t),'명단: 반 없는 옛 학생이면 따로 만든 반에서 정리하라고 알림')}
+  // 오답 선지 오류 유형: 두 선지에 꼬리표 하나를 함께 적거나 번호 모양이 달라도 읽고, 못 읽은 것은 알린다
+  {const R=await p.evaluate(()=>{const go=t=>{const E={items:[{no:'1',el:''},{no:'2',el:''}],key:['3','1'],tags:[]};const r=parseTags(E,t);return JSON.stringify(E.tags[0]||null)+r.bad.length+r.onKey.length};return ['1 ①가 ②나','1 ①② 나','1 ①, ② 나 ④다','1 ①·②나','[1] ①가','1번: ①가','１ ①가','1 ①가 ②','1 ③④ 나'].map(go)});
+    ok(R.join()===['{"1":"가","2":"나"}00','{"1":"나","2":"나"}00','{"1":"나","2":"나","4":"다"}00','{"1":"나","2":"나"}00','{"1":"가"}00','{"1":"가"}00','{"1":"가"}00','{"1":"가"}10','{"4":"나"}01'].join(),'오류 유형: 함께 적은 선지와 번호 모양을 읽음 '+R.join())}
   ok(!errs.length,'화면 오류 없음 '+errs.slice(0,3).join(' | '));console.log(`\n${pass} ok, ${fail} fail`);await br.close();process.exit(fail?1:0);
 })().catch(e=>{console.error(e);process.exit(2)});

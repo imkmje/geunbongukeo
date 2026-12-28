@@ -776,12 +776,13 @@ window.addEventListener('beforeunload',e=>{if(S.demo)return;if(editDirty()||S.im
 /* parseNat·parseEx는 js/logic.js에 있다(테스트에서도 같은 코드를 쓴다). */
 function parseTags(E,text){
   let n=0;const bad=[],onKey=[],got={};// got: 이 글에서 이미 읽은 문항(한 문항을 두 줄에 나눠 적으면 합친다)
-  for(const raw of text.split(/\n/)){const line=raw.trim();if(!line)continue;const no=line.slice(0,12);
-    const m=line.match(/^(\d{1,2})[번.]?\s+(.+)$/);const i=m?E.items.findIndex(it=>String(it.no)===m[1]&&!it.el):-1;
+  for(const raw of tidy(text).split(/\n/)){const line=raw.trim();if(!line)continue;const no=line.slice(0,12);
+    const m=line.match(/^\[?\s*(\d{1,2})\s*\]?\s*번?\s*[.:：]?\s*(?=[\s①-⑤])(.+)$/);const i=m?E.items.findIndex(it=>String(it.no)===m[1]&&!it.el):-1;
     if(i<0){bad.push(no);continue}
-    const rest=m[2].replace(/(^|[\s,;\/])([1-5])\s*[:：)]\s*/g,(x,p,d)=>p+CIR[+d]);const o={};
-    for(const part of rest.split(/(?=[①②③④⑤])/)){const k=CIR.indexOf(part[0]);if(k<1)continue;const tg=part.slice(1).replace(/^[\s:：]+/,'').replace(/[\s,;\/]+$/,'').trim();if(!tg)continue;
-      if(String(k)===E.key[i]){onKey.push(m[1]);continue}o[k]=tg}
+    const rest=m[2].replace(/(^|[\s,;\/])([1-5])\s*[:：)]\s*/g,(x,p,d)=>p+CIR[+d]);const o={};let wait=[];// wait: '①② 과잉 추론'처럼 꼬리표 하나를 함께 쓰는 앞 선지들
+    for(const part of rest.split(/(?=[①②③④⑤])/)){const k=CIR.indexOf(part[0]);if(k<1)continue;const tg=part.slice(1).replace(/^[\s:：·ㆍ,;\/]+/,'').replace(/[\s·ㆍ,;\/]+$/,'').trim();wait.push(k);if(!tg)continue;
+      for(const x of wait){if(String(x)===E.key[i]){if(!onKey.includes(m[1]))onKey.push(m[1])}else o[x]=tg}wait=[]}
+    if(wait.length&&Object.keys(o).length)bad.push(no);// 꼬리표 없이 남은 선지
     if(Object.keys(o).length){if(!got[i])n++;got[i]=E.tags[i]={...got[i],...o}}else if(!onKey.includes(m[1]))bad.push(no)}
   return {n,bad,onKey};
 }
