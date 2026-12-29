@@ -290,6 +290,15 @@ async function poll(){
 setInterval(()=>{if(Date.now()-pollAt>=POLL_MS)poll()},5000);
 /* 방금(3초 안에) 읽었으면 건너뛰지 않고 조금 뒤에 읽는다 */
 let pollT;document.addEventListener('visibilitychange',()=>{clearTimeout(pollT);pollT=setTimeout(poll,Math.max(0,3000-(Date.now()-pollAt)))});
+/* 빠르게 두 번 누르면 첫 누름으로 화면이 바뀌고, 둘째 누름이 같은 자리에 새로 온 단추에 닿는다(빈 답 확인을 건너뛰고 제출, 답이 저절로 칠해짐).
+   방금 누른 자리에 다른 단추가 와 있으면 그 누름은 버린다. 답 번호를 잇달아 누르는 것은 막지 않는다. */
+let lastTap=null;
+document.addEventListener('click',e=>{
+  if(!e.detail)return;// 키보드로 누른 것
+  const b=e.target.closest?.('[data-act],button,a'),k=b?[b.dataset.act||b.id||b.textContent,b.dataset.i,b.dataset.v].join('|'):'',p=lastTap;
+  if(p&&k&&k!==p.k&&e.timeStamp-p.t<600&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<30){p.t=e.timeStamp;e.stopImmediatePropagation();e.preventDefault();return}
+  lastTap=k&&!/^(rt-)?mark\|/.test(k)?{k,t:e.timeStamp,x:e.clientX,y:e.clientY}:null;
+},true);
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const v=b.dataset.v;
   try{switch(b.dataset.act){
