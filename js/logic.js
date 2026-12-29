@@ -47,12 +47,16 @@ function localDate(d=new Date()){const p=n=>String(n).padStart(2,'0');return `${
 /* '정답 한 번에 넣기': 숫자나 ①~⑤를 이어 붙인 글로 그 과목(el) 문항의 정답을 차례로 채운다(key를 고친다).
    돌려주는 값 {n 채운 수, got 읽은 정답 수, need 문항 수}: got과 need가 다르면 빠지거나 더 적은 것이다. */
 function fillKey(items,key,text,el=''){
-  const src=toDigits(tidy(text)),ds=src.replace(/[^0-5]/g,'').split('').filter(Boolean);
+  const src=toDigits(tidy(text));let ds=src.replace(/[^0-5]/g,'').split('').filter(Boolean);
   const idx=items.map((it,i)=>(it.el||'')===el?i:-1).filter(i=>i>=0);let n=0;
   // 6~9가 있으면(오타이거나 '1.3 2.1'처럼 문항 번호를 함께 적음) 그 뒤가 한 칸씩 밀려 엉뚱한 정답이 되므로 채우지 않는다
   const bad=[...new Set(src.match(/[6-9]/g)||[])].sort();if(bad.length)return {n:0,got:ds.length,need:idx.length,bad};
-  idx.forEach((i,k)=>{if(ds[k]!=null){key[i]=ds[k];n++}});
-  return {n,got:ds.length,need:idx.length};
+  // 엑셀 표에서 복사한 칸: 빈 칸은 건너뛰지 않고 그 문항을 비워 둔다(건너뛰면 뒤 정답이 한 칸씩 밀린다)
+  if(src.includes('\t')){const c=src.split(/\r?\n/).filter(l=>l.trim()).flatMap(l=>l.split('\t').map(x=>x.trim()));if(c.every(x=>/^[0-5]?$/.test(x))){while(c.length>idx.length&&c[c.length-1]==='')c.pop();ds=c.map(x=>x||'0')}}
+  // 문항보다 많으면 번호 줄이나 배점 칸이 함께 온 것이다: 앞에서부터 채우면 '1, 2, 3…'이 정답이 되므로 채우지 않는다
+  if(ds.length>idx.length)return {n:0,got:ds.length,need:idx.length,over:true};
+  const blank=[];idx.forEach((i,k)=>{if(ds[k]!=null){key[i]=ds[k];if(ds[k]==='0')blank.push(items[i].no);else n++}});
+  return {n,got:ds.length,need:idx.length,...(blank.length?{blank}:{})};
 }
 /* 전국 자료에서 맞지 않는 줄 안내: [{no,why}] → '정답 선지 비율과 정답률이 다름: 1~3번' (이유마다 묶어서) */
 function oddText(odd){const by={};for(const o of odd||[])(by[o.why]=by[o.why]||[]).push(o.no);return Object.entries(by).map(([w,n])=>`${w}: ${noRange(n)}`).join(' · ')}

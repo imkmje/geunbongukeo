@@ -114,7 +114,7 @@ test('정답 한 번에 넣기: 숫자·동그라미 숫자, 개수가 다르면
   assert.deepEqual(fillKey(items,key,'③ 1 5'),{n:3,got:3,need:3});assert.deepEqual(key,['3','1','5','0']);
   assert.deepEqual(fillKey(items,key,'24'),{n:2,got:2,need:3});assert.deepEqual(key,['2','4','5','0']);
   {const k0=[...key];assert.deepEqual(fillKey(items,key,'1.3 6.1'),{n:0,got:3,need:3,bad:['6']});assert.deepEqual(key,k0,'6~9가 있으면 채우지 않음')}
-  assert.deepEqual(fillKey(items,key,'41','언매'),{n:1,got:2,need:1});assert.equal(key[3],'4');
+  assert.deepEqual(fillKey(items,key,'41','언매'),{n:0,got:2,need:1,over:true});assert.equal(key[3],'0','문항보다 많으면 채우지 않음');fillKey(items,key,'4','언매');assert.equal(key[3],'4');
 });
 test('오늘 날짜는 이 컴퓨터 시간대로',()=>{
   const {localDate}=require('../js/logic.js');assert.equal(localDate(new Date(2026,0,5,8,0)),'2026-01-05');
@@ -135,4 +135,10 @@ test('교사 로그인 실패: 비밀번호가 틀린 것과 인터넷 문제를
   assert.match(teacherLoginMsg({status:400}),/비밀번호를 확인/);
   assert.match(teacherLoginMsg({status:429}),/너무 여러 번/);
   for(const e of [{status:0},{status:503},new Error('Failed to fetch'),null])assert.match(teacherLoginMsg(e),/연결하지 못했습니다/);
+});
+test('정답 한 번에 넣기: 표의 빈 칸은 그 문항을 비우고, 번호 줄·배점 칸이 섞여 문항보다 많으면 채우지 않는다',()=>{
+  const {fillKey}=require('../js/logic.js'),it=Array.from({length:5},(_,i)=>({no:String(i+1)})),f=s=>{const k=['0','0','0','0','0'],r=fillKey(it,k,s);return [k.join(''),r]};
+  let [k,r]=f('3\t1\t\t2\t4');assert.equal(k,'31024');assert.deepEqual([r.n,r.got,r.blank],[4,5,['3']]);
+  for(const s of ['1\t2\t3\t4\t5\n3\t1\t5\t2\t4','3\t2\n1\t3\n5\t2\n2\t2\n4\t3','3\t1\t\t2\t4\t5','315241']){[k,r]=f(s);assert.equal(k,'00000',s);assert.ok(r.over,s)}
+  for(const s of ['31524','3 1 5 2 4','3\t1\t5\t2\t4\t','③①⑤②④','3\n1\n5\n2\n4']){[k,r]=f(s);assert.equal(k,'31524',s);assert.equal(r.n,5)}
 });
