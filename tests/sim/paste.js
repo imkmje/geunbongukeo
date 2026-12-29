@@ -83,6 +83,8 @@ const sql=q=>execFileSync('psql',['-h','127.0.0.1','-p','54329','-U','postgres',
   ok(g0===0&&sql(`select count(*) from submissions x join students s on s.id=x.student_id where test_id='${T2}' and sid in ('10110','10111')`)==='2','종이 답안: 확인한 뒤 글을 고치면 다시 확인해야 저장');
   await p.evaluate(id=>{startEdit(id);render()},T2);await p.fill('#exText','[1] 정답 ③\n새로 붙인 해설');await p.locator('[data-act=edit-save]').first().click();ok(/'해설' 칸에 적은 글이 아직/.test(await dlg()),'시험 편집: 적용하지 않은 글이 있으면 저장 전에 물음');await no();
   await p.click('[data-act=ex-apply]');await p.waitForTimeout(200);await p.locator('[data-act=edit-save]').first().click();await p.waitForTimeout(900);ok(!await p.locator('#gbDlg[open]').count()&&/새로 붙인 해설/.test(sql(`select ex->>0 from test_keys where test_id='${T2}'`)),'시험 편집: 적용했으면 묻지 않고 저장');
+  // 오류 유형: 같은 선지를 두 번 적으면 뒤의 것만 남으므로 알린다
+  {const r=await p.evaluate(()=>{const E={items:[{no:'1'},{no:'2'}],key:['3','1'],tags:[]};return [parseTags(E,'1 ① 과잉 추론 ② 범위 ① 사실 왜곡\n2 ② 범위'),parseTags(E,'1 ① 사실 왜곡')]});ok(r[0].n===2&&r[0].dup.join()==='1'&&!r[1].dup.length,'오류 유형: 같은 선지를 두 번 적은 문항을 알림 '+JSON.stringify(r[0]))}
   // 문항 틀을 새로 만들면 넣어 둔 정답·해설이 비워진다. 공개한 시험의 정답이 비면 저장 전에 묻는다
   const C1=C('가상1반'),saved=()=>sql(`select answers from test_keys where test_id='${T2}'`),k2=saved();
   sql(`insert into test_class(test_id,class_id,is_open,closed_once,released) values('${T2}','${C1}',false,true,true) on conflict(test_id,class_id) do update set is_open=false,released=true`);

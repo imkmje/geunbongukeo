@@ -88,7 +88,8 @@ function wrongSession(title,text){const a=pasteSession(text),m=String(title||'')
 /* 해설 첫 줄의 '정답 ③'이 입력한 정답과 다른 문항 번호 */
 function exMismatch(E){return E.items.filter((it,i)=>{const a=E.ex?.[i]&&toDigits(E.ex[i].split('\n')[0]).match(/정답\s*[:：]?\s*([1-5])/);return a&&E.key?.[i]&&E.key[i]!=='0'&&E.key[i]!==a[1]}).map(it=>it.no)}
 /* parseNat이 돌려준 noArea·dead를 사람에게 알리는 문장(없으면 '') */
-function rangeWarn(r){const X=[];if(r.keyBad?.length)X.push(`정답 줄에 1~5가 아닌 숫자가 있어 비워 둔 문항: ${noRange(r.keyBad)}`);if(r.lost?.length)X.push(`읽지 못한 줄: ${r.lost.map(k=>'# '+k).join(', ')} (글자나 쌍점이 빠지지 않았는지 보세요)`);const L=[];if(r.noArea?.length)L.push(`영역을 읽지 못한 문항: ${noRange(r.noArea)}`);if(r.dead?.length)L.push(`읽지 못한 곳이 있는 줄: ${r.dead.map(k=>'# '+k+':').join(', ')}`);if(L.length)X.push(L.join(', ')+" ('1~5 독서 / 6~10 문학'처럼 번호를 먼저 쓰고 빗금으로 나눠 주세요)");return X.join('. ')}
+const AREA_NAMES=['화법','작문','언어','매체','독서','문학','기타'];// js/core.js의 AREAS와 같다
+function rangeWarn(r){const X=[];if(r.keyBad?.length)X.push(`정답 줄에 1~5가 아닌 숫자가 있어 비워 둔 문항: ${noRange(r.keyBad)}`);if(r.lost?.length)X.push(`읽지 못한 줄: ${r.lost.map(k=>'# '+k).join(', ')} (글자나 쌍점이 빠지지 않았는지 보세요)`);const L=[];if(r.noArea?.length)L.push(`영역을 읽지 못한 문항: ${noRange(r.noArea)}`);if(r.dead?.length)L.push(`읽지 못한 곳이 있는 줄: ${r.dead.map(k=>'# '+k+':').join(', ')}`);if(r.oddArea?.length)X.push(`영역 이름 확인: ${r.oddArea.join(', ')} (${AREA_NAMES.join('·')} 가운데 하나로 적어 주세요)`);if(L.length)X.push(L.join(', ')+" ('1~5 독서 / 6~10 문학'처럼 번호를 먼저 쓰고 빗금으로 나눠 주세요)");return X.join('. ')}
 /* E: 편집 중인 시험 {items,key,nat,ex,tags}. 붙여넣은 글을 읽어 E를 고친다. */
 function parseNat(E,text){
   let ok=0;const bad=[];const meta=[];
@@ -120,6 +121,7 @@ function parseNat(E,text){
   if(H['3점']!=null){const ns=parseNos(H['3점']);if(!ns.length&&H['3점'].trim()&&!/없음|^[-–]$/.test(H['3점']))lost.push('배점 3점 문항');if(ns.length){E.items.forEach(it=>{if(!it.el)it.pts=2});let c=0;ns.forEach(n=>{const i=byNo(n);if(i>=0){E.items[i].pts=3;c++}});meta.push('3점 '+c+'문항')}}
   // 적었는데 읽지 못한 것: noArea=영역 줄에서 빠진 문항 번호, dead=못 읽은 곳이 있는 줄 이름(쉼표로 나누거나 이름을 먼저 쓴 경우)
   const noArea=H['영역']==null?[]:E.items.filter(it=>!it.el&&!parseRanges(H['영역']).some(r=>+it.no>=r.a&&+it.no<=r.z)).map(it=>it.no);
+  const oddArea=[...new Set(parseRanges(H['영역']||'').map(r=>r.name).filter(x=>!AREA_NAMES.includes(x)))].map(x=>`'${x}'`);
   const dead=['세트','유형'].filter(k=>H[k]?.trim()&&parseRanges(H[k]).length<Math.max(1,rangeParts(H[k]).length));
   for(const [k,f,lab] of [['영역','area','영역'],['세트','set','세트'],['유형','type','유형']]){if(H[k]==null)continue;let c=0;
     for(const r of parseRanges(H[k]))E.items.forEach(it=>{const no=parseInt(it.no,10);if(!it.el&&no>=r.a&&no<=r.z){it[f]=r.name;c++}});
@@ -142,7 +144,7 @@ function parseNat(E,text){
     else if(nums.length>1&&nums.length<6)mark(i,'선지 비율이 다섯 개가 아님');
     else if(N.d&&Math.abs(N.d.reduce((a,b)=>a+b,0)-1)>.05)mark(i,'선지 비율의 합이 100%가 아님');
     else if(N.d&&k&&Math.abs(N.d[k-1]-N.r)>.02)mark(i,'정답 선지 비율과 정답률이 다름')}
-  return {noArea,dead,keyBad,lost,ok,bad,odd,meta:meta.join(', ')};
+  return {noArea,oddArea,dead,keyBad,lost,ok,bad,odd,meta:meta.join(', ')};
 }
 
 const EX_MAX=8000;

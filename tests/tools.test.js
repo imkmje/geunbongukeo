@@ -123,6 +123,10 @@ test('차시 한 쌍(합성) → 저장할 시험',()=>{
   // 영역을 쉼표로 나눠도 읽고, 이름을 먼저 쓰면 전부 '독서'가 되지 않게 경고한다
   const area=l=>T.sessionEntry(7,st.replace(/^# 영역:.*$/m,l),ex).warn.join('|');
   assert.equal(area('# 영역: 1 언어, 2~3 독서, 4~5 문학'),'');assert.deepEqual(T.sessionEntry(7,st.replace(/^# 영역:.*$/m,'# 영역: 1 언어, 2~3 독서, 4~5 문학'),ex).items.map(x=>x.area),['언어','독서','독서','문학','문학']);assert.match(area('# 영역: 독서 1-3 / 문학 4-5'),/영역을 읽지 못한 문항: 1~5번/);assert.match(area(''),/# 영역: 줄이 없음/);
+  // 줄이 통째로 빠졌거나 영역 이름이 목록에 없으면 알린다. 전국 정답률은 원래 몇 문항만 있으므로 알리지 않는다
+  const less=re=>T.sessionEntry(7,st.replace(re,''),ex).warn;
+  assert.deepEqual(less(/^# 배점.*\n/m),['# 배점 3점 문항: 줄이 없음(모두 2점으로 들어감)']);assert.deepEqual(less(/^# (세트|유형).*\n/gm),['# 세트:, # 유형: 줄이 없음']);
+  assert.match(area('# 영역: 1 언어 / 2~3 독사 / 4~5 문학'),/^영역 이름 확인: '독사' \(/);assert.deepEqual(T.sessionEntry(7,st.replace('# 배점 3점 문항:','# 배점 3점 문항'),ex).warn.length,1,'못 읽은 줄은 한 번만 알린다');
   assert.match(T.sessionEntry(7,st.replace(/^# 세트:.*$/m,'# 세트: 지문 2-3, 작품 4-5'),ex).warn.join('|'),/읽지 못한 곳이 있는 줄: # 세트:/);
   // 시험에 없는 번호나 두 번 나온 번호는 앞 문항 해설 뒤에 붙으므로 알린다. 번호를 하나도 못 읽으면 까닭을 적는다
   const exw=x=>T.sessionEntry(7,st,x).warn.join('|');

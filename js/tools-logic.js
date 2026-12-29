@@ -155,6 +155,10 @@ function sessionEntry(n,statText,exText){
     if(!/^\s*[#＃]\s*정답\s*[:：]/m.test(statText))warn.push('# 정답: 줄이 없음');
     if(!/^\s*[#＃]\s*영역\s*[:：]/m.test(statText))warn.push('# 영역: 줄이 없음');
     const rw=TL_LOGIC.rangeWarn(nat);if(rw)warn.push(rw);
+    // 줄이 통째로 없는 것: 배점이 없으면 모두 2점이 되어 총점이 달라진다(적었지만 못 읽은 줄은 위에서 알렸다)
+    const no=(re,k)=>!re.test(statText)&&!nat.lost.some(x=>x.startsWith(k));
+    if(no(/^\s*[#＃]\s*(배점|3)/m,'배점'))warn.push('# 배점 3점 문항: 줄이 없음(모두 2점으로 들어감)');
+    const miss=['세트','유형'].filter(k=>no(new RegExp('^\\s*[#＃]\\s*'+k,'m'),k));if(miss.length)warn.push(miss.map(k=>'# '+k+':').join(', ')+' 줄이 없음');
     if(nat.bad.length)warn.push(`읽지 못한 줄 ${nat.bad.length}개`);
     if(nat.odd.length)warn.push('전국 자료 확인: '+TL_LOGIC.oddText(nat.odd));
   }

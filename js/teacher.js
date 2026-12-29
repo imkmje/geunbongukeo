@@ -706,7 +706,7 @@ document.addEventListener('click',async e=>{
     case 'range':{const E=S.edit;const a=+$('#rgFrom').value,z=+$('#rgTo').value,ar=$('#rgArea').value,ty=$('#rgType').value.trim(),se=$('#rgSet').value.trim();let n=0;E.items.forEach(it=>{const no=parseInt(it.no,10);if(no>=Math.min(a,z)&&no<=Math.max(a,z)){it.area=ar;if(ty)it.type=ty;if(se)it.set=se;n++}});renderKeep('rg');toast(n+'문항을 '+ar+josa(ar,'으로/로')+' 지정했습니다');break}
     case 'ex-apply':{S.exText=$('#exText').value;if(!await sessionOk(S.exText))break;const r=parseEx(S.edit,S.exText);if(r.n)pasteUsed('ex','exText');renderKeep('exText');toast(r.n?r.n+'문항에 해설을 넣었습니다'+(r.none.length?` · 해설이 없는 문항: ${r.none.length>8?r.none.length+'개':r.none.join(', ')+'번'}`:'')+exWarn(r.mismatch)+(r.cut.length?` · 너무 길어 뒷부분을 자른 문항: ${r.cut.join(', ')}번`:'')+(r.stray.length?` · 번호가 두 번 나오거나 시험에 없어 앞 문항 해설에 붙은 글: ${r.stray.join(', ')}번`:''):'문항 번호를 찾지 못해 해설을 넣지 않았습니다. 각 문항을 [1] 또는 1.처럼 번호로 시작해 주세요');break}
     case 'ex-clear':S.edit.ex=[];renderKeep();break;
-    case 'tag-apply':{S.tagText=$('#tagText').value;const r=parseTags(S.edit,S.tagText);if(r.n)pasteUsed('tag','tagText');renderKeep('tagText');toast(r.n+'문항에 꼬리표를 넣었습니다'+(r.onKey.length?` · 정답 선지라서 뺀 꼬리표: ${noRange(r.onKey)}. 번호나 정답이 맞는지 확인해 주세요`:'')+(r.bad.length?` · 읽지 못한 줄 ${r.bad.length}개(${r.bad.slice(0,3).join(', ')})`:''));break}
+    case 'tag-apply':{S.tagText=$('#tagText').value;const r=parseTags(S.edit,S.tagText);if(r.n)pasteUsed('tag','tagText');renderKeep('tagText');toast(r.n+'문항에 꼬리표를 넣었습니다'+(r.onKey.length?` · 정답 선지라서 뺀 꼬리표: ${noRange(r.onKey)}. 번호나 정답이 맞는지 확인해 주세요`:'')+(r.dup.length?` · 같은 선지를 두 번 적어 뒤의 것만 남은 문항: ${noRange(r.dup)}`:'')+(r.bad.length?` · 읽지 못한 줄 ${r.bad.length}개(${r.bad.slice(0,3).join(', ')})`:''));break}
     case 'tag-clear':S.edit.tags=[];renderKeep();break;
     case 'hid-toggle':S.showHidden=!S.showHidden;lsSet('gb-show-hidden',S.showHidden);render();break;
     case 'cf':{const was=S.cf;S.cf=v;lsSet('omr-cf',v);followOpen(v,was)}S.selStudent=null;S.bulk=null;S.confirm=null;/* 안 보이는 물음이 남으면 저절로 새로 읽기(stageOk)도 멈춘다 */if(S.stuF)S.stuF.cls=S.stuF.q='';FR.tf.cls=FR.tf.q='';FR.tf.n=FR_PAGE;render();break;// 앞 반에서 찾던 말이 남아 새 반 표가 텅 비지 않게
@@ -820,16 +820,16 @@ async function relIfRescored(id,was,quiet){
 window.addEventListener('beforeunload',e=>{if(S.demo)return;if(editDirty()||S.importText.trim()||Object.keys(FR.draft).some(fbDirty)){e.preventDefault();e.returnValue=''}});
 /* parseNat·parseEx는 js/logic.js에 있다(테스트에서도 같은 코드를 쓴다). */
 function parseTags(E,text){
-  let n=0;const bad=[],onKey=[],got={};// got: 이 글에서 이미 읽은 문항(한 문항을 두 줄에 나눠 적으면 합친다)
+  let n=0;const bad=[],onKey=[],dup=[],got={};// got: 이 글에서 이미 읽은 문항(한 문항을 두 줄에 나눠 적으면 합친다)
   for(const raw of tidy(text).split(/\n/)){const line=raw.trim();if(!line)continue;const no=line.slice(0,12);
     const m=line.match(/^\[?\s*(\d{1,2})\s*\]?\s*번?\s*[.:：]?\s*(?=[\s①-⑤])(.+)$/);const i=m?E.items.findIndex(it=>String(it.no)===m[1]&&!it.el):-1;
     if(i<0){bad.push(no);continue}
     const rest=m[2].replace(/(^|[\s,;\/])([1-5])\s*[:：)]\s*/g,(x,p,d)=>p+CIR[+d]);const o={};let wait=[];// wait: '①② 과잉 추론'처럼 꼬리표 하나를 함께 쓰는 앞 선지들
     for(const part of rest.split(/(?=[①②③④⑤])/)){const k=CIR.indexOf(part[0]);if(k<1)continue;const tg=part.slice(1).replace(/^[\s:：·ㆍ,;\/]+/,'').replace(/[\s·ㆍ,;\/]+$/,'').trim();wait.push(k);if(!tg)continue;
-      for(const x of wait){if(String(x)===E.key[i]){if(!onKey.includes(m[1]))onKey.push(m[1])}else o[x]=tg}wait=[]}
+      for(const x of wait){if(String(x)===E.key[i]){if(!onKey.includes(m[1]))onKey.push(m[1])}else{const was=o[x]||got[i]?.[x];if(was&&was!==tg&&!dup.includes(m[1]))dup.push(m[1]);o[x]=tg}}wait=[]}
     if(wait.length&&Object.keys(o).length)bad.push(no);// 꼬리표 없이 남은 선지
     if(Object.keys(o).length){if(!got[i])n++;got[i]=E.tags[i]={...got[i],...o}}else if(!onKey.includes(m[1]))bad.push(no)}
-  return {n,bad,onKey};
+  return {n,bad,onKey,dup};
 }
 /* 종이 답안 미리 보기: 줄마다 판정은 js/tools-logic.js importPlan(명단의 실제 반, 명단에 없는 학번·같은 학번 두 줄은 ✗).
    명단 = 반이 있는 학생(rosterIndex) + 반 없는 학생(S.idx, 실제 자료일 때). */
