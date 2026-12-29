@@ -32,6 +32,14 @@ test('칩 상자 스크롤: 고른 칩이 보이게(이미 보이면 그대로)'
 });
 
 const items=[{no:'1'},{no:'2'},{no:'3'}];
+test('종이 답안: 칸마다 나뉜 표에서 빈 칸은 빈 답으로 읽고, 점수 칸이 섞여 답이 밀리면 막는다',()=>{
+  const it=n=>Array.from({length:n},(_,i)=>({no:String(i+1)})),r=(s,n)=>T.importPlan(s,{tid:'x',tests:{x:{title:'가상',items:it(n)}},roster:{'10105':{name:'가나다',cls:'가반'}},now:1});
+  for(const s of ['10105\t가나다\t3\t\t5\t2\t4','10105,가나다,3,,5,2,4','10105 가나다 3 - 5 2 4','10105\t가나다\t3\tx\t5\t2\t4']){const p=r(s,5);assert.equal(p.ok[0]?.a,'30524',s);assert.deepEqual(p.ok[0].blank,['2'])}
+  assert.equal(r('10105\t가나다\t3\t1\t5\t2\t',5).ok[0]?.a,'31520','끝의 빈 칸');assert.equal(r('10105\t가나다\t\t1\t5\t2\t4',5).ok[0]?.a,'01524','첫 칸이 빈 칸');
+  const c=[...'315241352413524135241352413524135241352413522'].map((v,i)=>i===4||i===20?'':v);
+  for(const [s,n] of [['10105\t가나다\t3\t\t5\t2\t4\t3',5],['10105 가나다 - 1 5 2 4 3',5],['10105\t가나다\t'+c.join('\t')+'\t12',45],['10105\t5\t3\t\t5\t2\t4',5],['10105\t가나다\t3152\t4',5],['10105\t가나다\t1\t\t2\t4',5]]){const p=r(s,n);assert.equal(p.ok.length,0,s);assert.equal(p.bad[0].sid,'10105')}
+  assert.equal(r('10105\t가나다\t3\t1\t5\t2\t4',5).ok[0]?.a,'31524');assert.equal(r('10105 가나다 315 24',5).ok[0]?.a,'31524');
+});
 test('종이 답안: 답을 띄어 적어도 이어 읽고, 학번은 답으로 먹지 않는다',()=>{
   const it=Array.from({length:10},(_,i)=>({no:String(i+1)})),o={tid:'x',tests:{x:{title:'가상',items:it}},roster:{'10105':{name:'가나다',cls:'가반'}},now:1};
   for(const s of ['10105 31524 13524','10105 가나다 31524 13524','10105 3 1 5 2 4 1 3 5 2 4','가나다 10105 31524 13524','10105 3152413524']){const r=T.importPlan(s,o);assert.equal(r.ok.length,1,s);assert.equal(r.ok[0].a,'3152413524',s);assert.equal(r.ok[0].sid,'10105',s)}

@@ -279,6 +279,21 @@ function revealScroll(cur,viewH,top,h){
    돌려주는 값 rows(줄 순서) [{line,ok,sid,name,cls,tid,a,el,at,cnt,typed,msg}], ok(저장할 줄), bad(저장하지 않을 줄), dup(두 번 이상 나온 학번).
    - 명단에 없는 학번, 학번이 없는 줄은 ✗(저장하지 않음). 반은 고른 반이 아니라 그 학생의 실제 반.
    - 같은 시험에 같은 학번이 두 줄 이상이면 어느 쪽이 맞는지 알 수 없으므로 그 줄을 모두 ✗로 두고 줄 번호를 알려 준다(한 줄만 남기고 다시 확인). */
+/* 답이 칸마다 나뉜 줄(엑셀 표, 쉼표, 띄어쓰기): 빈 칸이나 '-'·'x'는 답을 비운 자리다. 그냥 이어 붙이면 뒤의 답이 한 칸씩 밀리고,
+   점수·맞은 수 칸까지 함께 복사했을 때는 개수가 우연히 맞아 그대로 저장된다. 그래서 칸을 세어 문항 수와 같을 때만 읽는다.
+   raw: 한 줄(양 끝을 자르지 않은 것), n: 필요한 답 수. 돌려주는 값: null(칸으로 나뉜 줄이 아님) | {line: 빈 자리를 '.'으로 채운 줄} | {msg: 막는 까닭} */
+function answerCells(raw,n){
+  const cs=raw.replace(/[\r\n]+$/,'').split(raw.includes('\t')?'\t':/,.*,.*,/.test(raw)?',':/\s+/).map(x=>x.trim());
+  const no=/^[-–—−xX×.]$/;let k=cs.length;while(k>0&&(/^[\d.]*$/.test(cs[k-1])&&!/^\d{5}$/.test(cs[k-1])||no.test(cs[k-1])))k--;
+  if(!cs.slice(0,k).some(x=>/(?:^|\D)\d{5}(?!\d)/.test(x)))return null;
+  const c=cs.slice(k);
+  if(raw.includes('\t')&&c.length===2&&n>2&&c[0].length===n-1&&c[1].length===1)return {msg:`답안 ${n-1}개 뒤에 다른 칸의 숫자(${c[1]})가 있습니다. 점수 칸이면 빼고, 빈 답은 0으로 적어 주세요`};
+  const one=c.filter(x=>x.length===1).length;if(one<3||one<c.filter(x=>x.length>1).length*2||!c.some(x=>x===''||no.test(x)))return null;
+  while(c.length>n&&c[c.length-1]==='')c.pop();
+  if(c.length!==n)return {msg:`빈 칸까지 세면 답안 ${c.length}칸, 필요한 수 ${n}칸. 점수·번호 칸이나 빈 열을 빼고 답안 칸만 붙여 넣어 주세요`};
+  const w=c.find(x=>x.length>1);if(w)return {msg:`답안 칸에 답이 아닌 숫자(${w})가 있습니다`};
+  return {line:cs.slice(0,k).join(' ')+' '+c.map(x=>x===''||no.test(x)?'.':x).join(' ')};
+}
 function importPlan(text,o){
   const tests=o.tests||{},roster=o.roster||{},now=o.now||Date.now();
   const rows=[];
@@ -295,7 +310,9 @@ function importPlan(text,o){
       a=ans.slice(0,t.items.length).padEnd(t.items.length,'0');cnt=ap.filter(i=>ans[i]&&ans[i]!=='0').length;
     }else{
       const t=tests[tid];if(!t){bad('회차를 먼저 고르세요');return}
-      const toks=line.split(/[\s,\t]+/);
+      const cl=answerCells(raw,tlApplicable(t.items,/화작|화법과작문/.test(line)?'화작':/언매|언어와매체/.test(line)?'언매':'').length);
+      if(cl&&cl.msg){bad(cl.msg,{sid:(line.match(/(?:^|\D)(\d{5})(?!\d)/)||[])[1]||''});return}
+      const toks=(cl?cl.line:line).split(/[\s,\t]+/);
       const ei=toks.findIndex(x=>/^(화작|언매|화법과작문|언어와매체)$/.test(x));if(ei>=0){el=/화/.test(toks[ei])?'화작':'언매';toks.splice(ei,1)}
       let ans=toks.pop()||'';
       // '31524 13524'처럼 답을 띄어 적은 줄: 앞에 학번이 남아 있는 동안 숫자 묶음을 이어 붙인다
@@ -315,7 +332,8 @@ function importPlan(text,o){
     if(!sid){bad('학번(숫자 5자리)이 없습니다');return}
     const ro=roster[sid];if(!ro){bad('명단에 없는 학번',{sid});return}
     const nm=typed.replace(sid,'').trim();
-    rows.push({line:no,ok:true,sid,name:sid+' '+ro.name,cls:ro.cls||'',tid,a,el,at,cnt,typed:nm&&nm!==ro.name?nm:''});
+    const blank=tlApplicable(tests[tid].items,el).filter(i=>a[i]==='0').map(i=>tests[tid].items[i].no);
+    rows.push({line:no,ok:true,sid,blank,name:sid+' '+ro.name,cls:ro.cls||'',tid,a,el,at,cnt,typed:nm&&nm!==ro.name?nm:''});
   });
   const seen={};for(const r of rows)if(r.ok)(seen[r.tid+'|'+r.sid]=seen[r.tid+'|'+r.sid]||[]).push(r.line);
   const dup=[];
