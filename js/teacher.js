@@ -807,7 +807,10 @@ async function relIfRescored(id,was,quiet){
   // 이미 다시 푼 학생은 새로 틀린 문항을 다시 풀 수 없다(다시 풀기는 한 번): 선생님이 설명할 수 있게 몇 명·몇 번인지 알린다
   let nw=0;const nos=new Set();if(was.split('|')[0]!==keyOf(id).join(''))for(const c of cs)if(!frKeyRel(id,c))for(const r of recordsFor(id,c)){const x=frNewWrong(id,keyOf(id),r);if(x.length){nw++;x.forEach(i=>nos.add(i))}}
   const late=nw?`. 이미 다시 푼 ${nw}명은 새로 틀린 문항(${noRange([...nos].sort((a,b)=>a-b).map(i=>t.items[i].no))})을 다시 풀 수 없으니 수업에서 설명해 주세요`:'';
-  const msg=`정답·배점이 바뀌어 이미 공개한 반(${cs.join(', ')})의 반 평균도 다시 계산했습니다${late}`;
+  // 저장해 둔 한마디에 정답이 바뀐 문항 번호가 적혀 있으면 내용이 맞지 않을 수 있다
+  const k0=was.split('|')[0],k1=keyOf(id),ch=t.items.filter((x,i)=>(k0[i]||'0')!==(k1[i]||'0')).map(x=>x.no),fbn=ch.length?Object.entries(FR.fb).filter(([k,v])=>k.startsWith(id+'|')&&ch.some(n=>new RegExp(`(^|\\D)${n}\\s*번`).test(v.body||''))).length:0;
+  const fbm=fbn?`. 정답이 바뀐 문항 번호가 적힌 한마디가 ${fbn}개 있으니 내용을 확인해 주세요`:'';
+  const msg=`정답·배점이 바뀌어 이미 공개한 반(${cs.join(', ')})의 반 평균도 다시 계산했습니다${late}${fbm}`;
   const ok=await api(()=>saveRelStats(id,cs),quiet?undefined:'저장했습니다. '+msg);if(ok)return msg;
   const no="반 평균은 다시 계산하지 못했으니, 인터넷 연결을 확인하고 반 분석에서 '반 평균 다시 계산'을 눌러 주세요";
   if(!quiet&&S.session){render();toast('시험은 저장했습니다. '+no)}

@@ -39,8 +39,9 @@ const sql=q=>execFileSync('psql',['-h','127.0.0.1','-p','54329','-U','postgres',
   await t.click('[data-act=tab][data-v=manage]');await t.locator('.mt-row',{hasText:'국어 1차시'}).locator('[data-act=edit]').click();
   await t.fill('#bulk-c','③①⑤②④1111');await t.click('[data-act=bulk]');ok(await has(/읽은 정답 9개, 문항 10개/),'정답 개수가 모자라면 알려 줌(동그라미 숫자도 읽음)');
   await t.click('[data-act=edit-cancel]');ok(await has('저장하지 않고 나가기'),'고친 채 취소하면 먼저 물음');await t.keyboard.press('Escape');
+  sql(`insert into feedback(test_id,student_id,body) select x.test_id,u.id,case when u.sid='10101' then '7번처럼 근거를 찾아 봅시다.' else '1번과 17번은 잘 풀었습니다.' end from test_class x join classes c on c.id=x.class_id and c.name='가상1반' join students u on u.sid in ('10101','10102') where x.released`);
   sql(`insert into retries(test_id,student_id,answers) select x.test_id,s.student_id,repeat('-',10) from test_class x join classes c on c.id=x.class_id and c.name='가상1반' join students u on u.class_id=c.id join submissions s on s.student_id=u.id and s.test_id=x.test_id where x.released and s.answers<>'3152411111' order by u.sid limit 1`);
-  await t.fill('#bulk-c','3152411111');await t.click('[data-act=bulk]');await t.click('[data-act=edit-save]');ok(await has(/반 평균도 다시 계산했습니다. 이미 다시 푼 1명은 새로 틀린 문항\([^)]+번\)을 다시 풀 수 없으니/),'정답을 고치면 이미 다시 푼 학생 수를 알림');sql('delete from retries');await t.waitForTimeout(400);
+  await t.fill('#bulk-c','3152411111');await t.click('[data-act=bulk]');await t.click('[data-act=edit-save]');ok(await has(/반 평균도 다시 계산했습니다. 이미 다시 푼 1명은 새로 틀린 문항\([^)]+번\)을 다시 풀 수 없으니/),'정답을 고치면 이미 다시 푼 학생 수를 알림');ok(await has(/문항 번호가 적힌 한마디가 1개 있으니/),'정답을 고치면 그 문항이 적힌 한마디를 알림');sql('delete from feedback');sql('delete from retries');await t.waitForTimeout(400);
   const a1=avg();ok(a1>a0+.1,`정답을 고치면 공개한 반 평균도 갱신 (${a0.toFixed(2)} → ${a1.toFixed(2)})`);
   await t.click('[data-act=new-test]');ok(await t.inputValue('#edDate')===new Date(Date.now()+9*3600e3).toISOString().slice(0,10),'새 시험 날짜가 한국 날짜');
   for(const v of ['live','student','trend','classes','data','class','manage']){await t.click(`[data-act=tab][data-v=${v}]`);await t.waitForTimeout(80)}
