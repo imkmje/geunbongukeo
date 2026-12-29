@@ -123,7 +123,7 @@ document.addEventListener('click',async e=>{
   switch(b.dataset.act){
     case 'tab':if(v==='live')setTimeout(()=>{if(S.tab==='live'&&!S.demo)lvRefresh()},0);else if(L.proj)L.proj=false;break;
     case 'lv-test':if(L.tid!==v)L.err='';L.tid=v;L.at=0;render();lvRefresh();break;
-    case 'lv-refresh':lvRefresh();if(!S.demo)render();break;
+    case 'lv-refresh':lvRefresh();if(!S.demo)renderKeep();break;// 보던 문항에서 맨 위로 튀지 않게
     case 'lv-proj':{const t=lvTest();if(t&&lvClasses().some(c=>!isHiddenCls(c)&&isOpen(t,c))){toast('응시를 닫은 뒤에 해설 화면을 열 수 있습니다');break}L.proj=true;L.showKey=false;render();break}// 열 때마다 정답은 가린 채로(앞 시험·앞 반에서 보이게 둔 것이 이어지지 않게)
     case 'lv-proj-off':if(document.fullscreenElement)document.exitFullscreen?.();projOff();break;
     case 'lv-sort':L.sort=v;render();break;
