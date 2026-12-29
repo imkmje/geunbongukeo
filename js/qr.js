@@ -35,6 +35,6 @@ function openQr(){
     else if(a==='full'){try{if(document.fullscreenElement)await document.exitFullscreen();else await el.requestFullscreen()}catch(_){toast('이 브라우저에서는 전체 화면을 쓸 수 없습니다')}}
     else if(a==='copy'){try{await navigator.clipboard.writeText(url);toast('학생 화면 주소를 복사했습니다')}catch(_){toast('복사하지 못했습니다. 주소를 직접 옮겨 적어 주세요')}}
   });
-  el.querySelector('[data-qr="close"]').focus();
+  el.querySelector('[data-qr="close"]').focus({preventScroll:true});// 낮은 화면에서 아래로 밀린 채 열려 QR 윗부분이 잘리지 않게
 }
 if(typeof module!=='undefined'&&module.exports)module.exports={studentUrl};
