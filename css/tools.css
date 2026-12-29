@@ -172,6 +172,7 @@ body:has(.proj){overflow:hidden}
   .mt-table td.mt-s::before{content:none}
   .mt-table td.n{text-align:left}
   .mt-table td.mt-a{flex:1 1 100%;padding-top:8px;border-top:1px dashed var(--line)}
+  .mt-a .more-menu{margin-left:auto}/* 줄이 바뀌어 맨 왼쪽에 놓이면 펼친 메뉴가 화면 왼쪽 밖으로 나간다 */
   .mt-table tr.mt-cls-row{display:block;margin-top:-6px;border:1px solid var(--line);border-top:0;border-radius:0 0 12px 12px;background:var(--sunk)}
   .mt-table tbody tr:hover>td{background:none}
   .mt-table tr.mt-cls-row td{display:block;border:0}
