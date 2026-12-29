@@ -356,7 +356,7 @@ document.addEventListener('click',async e=>{
     case 'fr-jump':document.getElementById(v)?.scrollIntoView({block:'start',behavior:'smooth'});break;
     case 'tab':if(v==='class')setTimeout(()=>{if(frAutoActive())frAutoRefresh()},0);break;
     case 'fr-release':case 'fr-key':case 'fr-key-undo':case 'fr-unrelease':if(FR.staging)break;FR.staging=true;try{await frStage(act,v)}finally{FR.staging=false}break;
-    case 'fr-restat':{const tid=v;b.disabled=true;if(!(await freshLoad())){render();break}const cs=frStaleStats({id:tid,...D().tests[tid]},allClasses());if(!await api(()=>saveRelStats(tid,cs),'반 평균을 다시 계산했습니다'))render();break}
+    case 'fr-restat':{const tid=v;b.disabled=true;if(!(await freshLoad())){render();break}const cs=frStaleStats({id:tid,...D().tests[tid]},allClasses());if(!await api(()=>saveRelStats(tid,cs),'반 평균을 다시 계산했습니다'))renderKeep();break}
     case 'fr-rt-del':{const [tid,sid]=v.split('|');const st=S.idx.studentBySid[sid];
       if(S.demo){toast('예시 데이터에서는 바꾸지 않습니다');break}
       if(!st||!(await ask({title:'다시 풀기 기록 지우기',msg:`${st.name}(${sid}) 학생의 다시 풀기 답을 지웁니다. 정답·해설 공개 전이면 학생이 한 번 더 낼 수 있습니다.`,ok:'지우기',danger:true})))break;

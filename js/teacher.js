@@ -217,7 +217,7 @@ function schedule(){if(busy()){dirty=true;return}renderKeep()}
 /* 저절로 다시 그릴 때: 교사가 보던 자리(해설 화면을 내린 위치, 옆으로 민 표, 펼쳐 둔 해설)를 그대로 되살린다 */
 function keepKeys(){
   const seen={};const key=s=>{seen[s]=(seen[s]||0)+1;return s+'#'+seen[s]};const app=$('#app');
-  return {tb:[...app.querySelectorAll('.tbl-wrap')].map(e=>[key('t'+(e.querySelector('thead')?.textContent||'')),e]),
+  return {tb:[...app.querySelectorAll('.tbl-wrap')].map(e=>[key('t'+(e.querySelector('thead')?.textContent||'').replace(/ ↓/g,'')),e]),
     dt:[...app.querySelectorAll('details')].map(e=>[key('d'+(e.querySelector('summary')?.textContent||'').replace(/\d+/g,'')+(e.classList.contains('ex')?e.textContent.slice(0,120):'')),e])};
 }
 function renderKeep(...not){
@@ -672,7 +672,7 @@ document.addEventListener('click',async e=>{
   switch(act){
     case 'tab':{const from=S.tab;S.tab=v;S.preview=false;S.confirm=null;S.bulk=null;render();if(from!==v&&$('#app').getBoundingClientRect().top<0)scrollTo({top:0,behavior:'instant'})}break;// 화면 안의 바로 가기로 넘어가도 맨 위부터
     case 'sel-test':S.selTest=v;render();break;
-    case 'sort':S.sortBy=v;render();break;
+    case 'sort':S.sortBy=v;renderKeep();break;// 옆으로 밀어 둔 표가 처음 칸으로 돌아가지 않게
     case 'demo-on':if(!(S.session&&S.teacher))break;S.demo=makeDemo();S.selTest=null;render();break;
     case 'demo-off':S.demo=null;S.selTest=null;S.edit=null;render();break;
     case 'copy-fb':copy($('#fbText').value,$('#fbText'));break;
