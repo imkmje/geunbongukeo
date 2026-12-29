@@ -58,7 +58,7 @@ const near=(a,b)=>Math.abs(a-b)<1e-9;const OUT=process.env.SHOTS;
   ok(/실시간 현황 탭에서 응시를 닫으세요/.test(now.open)&&!/실시간 현황/.test(now.openAll),"'지금 할 일': 한 반만 볼 때 응시 닫는 곳을 알림");
   ok(now.paper.includes('응시를 열지 않고 답안 '+now.n+'개')&&!now.paper.includes('닫았습니다')&&now.closed.includes('응시를 닫았습니다'),"'지금 할 일': 종이 답안만 넣은 반 "+JSON.stringify(now));
   {const w=await p.evaluate(()=>{const L=testList();const f=t=>{const d=document.createElement('div');d.innerHTML=delWarn(t);return d.textContent};const a=L.find(t=>recordsFor(t.id,'',true).length);return {n:recordsFor(a.id,'',true).length,a:f(a),z:f({id:'none',items:[]})}});ok(w.a.includes(`낸 답안 ${w.n}개`)&&w.z.includes('낸 답안이 없는'),'시험 삭제 확인: 답안 수 '+JSON.stringify(w))}
-  {const q=await p.evaluate(()=>[toastMs('저장했습니다'),toastMs('가'.repeat(80)),toastMs('가'.repeat(400))]);ok(q[0]===2600&&q[1]>7000&&q[2]===12000,'안내를 띄우는 시간이 글 길이를 따름 '+q)}
+  {const q=await p.evaluate(()=>[toastMs('저장했습니다'),toastMs('가'.repeat(80)),toastMs('가'.repeat(400))]);ok(q[0]===2600&&q[1]>7000&&q[2]===20000,'안내를 띄우는 시간이 글 길이를 따름 '+q)}
   {await p.evaluate(()=>toast('가'.repeat(80)));await p.locator('.toast').click();ok(!await p.locator('.toast').isVisible(),'안내를 누르면 바로 닫힘')}
   {const vp=p.viewportSize();await p.setViewportSize({width:360,height:800});await p.click('[data-act=tab][data-v=class]');await p.waitForTimeout(400);
     const q=await p.evaluate(()=>{const b=document.querySelector('[data-act=fr-open]');if(!b)return null;const w=b.closest('.tbl-wrap');w.scrollLeft=0;return {right:b.getBoundingClientRect().right,wrap:w.getBoundingClientRect().right}});

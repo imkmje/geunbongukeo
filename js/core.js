@@ -37,8 +37,8 @@ function b64u(str){const b=new TextEncoder().encode(str);let bin='';b.forEach(x=
 function unb64u(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const bin=atob(s);return new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0)))}
 let toastT;function toast(m,hold){let t=$('.toast');if(!t){t=document.createElement('div');t.className='toast';t.setAttribute('role','status');t.addEventListener('click',()=>{if(t.dataset.hold)return;clearTimeout(toastT);t.hidden=true});document.body.appendChild(t)}if(hold)t.dataset.hold='1';else delete t.dataset.hold;t.textContent=m;t.classList.remove('out');t.hidden=false;clearTimeout(toastT);if(hold)return;toastT=setTimeout(()=>{t.classList.add('out');toastT=setTimeout(()=>{t.hidden=true;t.classList.remove('out')},180)},toastMs(m))}
 /* 안내는 누르면 바로 닫힌다(밑에 있는 단추를 가리지 않게). 처리 중 안내(hold)는 끝날 때까지 둔다. */
-/* 안내를 띄워 두는 시간: 짧은 말은 2.6초, 긴 말은 읽을 수 있게 글자 수만큼 더(가장 길게 12초) */
-function toastMs(m){return Math.min(12000,2600+Math.max(0,String(m).length-24)*90)}
+/* 안내를 띄워 두는 시간: 짧은 말은 2.6초, 긴 말은 읽을 수 있게 글자 수만큼 더(가장 길게 20초, 누르면 바로 닫힌다) */
+function toastMs(m){return Math.min(20000,2600+Math.max(0,String(m).length-24)*90)}
 /* 오래 걸리는 일(느린 인터넷): 0.6초가 지나도 안 끝나면 끝날 때까지 안내를 띄워 둔다. 돌려받은 함수를 부르면 걷는다(그사이 다른 안내가 떴으면 그대로 둔다). */
 const WAIT_MSG='처리하는 중입니다. 잠시만 기다려 주세요';
 function waitNote(){const w=setTimeout(()=>toast(WAIT_MSG,true),600);return ()=>{clearTimeout(w);const t=$('.toast');if(t&&!t.hidden&&t.textContent===WAIT_MSG){clearTimeout(toastT);t.hidden=true}}}
