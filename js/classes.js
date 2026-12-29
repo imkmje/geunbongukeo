@@ -140,7 +140,7 @@ function pastePanel(c){
 }
 
 function addPanel(){
-  return `<form id="mgAddForm" class="mg-panel"><h3>학생 한 명 추가</h3><div class="row" style="align-items:flex-end"><label class="f">학번 (5자리)<input type="text" id="mgAddSid" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" required style="width:110px"></label><label class="f">이름<input type="text" id="mgAddName" maxlength="30" required style="width:140px"></label><button class="btn primary" type="submit">추가</button><button class="btn ghost" type="button" data-act="mg-panel" data-v="">닫기</button></div><p class="sub" style="margin-top:6px">처음 비밀번호는 학번입니다. 다른 반에 있는 학번이면 이 반으로 옮길지 물어봅니다.</p></form>`;
+  return `<form id="mgAddForm" class="mg-panel"><h3>학생 한 명 추가</h3><div class="row" style="align-items:flex-end"><label class="f">학번 (5자리)<input type="text" id="mgAddSid" inputmode="numeric" maxlength="9" pattern="\\s*[0-9]{5}\\s*" title="학번은 숫자 5자리입니다" required style="width:110px"></label><label class="f">이름<input type="text" id="mgAddName" maxlength="30" required style="width:140px"></label><button class="btn primary" type="submit">추가</button><button class="btn ghost" type="button" data-act="mg-panel" data-v="">닫기</button></div><p class="sub" style="margin-top:6px">처음 비밀번호는 학번입니다. 다른 반에 있는 학번이면 이 반으로 옮길지 물어봅니다.</p></form>`;
 }
 
 /* ---------- 저장 ---------- */

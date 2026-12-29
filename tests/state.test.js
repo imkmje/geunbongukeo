@@ -142,3 +142,14 @@ test('정답 한 번에 넣기: 표의 빈 칸은 그 문항을 비우고, 번�
   for(const s of ['1\t2\t3\t4\t5\n3\t1\t5\t2\t4','3\t2\n1\t3\n5\t2\n2\t2\n4\t3','3\t1\t\t2\t4\t5','315241']){[k,r]=f(s);assert.equal(k,'00000',s);assert.ok(r.over,s)}
   for(const s of ['31524','3 1 5 2 4','3\t1\t5\t2\t4\t','③①⑤②④','3\n1\n5\n2\n4']){[k,r]=f(s);assert.equal(k,'31524',s);assert.equal(r.n,5)}
 });
+
+test('정답 줄: 비워 둔 자리 표시(- ? X, 빈 쉼표)를 버리지 않아 뒤 정답이 밀리지 않는다',()=>{
+  const {parseNat,fillKey}=require('../js/logic.js');
+  const E=()=>({items:Array.from({length:10},(_,i)=>({no:String(i+1),pts:2})),key:Array(10).fill('0'),nat:[],ex:[],tags:[]});
+  const read=k=>{const e=E(),r=parseNat(e,'# 정답: '+k);return [e.key.join(''),r.keyBad]};
+  for(const k of ['3 1 5 2 - 1 3 5 2 4','3152-13524','3152?13524','3 1 5 2 X 1 3 5 2 4','3,1,5,2,,1,3,5,2,4','3 1 5 2 ( ) 1 3 5 2 4']){
+    assert.deepEqual(read(k),['3152013524',['5']],k);
+    const e=E(),r=fillKey(e.items,e.key,k);assert.equal(e.key.join(''),'3152013524',k);assert.deepEqual(r.blank,['5'])}
+  // 끊어 적은 표시는 빈 자리가 아니다
+  for(const k of ['31524-13524','31524 - 13524','31524/13524','- 31524 13524','3-1-5-2-4-1-3-5-2-4','31524 (공통) 13524','3,1,5,2,4,1,3,5,2,4,'])assert.equal(read(k)[0],'3152413524',k);
+});

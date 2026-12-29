@@ -228,7 +228,7 @@ document.addEventListener('submit',async e=>{
   const msg=$('#lgMsg');const btn=e.target.querySelector('button[type="submit"]');
   loggingIn=true;msg.textContent='확인하는 중…';if(btn){btn.disabled=true;btn.textContent='확인하는 중…'}
   let r;
-  try{r=await callLogin($('#lgSid').value.trim(),$('#lgCode').value.trim())}
+  try{r=await callLogin(tidy($('#lgSid').value).trim(),$('#lgCode').value.trim())}
   catch(err){r={error:err}}
   finally{loggingIn=false;if(btn){btn.disabled=false;btn.textContent='로그인'}}
   if(r.error){tell(msg,'서버에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.');return}

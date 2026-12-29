@@ -44,10 +44,20 @@ function parseNos(s){
 }
 /* 오늘 날짜 'YYYY-MM-DD'(이 컴퓨터의 시간대). toISOString은 영국 시각이라 한국에서 아침 9시 전에는 어제가 된다. */
 function localDate(d=new Date()){const p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`}
+/* 정답을 이어 적은 글에서 비워 둔 자리 표시(- ? _ * X, 빈 괄호, 쉼표 사이 빈칸)를 0으로 바꾼다. 그냥 버리면 뒤 정답이 한 칸씩 밀린다.
+   '31524-13524'처럼 다섯 개씩 끊어 적은 '-', '3-1-5'처럼 숫자마다 넣은 '-', '1-3 2-1'처럼 번호를 붙인 '-'와 다른 글자가 섞인 글은 그대로 둔다. */
+function keyBlanks(src){
+  let s=String(src).replace(/\(\s*\)/g,' ? ');
+  if(/[^\d\s,./|·\-–—―−ㅡ?？_*xX×✕]/.test(s)||/^\s*\d+-\d(?:[\s,]+\d+-\d)+\s*$/.test(s)||/^\s*\d(?:\s*-\s*\d)+\s*$/.test(s))return s;
+  s=s.replace(/[?？_*xX×✕]/g,'0').replace(/,(?=\s*,)/g,',0');
+  return s.replace(/[-–—―−ㅡ]/g,(m,at)=>{const run=s.slice(0,at).match(/(\d*)(\s*)$/),after=/^\s|^$/.test(s.slice(at+1));
+    if(!s.slice(0,at).trim()&&/^\s+\d{5}/.test(s.slice(at+1)))return ' ';// 줄 앞의 '- '는 글머리표
+    return run[1].length>=5&&run[1].length%5===0&&!(run[2]&&!after)?' ':'0'});
+}
 /* '정답 한 번에 넣기': 숫자나 ①~⑤를 이어 붙인 글로 그 과목(el) 문항의 정답을 차례로 채운다(key를 고친다).
    돌려주는 값 {n 채운 수, got 읽은 정답 수, need 문항 수}: got과 need가 다르면 빠지거나 더 적은 것이다. */
 function fillKey(items,key,text,el=''){
-  const src=toDigits(tidy(text));let ds=src.replace(/[^0-5]/g,'').split('').filter(Boolean);
+  const raw=toDigits(tidy(text)),src=raw.includes('\t')?raw:keyBlanks(raw);let ds=src.replace(/[^0-5]/g,'').split('').filter(Boolean);
   const idx=items.map((it,i)=>(it.el||'')===el?i:-1).filter(i=>i>=0);let n=0;
   // 6~9가 있으면(오타이거나 '1.3 2.1'처럼 문항 번호를 함께 적음) 그 뒤가 한 칸씩 밀려 엉뚱한 정답이 되므로 채우지 않는다
   const bad=[...new Set(src.match(/[6-9]/g)||[])].sort();if(bad.length)return {n:0,got:ds.length,need:idx.length,bad};
@@ -92,7 +102,7 @@ function parseNat(E,text){
   const byNo=no=>E.items.findIndex(it=>String(it.no)===String(no)&&!it.el);
   // 1) 정답 줄이 먼저: 정답 개수가 곧 문항 수이므로, 선택과목이 없는 시험이면 문항표 길이를 맞춘다.
   if(H['정답']!=null){// 1~5가 아닌 숫자는 빼지 않고 그 자리를 비운다(빼면 뒤 정답이 모두 한 칸씩 밀린다)
-    const rawK=toDigits(H['정답'].replace(/\(.*?\)/g,'')).replace(/[^0-9]/g,''),ds=rawK.replace(/[^1-5]/g,'0');
+    const rawK=keyBlanks(toDigits(H['정답'].replace(/\((?=.*?\S.*?\)).*?\)/g,''))).replace(/[^0-9]/g,''),ds=rawK.replace(/[^1-5]/g,'0');
     if(ds.length){
       const hasEl=E.items.some(it=>it.el);
       // 정답 줄이 있는 글은 그 시험의 자료 전체다: 먼저 붙였던 다른 파일의 값이, 이 글에 없는 문항에 남지 않게 비우고 채운다
@@ -405,4 +415,4 @@ function findNote(q,hits,absent,cur){
   return l.length?l.join('. ')+'.':'';
 }
 
-if(typeof module!=='undefined'&&module.exports)module.exports={josa,nameHit,findCount,findNote,newUuid,parseNos,rangeWarn,exShown,rnd,nfc,tidy,toDigits,pasteSession,wrongSession,exMismatch,oddText,exHeads,typeGap,TYPE_MIN,setState,errKo,serverBusy,fnMissing,retryEarly,retryKind,teacherLoginMsg,lockSig,noRange,localDate,fillKey,rosterName,NAME_MAX,sessionLabel,testOrder,visibleClasses,loginErrorMsg,rosterPlan,parseNat,parseEx,parseRanges,pwProblem,PW_MIN,EX_MAX,explainPriority,DISC_MIN_N,discRank,itemDisc};
+if(typeof module!=='undefined'&&module.exports)module.exports={josa,keyBlanks,nameHit,findCount,findNote,newUuid,parseNos,rangeWarn,exShown,rnd,nfc,tidy,toDigits,pasteSession,wrongSession,exMismatch,oddText,exHeads,typeGap,TYPE_MIN,setState,errKo,serverBusy,fnMissing,retryEarly,retryKind,teacherLoginMsg,lockSig,noRange,localDate,fillKey,rosterName,NAME_MAX,sessionLabel,testOrder,visibleClasses,loginErrorMsg,rosterPlan,parseNat,parseEx,parseRanges,pwProblem,PW_MIN,EX_MAX,explainPriority,DISC_MIN_N,discRank,itemDisc};
