@@ -59,7 +59,7 @@ function ask({title,msg,ok='확인',danger=false,alt=''}){
   d.innerHTML=`<form method="dialog"><h2 id="gbDlgT"></h2><p id="gbDlgM"></p><div class="row" style="justify-content:flex-end"><button class="btn" value="no" autofocus>취소</button>${alt?'<button class="btn" value="alt" id="gbDlgAlt"></button>':''}<button class="btn ${danger?'red':'primary'}" value="yes" id="gbDlgOk"></button></div></form>`;
   d.setAttribute('aria-labelledby','gbDlgT');d.setAttribute('aria-describedby','gbDlgM');
   d.querySelector('#gbDlgT').textContent=title;d.querySelector('#gbDlgM').textContent=msg;d.querySelector('#gbDlgOk').textContent=ok;if(alt)d.querySelector('#gbDlgAlt').textContent=alt;
-  return new Promise(res=>{d.onclose=()=>res(d.returnValue==='yes'?true:alt&&d.returnValue==='alt'?'alt':false);d.returnValue='';d.showModal()});
+  return new Promise(res=>{d.onclose=()=>res(d.returnValue==='yes'?true:alt&&d.returnValue==='alt'?'alt':false);d.returnValue='';d.showModal();d.scrollTop=0});
 }
 
 /* ---------- 화면 ---------- */

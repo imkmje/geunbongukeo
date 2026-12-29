@@ -272,8 +272,11 @@ details.ex div{white-space:pre-line;overflow-wrap:anywhere;background:var(--sunk
 .mg-table select{padding:3px 6px;font-size:13px;min-height:32px}
 input[type=search]{width:100%}
 dialog.dlg{border:0;border-radius:16px;padding:24px;max-width:min(440px,calc(100% - 32px));background:var(--paper);color:var(--ink);box-shadow:0 24px 60px -12px rgba(22,22,26,.4),0 0 0 1px rgba(22,22,26,.06)}
+/* 글이 길어(못 낸 학생 이름) 상자 안을 밀어 볼 때도 단추는 늘 아래에 보인다 */
+dialog.dlg form>.row:last-child{position:sticky;bottom:-24px;margin:0 -24px -24px;padding:12px 24px 24px;background:var(--paper)}
+dialog.dlg form>.row:last-child::before{content:'';position:absolute;left:0;right:0;bottom:100%;height:28px;background:linear-gradient(transparent,var(--paper));pointer-events:none}/* 글이 더 있으면 끝줄이 흐려진다 */
 dialog.dlg::backdrop{background:rgba(22,20,16,.42)}
-dialog.dlg h2{font-size:19px} dialog.dlg p{margin:8px 0 20px;line-height:1.65;color:var(--ink2)}
+dialog.dlg h2{font-size:19px} dialog.dlg p{margin:8px 0;padding-bottom:12px;line-height:1.65;color:var(--ink2)}
 @media (max-width:640px){
   .mg-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
   .mg-wrap{border:0;overflow:visible;background:none}
