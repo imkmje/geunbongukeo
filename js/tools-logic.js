@@ -283,7 +283,7 @@ function revealScroll(cur,viewH,top,h){
    점수·맞은 수 칸까지 함께 복사했을 때는 개수가 우연히 맞아 그대로 저장된다. 그래서 칸을 세어 문항 수와 같을 때만 읽는다.
    raw: 한 줄(양 끝을 자르지 않은 것), n: 필요한 답 수. 돌려주는 값: null(칸으로 나뉜 줄이 아님) | {line: 빈 자리를 '.'으로 채운 줄} | {msg: 막는 까닭} */
 function answerCells(raw,n){
-  const cs=raw.replace(/[\r\n]+$/,'').split(raw.includes('\t')?'\t':/,.*,.*,/.test(raw)?',':/\s+/).map(x=>x.trim());
+  const cs=raw.replace(/[\r\n]+$/,'').split(raw.includes('\t')?'\t':/,.*,.*,/.test(raw)?',':/\s+/).map(x=>x.trim()==='비움'?'.':x.trim());// '비움'은 내보낸 CSV에서 답하지 않은 문항
   const no=/^[-–—−xX×.]$/;let k=cs.length;while(k>0&&(/^[\d.]*$/.test(cs[k-1])&&!/^\d{5}$/.test(cs[k-1])||no.test(cs[k-1])))k--;
   if(!cs.slice(0,k).some(x=>/(?:^|\D)\d{5}(?!\d)/.test(x)))return null;
   const c=cs.slice(k);
