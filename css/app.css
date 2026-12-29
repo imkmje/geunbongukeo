@@ -169,7 +169,7 @@ td .muted,td.muted{font-size:12.5px}
 .focus-item:first-child{padding-top:2px}
 .qno{font-family:var(--f-mono);font-weight:600;font-size:18px;color:var(--omr-ink);text-align:center;border:1.5px solid var(--brand);border-radius:8px;padding:3px 0;background:#fff}
 .why{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px}
-.why .pill{font-size:11.5px}
+.why .pill{font-size:11.5px;white-space:normal;word-break:keep-all;max-width:100%;border-radius:12px}
 .empty{text-align:center;padding:40px 16px;color:var(--ink2)}
 .empty h2{margin-bottom:6px}
 .empty p{max-width:52ch;margin:6px auto 16px}

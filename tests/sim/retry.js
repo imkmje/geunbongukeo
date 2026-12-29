@@ -35,5 +35,9 @@ const send=async s=>{await s.click('[data-act=rt-submit]');await s.click('[data-
   {const p0=q('select count(*) from retries');const again=async()=>{await login(s,'10106');await go(s,1)};await s.click('[data-act=logout]');await again();await mark(s,3,'2');q("delete from student_sessions");await send(s);await s.waitForSelector('#lgSid');const t1=await s.locator('#app').innerText();await again();const n=()=>s.locator('.bub[data-act=rt-mark][aria-pressed=true]').count(),n1=await n();
     q(`update test_class set released=false where test_id='${Ts[1]}'`);await send(s);await s.waitForTimeout(800);const t2=await s.locator('body').innerText();q(`update test_class set released=true where test_id='${Ts[1]}'`);await s.reload();await s.waitForTimeout(800);await s.locator('[data-act=rt-start]').first().click();await s.waitForTimeout(200);
     ok(/제출되지 않았습니다/.test(t1)&&n1===3&&/취소되었거나 반이 바뀌어 내지 못했습니다/.test(t2)&&await n()===3&&q('select count(*) from retries')===p0,'푸는 사이 로그인이 끊기거나 공개가 취소되면 알리고 고른 답을 남김')}
+  // 작은 휴대폰에서 글자를 1.6배로 키워도 '또 틀림 · 개념형' 꼬리표가 화면을 옆으로 밀어내지 않는다
+  {await s.evaluate(()=>{const x=document.createElement('button');x.dataset.act='logout';document.querySelector('#app').appendChild(x);x.click()});await login(s,'10101');await s.setViewportSize({width:320,height:740});await s.evaluate(async id=>{await openView('result',id)},Ts[0]);await s.waitForTimeout(400);
+    const r=await s.evaluate(()=>{const es=[...document.querySelectorAll('.why .pill')],l=es.filter(e=>/개념형/.test(e.textContent));for(const e of es)e.style.fontSize=parseFloat(getComputedStyle(e).fontSize)*1.6+'px';return [l.length,Math.max(0,...l.map(e=>e.getBoundingClientRect().right))]});
+    ok(r[0]>0&&r[1]<=320,'글자를 크게 해도 꼬리표가 화면 안에 있음 '+r)}
   ok(!errs.length,'화면 오류 없음 '+errs.slice(0,3).join(' | '));console.log(`\n${pass} ok, ${fail} fail`);await b.close();process.exit(fail?1:0);
 })().catch(e=>{console.error(e);process.exit(2)});
